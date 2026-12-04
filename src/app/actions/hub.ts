@@ -170,6 +170,23 @@ async function recomputeCustomer(admin: Admin, customerId: string) {
   }).eq("id", customerId);
 }
 
+/** The units a referral is paid on, read from the book's "shares" text —
+ *  fractional for land, where the form sends the decimals ("2.5", "0.5").
+ *  Bengali digits and thousands commas are understood; empty or unreadable
+ *  means one unit.
+ *
+ *  Until v2.7.7 this was `parseInt(text.replace(/\D/g, ""))`: stripping every
+ *  non-digit also stripped the DOT, so 2.5 decimals were credited as 25, 0.5
+ *  as 5 and 7.2 as 72 — 26 Promise City referrals across 6 officers, with the
+ *  points, fund and income all ten times too high. Those rows were corrected
+ *  on 2026-12-04. */
+const unitsQty = (v: unknown): number => {
+  const s = String(v ?? "").replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d))).replace(/,/g, "");
+  const m = s.match(/\d+(?:\.\d+)?|\.\d+/);
+  const n = m ? parseFloat(m[0]) : NaN;
+  return Number.isFinite(n) && n > 0 ? Math.round(n * 10000) / 10000 : 1;
+};
+
 /** Create / update / remove the referral commission entry so the marketing
  *  officer's points stay in sync with this customer. Returns the entry id. */
 async function syncCommission(
@@ -190,7 +207,7 @@ async function syncCommission(
   const { data: itemD } = await admin.from("marketing_point_items").select("points, afr, income").eq("label", label).maybeSingle();
   const item = rec(itemD);
   if (!item) { await removeOld(); return null; }
-  const qty = Math.max(1, parseInt(String(cust.shares ?? "").replace(/\D/g, "")) || 1);
+  const qty = unitsQty(cust.shares);
   const payload = {
     officer_id: officerId, item_label: label, quantity: qty,
     points: r2(Number(item.points) * qty), afr: r2(Number(item.afr) * qty), income: r2(Number(item.income) * qty),

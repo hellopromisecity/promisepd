@@ -575,6 +575,8 @@ function CustomerEdit({ person, projects }: { person: PersonRow; projects: HubPr
   const [plot, setPlot] = useState("");
   const [block, setBlock] = useState("");
   const isLand = projKey === "promise-city";
+  // Road / Plot / Block belong to every real-estate project, not only Promise City (2026-12-04)
+  const isEstate = ["fuzala-tower", "fuzala-complex", "promise-city", "ahbab-palace-01", "ahbab-palace-02"].includes(projKey);
   const [price, setPrice] = useState("");
   const [refId, setRefId] = useState<string | null>(null);
   const [refName, setRefName] = useState("");
@@ -617,7 +619,7 @@ function CustomerEdit({ person, projects }: { person: PersonRow; projects: HubPr
       file_no: file, district, joining_date: joining, expiry_date: expiry, monthly_installment: monthly, booking_money: booking, yearly_installment: yearly, total_price: parseFloat(price) || 0,
       reference: refName, reference_officer_id: refId,
       // land: decimals drive the commission quantity (জমি — প্রতি শতাংশ) the way shares do elsewhere
-      ...(isLand ? { shares: decimal, decimal, road, plot, block } : { shares }),
+      ...(isLand ? { shares: decimal, decimal, road, plot, block } : isEstate ? { shares, road, plot, block } : { shares }),
     };
     start(async () => {
       const r = await assignCustomerToProject(person.uid!, projKey, input);
@@ -696,16 +698,17 @@ function CustomerEdit({ person, projects }: { person: PersonRow; projects: HubPr
                   <div><label className={labelCls}>Yearly installment ৳ <span className="font-normal normal-case text-fg-faint">(optional)</span></label><input type="number" min={0} step="any" inputMode="decimal" className={inputCls} value={yearly} onChange={(e) => setYearly(e.target.value)} placeholder="e.g. 120000" /></div>
                 </div>
                 {isLand ? (
-                  <>
-                    <div><label className={labelCls}>Decimal <span className="font-normal normal-case text-fg-faint">(optional)</span></label><input type="number" min={0} step="any" className={inputCls} value={decimal} onChange={(e) => setDecimal(e.target.value)} placeholder="e.g. 2.5" /></div>
-                    <div className="grid grid-cols-3 gap-3">
-                      <div><label className={labelCls}>Road no.</label><input className={inputCls} value={road} onChange={(e) => setRoad(e.target.value)} /></div>
-                      <div><label className={labelCls}>Plot no.</label><input className={inputCls} value={plot} onChange={(e) => setPlot(e.target.value)} /></div>
-                      <div><label className={labelCls}>Block no.</label><input className={inputCls} value={block} onChange={(e) => setBlock(e.target.value)} /></div>
-                    </div>
-                  </>
+                  <div><label className={labelCls}>Decimal <span className="font-normal normal-case text-fg-faint">(optional)</span></label><input type="number" min={0} step="any" className={inputCls} value={decimal} onChange={(e) => setDecimal(e.target.value)} placeholder="e.g. 2.5" /></div>
                 ) : (
                   <div><label className={labelCls}>Shares / units <span className="font-normal normal-case text-fg-faint">(optional)</span></label><input type="number" min={0} className={inputCls} value={shares} onChange={(e) => setShares(e.target.value)} placeholder="Real estate only" /></div>
+                )}
+                {/* Road / Plot / Block for every real-estate project (v2.7.7) */}
+                {isEstate && (
+                  <div className="grid grid-cols-3 gap-3">
+                    <div><label className={labelCls}>Road no.</label><input className={inputCls} value={road} onChange={(e) => setRoad(e.target.value)} /></div>
+                    <div><label className={labelCls}>Plot no.</label><input className={inputCls} value={plot} onChange={(e) => setPlot(e.target.value)} /></div>
+                    <div><label className={labelCls}>Block no.</label><input className={inputCls} value={block} onChange={(e) => setBlock(e.target.value)} /></div>
+                  </div>
                 )}
                 <div><label className={labelCls}>Reference (marketing officer)</label><ReferencePicker value={refId} valueName={refName} onPick={(id, n) => { setRefId(id); setRefName(n); }} /></div>
                 <button onClick={assign} disabled={pending || !projKey} className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-brand-blue px-4 py-2.5 text-sm font-semibold text-white shadow-[var(--shadow-brand)] hover:bg-brand-blue-dark disabled:opacity-60">

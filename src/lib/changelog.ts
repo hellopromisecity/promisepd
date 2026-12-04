@@ -25,6 +25,16 @@ export const CHANGELOG_FOOTER = {
 /** Newest first. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "2.7.7",
+    date: "2026-12-04",
+    title: "Marketing: decimals counted right · Road / Plot / Block on every project",
+    changes: [
+      { kind: "fixed", text: "Marketing: when a Promise City customer with a fractional decimal was linked to an officer in Projectify, the officer was credited ten times too much — 2.5 decimal counted as 25 points, 0.5 as 5, 7.2 as 72 — and the fund and income with it. The decimal point was being dropped when the quantity was read. Whole numbers were never affected, and entries awarded by hand were right. Fixed: the quantity is now read as written." },
+      { kind: "fixed", text: "The 26 entries already affected were corrected (all Promise City, 6 officers: Abu Naeem, Md. Zubayer, Jonaid Imran, Md. Neyamat Ullah, Md. Manjurul Haque, Hossain Ahmed) and those officers' totals re-added. Every other book-linked entry was checked against the book and matches." },
+      { kind: "new", text: "Add customer / Edit customer: Road no., Plot no. and Block no. now appear for Fuzala Tower, Fuzala Complex, Ahbab Palace-01 and Ahbab Palace-02 as well, not only Promise City. They are optional and show on the Unit line of the customer's details." },
+    ],
+  },
+  {
     version: "2.7.6",
     date: "2026-11-19",
     title: "Booking money and Yearly installment per customer",

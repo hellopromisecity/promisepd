@@ -321,6 +321,9 @@ export function CustomerFormModal({ project, customer, projects, onClose }: { pr
   const [pending, start] = useTransition();
   const earnsCommission = ["fuzala-tower", "fuzala-complex", "promise-city", "ahbab-palace-01", "ahbab-palace-02"].includes(activeProj.key);
   const isLand = activeProj.key === "promise-city";
+  // the five real-estate projects all carry Road / Plot / Block (the owner's
+  // ask, 2026-12-04) — only Promise City did before; deposit schemes have none
+  const isEstate = earnsCommission;
   // the commission quantity: decimals for land (জমি — প্রতি শতাংশ), shares elsewhere
   const units = isLand ? decimal : shares;
 
@@ -329,7 +332,7 @@ export function CustomerFormModal({ project, customer, projects, onClose }: { pr
     if (!name.trim()) { setErr("Name is required."); return; }
     const input: CustomerInput = {
       name, file_no: file, mobile, district, total_price: parseFloat(price) || 0, joining_date: joining, expiry_date: expiry, monthly_installment: monthly, booking_money: booking, yearly_installment: yearly, reference: refName, reference_officer_id: refId, email, password,
-      ...(isLand ? { shares: decimal, decimal, road, plot, block } : { shares }),
+      ...(isLand ? { shares: decimal, decimal, road, plot, block } : isEstate ? { shares, road, plot, block } : { shares }),
     };
     start(async () => {
       const r = editing ? await updateHubCustomer(customer!.id, project.key, input) : await createHubCustomer(activeProj, input);
@@ -375,7 +378,7 @@ export function CustomerFormModal({ project, customer, projects, onClose }: { pr
           )}
           <div><label className={labelCls}>Total price ৳</label><input type="number" className={inputCls} value={price} onChange={(e) => setPrice(e.target.value)} /></div>
         </div>
-        {isLand && (
+        {isEstate && (
           <div className="grid grid-cols-3 gap-3">
             <div><label className={labelCls}>Road no.</label><input className={inputCls} value={road} onChange={(e) => setRoad(e.target.value)} /></div>
             <div><label className={labelCls}>Plot no.</label><input className={inputCls} value={plot} onChange={(e) => setPlot(e.target.value)} /></div>
@@ -688,7 +691,7 @@ export function HistoryModal({ customer, isDeposit, onClose }: { customer: HubCu
     ["Address", [b("village"), b("post_office"), b("police_station"), customer.district].filter(Boolean).join(", ") || null],
     ["NID", customer.nid], ["Nominee", b("nominee_name") ? `${b("nominee_name")}${b("nominee_relationship") ? ` (${b("nominee_relationship")})` : ""}` : null],
     ["Nominee mobile", b("nominee_mobile")],
-    ["Unit", [isLand && b("road") && `Road ${b("road")}`, b("block") && `Block ${b("block")}`, b("plot") && `Plot ${b("plot")}`, b("flat") && `Flat ${b("flat")}`, !isLand && b("flat_size")].filter(Boolean).join(" · ") || null],
+    ["Unit", [b("road") && `Road ${b("road")}`, b("block") && `Block ${b("block")}`, b("plot") && `Plot ${b("plot")}`, b("flat") && `Flat ${b("flat")}`, !isLand && b("flat_size")].filter(Boolean).join(" · ") || null],
     isLand ? ["Decimal", dec != null ? fmtDec(dec) : null] : ["Shares", b("shares")],
     ["Last date to pay", b("expiry_date") ? fmtDate(b("expiry_date")) : null],
     ["Booking money", Number(bio.booking_money) > 0 ? fmt(Number(bio.booking_money)) : null],
