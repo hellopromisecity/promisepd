@@ -11,6 +11,7 @@ import {
   Search, Users, UserRound, BadgeCheck, Wallet, Download, FileText, Smartphone, Building2,
   ArrowUp, ArrowDown, ArrowUpDown, ChevronLeft, ChevronRight, Trophy, Phone, X, UserPlus, CreditCard, Link2,
   Pencil, Loader2, KeyRound, FolderPlus, MoreVertical, Trash2, UserX, UserCheck, AlertTriangle, Ban, Tags, ChevronDown,
+  CheckSquare, Square, MinusSquare,
 } from "lucide-react";
 import TypeManager from "@/components/admin/TypeManager";
 import { StatCard } from "@/components/admin/ui";
@@ -22,7 +23,7 @@ import { CustomerFormModal, TransactionModal, LinkModal, ReferencePicker, type H
 import UserView from "@/app/dashboard/investments/users/UserView";
 import UserTxns from "@/app/dashboard/investments/users/UserTxns";
 import { updateInvestor, resetMemberPassword, changeMemberMobile, setInvestorActive, setInvestorWithdrawn, type InvestorInput } from "@/app/actions/admin-investments";
-import { assignCustomerToProject, archivePerson, archiveHubHolding, getHubCustomerDetail, bookAppHolding, giveOwnAccount, moveAppHolding, archiveAppHolding, type CustomerInput } from "@/app/actions/hub";
+import { assignCustomerToProject, archivePerson, archivePeopleBulk, archiveHubHolding, getHubCustomerDetail, bookAppHolding, giveOwnAccount, moveAppHolding, archiveAppHolding, type CustomerInput } from "@/app/actions/hub";
 import { confirmDialog } from "@/components/ui/Dialog";
 import { toast } from "@/components/ui/Toast";
 
@@ -102,6 +103,15 @@ export default function AllCustomersExplorer({
   // popups see a new type before the refresh lands
   const [typeList, setTypeList] = useState<TypeOpt[]>(investorTypes);
   const [typesOpen, setTypesOpen] = useState(false);
+  // Row selection (the owner's ask, 2026-12-05): a box on every row, one click
+  // in the header for everything the current filter shows, and a bar that says
+  // how many are selected. Only rows the filter shows ever count as selected,
+  // so nothing hidden can be acted on.
+  const router = useRouter();
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [bulkConfirm, setBulkConfirm] = useState(false);
+  const [bulkErr, setBulkErr] = useState<string | null>(null);
+  const [bulkPending, startBulk] = useTransition();
   const [status, setStatus] = useState<StatusFilter>("all");
   const [sortKey, setSortKey] = useState<SortKey>("balance");
   const [asc, setAsc] = useState(false);
@@ -180,6 +190,35 @@ export default function AllCustomersExplorer({
   const curPage = Math.min(page, pageCount);
   const start = (curPage - 1) * perPage;
   const pageRows = sorted.slice(start, start + perPage);
+
+  const selectedRows = useMemo(() => sorted.filter((p) => selected.has(p.id)), [sorted, selected]);
+  const selCount = selectedRows.length;
+  const allSelected = total > 0 && selCount === total;
+  // bulk delete only ever takes never-used accounts — the rest of a selection is left alone
+  const selDeletable = useMemo(() => selectedRows.filter(isDeletable), [selectedRows]);
+  const toggleOne = (id: string) => setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const selectAllInFilter = () => setSelected(new Set(sorted.map((p) => p.id)));
+  const clearSelection = () => setSelected(new Set());
+  function askBulkDelete() {
+    if (selDeletable.length === 0) {
+      toast("None of the selected rows can be deleted in bulk — bulk delete only takes accounts that never had a transaction and hold no project file. Delete the others one at a time from the ⋮ menu.", "error");
+      return;
+    }
+    setBulkErr(null);
+    setBulkConfirm(true);
+  }
+  function runBulkDelete() {
+    setBulkErr(null);
+    const uids = selDeletable.map((p) => p.uid).filter((u): u is string => !!u);
+    startBulk(async () => {
+      const r = await archivePeopleBulk(uids);
+      if (!r.ok) { setBulkErr(r.error); return; }
+      toast(r.message || "Moved to the archive.", "success");
+      setBulkConfirm(false);
+      clearSelection();
+      router.refresh();
+    });
+  }
   const setSort = (k: SortKey) => { if (sortKey === k) setAsc((v) => !v); else { setSortKey(k); setAsc(false); } };
 
   function exportCsv() {
@@ -332,11 +371,26 @@ export default function AllCustomersExplorer({
         </div>
       )}
 
+      {selCount > 0 && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-brand-blue/30 bg-brand-blue-tint px-4 py-2.5 text-sm">
+          <span className="inline-flex items-center gap-1.5 font-bold text-brand-blue-dark"><CheckSquare className="h-4 w-4" /> {selCount.toLocaleString("en-IN")} selected</span>
+          {!allSelected && <button type="button" onClick={selectAllInFilter} className="font-semibold text-brand-blue hover:underline">Select all {total.toLocaleString("en-IN")} in this filter</button>}
+          <button type="button" onClick={clearSelection} className="font-semibold text-fg-muted hover:underline">Clear</button>
+          <button type="button" onClick={askBulkDelete} className="ml-auto inline-flex items-center gap-1.5 rounded-lg bg-brand-red px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-red-dark"><Trash2 className="h-3.5 w-3.5" /> Delete selected</button>
+        </div>
+      )}
+
       <div className="overflow-hidden rounded-2xl border border-border bg-bg">
         <div className="max-h-[560px] overflow-auto">
           <table className="w-full min-w-[860px] border-collapse text-sm">
             <thead className="sticky top-0 z-10 bg-bg-soft/95 backdrop-blur">
               <tr className="border-b border-border">
+                {/* one click = everything in the current filter, all pages */}
+                <th className="w-9 py-2.5 pl-3 pr-0 text-left">
+                  <button type="button" onClick={() => (allSelected ? clearSelection() : selectAllInFilter())} disabled={total === 0} title={allSelected ? "Clear the selection" : `Select all ${total} in this filter`} aria-label="Select all in this filter" className="grid h-6 w-6 place-items-center rounded text-fg-muted hover:text-brand-blue disabled:opacity-40">
+                    {allSelected ? <CheckSquare className="h-[18px] w-[18px] text-brand-blue" /> : selCount > 0 ? <MinusSquare className="h-[18px] w-[18px] text-brand-blue" /> : <Square className="h-[18px] w-[18px]" />}
+                  </button>
+                </th>
                 <th className="w-10 px-3 py-2.5 text-left text-[11px] font-bold uppercase tracking-wide text-fg-muted">#</th>
                 {/* Owner's reading order: Status → Joined → Projects → Paid → Profit → Balance */}
                 <th className="px-3 py-2.5 text-left text-[11px] font-bold uppercase tracking-wide text-fg-muted"><SortH k="name" label="Customer" /></th>
@@ -351,12 +405,17 @@ export default function AllCustomersExplorer({
             </thead>
             <tbody>
               {pageRows.length === 0 ? (
-                <tr><td colSpan={9} className="px-3 py-12 text-center text-sm text-fg-muted">No people match.</td></tr>
+                <tr><td colSpan={10} className="px-3 py-12 text-center text-sm text-fg-muted">No people match.</td></tr>
               ) : pageRows.map((p, i) => {
                 const tint = avatarTint(p.id);
                 const isApp = !!p.app;
                 return (
-                  <tr key={p.id} className="border-b border-border/60 align-top transition-colors hover:bg-bg-soft/50" style={p.is_withdrawn ? { backgroundColor: "rgba(239, 68, 68, 0.2)" } : undefined} title={p.is_withdrawn ? "Marked as withdrawn" : undefined}>
+                  <tr key={p.id} className={`border-b border-border/60 align-top transition-colors hover:bg-bg-soft/50 ${selected.has(p.id) ? "bg-brand-blue-tint/40" : ""}`} style={p.is_withdrawn ? { backgroundColor: "rgba(239, 68, 68, 0.2)" } : undefined} title={p.is_withdrawn ? "Marked as withdrawn" : undefined}>
+                    <td className="py-3 pl-3 pr-0">
+                      <button type="button" onClick={() => toggleOne(p.id)} aria-label={selected.has(p.id) ? "Deselect" : "Select"} className="grid h-6 w-6 place-items-center rounded text-fg-muted hover:text-brand-blue">
+                        {selected.has(p.id) ? <CheckSquare className="h-[18px] w-[18px] text-brand-blue" /> : <Square className="h-[18px] w-[18px]" />}
+                      </button>
+                    </td>
                     <td className="px-3 py-3 text-fg-faint">{start + i + 1}</td>
                     <td className="px-3 py-3">
                       <button onClick={() => setDetail(p)} className="flex items-center gap-2.5 text-left">
@@ -434,6 +493,14 @@ export default function AllCustomersExplorer({
       </div>
 
       {detail && <PersonModal person={detail} onClose={() => setDetail(null)} investorTypes={typeList} investorProjects={investorProjects} />}
+      {bulkConfirm && (
+        <TypeConfirm
+          kind="delete" name="" pending={bulkPending} err={bulkErr}
+          title={`Delete ${selDeletable.length} unused account${selDeletable.length === 1 ? "" : "s"}?`}
+          message={`${selDeletable.length} account${selDeletable.length === 1 ? "" : "s"} that never had a transaction and hold no project file will leave every list and wait in Archivify for 30 days, restorable in one click.${selCount > selDeletable.length ? ` The other ${selCount - selDeletable.length} selected row${selCount - selDeletable.length === 1 ? " has" : "s have"} transactions or a project file — bulk delete leaves them untouched; delete those one at a time from the ⋮ menu.` : ""}`}
+          onCancel={() => setBulkConfirm(false)} onConfirm={runBulkDelete}
+        />
+      )}
       {typesOpen && (
         <TypesModal
           types={typeList}

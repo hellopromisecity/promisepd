@@ -344,6 +344,64 @@ export async function archivePerson(uid: string): Promise<Result> {
   } catch (e) { return { ok: false, error: (e as Error).message }; }
 }
 
+/** Bulk delete from the All Customers selection (the owner's ask, 2026-12-05):
+ *  the same 30-day archive as archivePerson, many accounts at once — but ONLY
+ *  for accounts that have never been used: no transaction of any kind, no book
+ *  file (live or archived) and nothing in the recycle bin. The check is made
+ *  again here, on the server, whatever the browser sent; anything else in the
+ *  selection is skipped and counted. An account with money or a file is only
+ *  ever deleted one at a time, on purpose. */
+export async function archivePeopleBulk(uids: string[]): Promise<Result> {
+  try {
+    const admin = await guard();
+    if (!admin) return { ok: false, error: "Database not configured." };
+    const ids = [...new Set((uids ?? []).filter((u) => typeof u === "string" && u.trim()).map((u) => u.trim()))];
+    if (!ids.length) return { ok: false, error: "Nothing selected that can be deleted in bulk." };
+    if (ids.length > 1000) return { ok: false, error: "Select at most 1,000 accounts at a time." };
+
+    // Everything that gives an account a history — read in pages, because a
+    // 200-uid chunk of busy accounts returns more than one page of rows.
+    const used = new Set<string>();
+    const scan = async (table: string, col: string, chunk: string[]) => {
+      for (let f = 0; ; f += 1000) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const { data, error } = await (admin.from as any)(table).select(col).in(col, chunk).range(f, f + 999);
+        if (error) { if (table === "archived_transactions") return; throw new Error(String(error.message)); } // no recycle bin before 0031
+        const rows = (data ?? []) as Record<string, string | null>[];
+        for (const r of rows) if (r[col]) used.add(r[col] as string);
+        if (rows.length < 1000) break;
+      }
+    };
+    const live = new Map<string, string>(); // uid → name, accounts not already archived
+    for (let i = 0; i < ids.length; i += 200) {
+      const chunk = ids.slice(i, i + 200);
+      const { data: accs, error } = await IA(admin).select("uid, full_name, deleted_at").in("uid", chunk);
+      if (error) return { ok: false, error: String(error.message) };
+      for (const a of (accs ?? []) as { uid: string; full_name: string | null; deleted_at: string | null }[]) if (!a.deleted_at) live.set(a.uid, a.full_name || a.uid);
+      await scan("investor_transactions", "uid", chunk);
+      await scan("hub_customers", "investor_uid", chunk); // any file at all, live or archived
+      await scan("archived_transactions", "investor_uid", chunk);
+    }
+    const eligible = [...live.keys()].filter((u) => !used.has(u));
+    const skipped = ids.length - eligible.length;
+    if (!eligible.length) return { ok: false, error: "None of the selected accounts can be deleted in bulk — each has transactions or a project file. Delete those one at a time." };
+
+    const now = new Date().toISOString();
+    for (let i = 0; i < eligible.length; i += 200) {
+      const { error } = await IA(admin).update({ deleted_at: now, is_active: false }).in("uid", eligible.slice(i, i + 200)).is("deleted_at", null);
+      if (error) return { ok: false, error: /deleted_at|column/i.test(String(error.message)) ? "Archive needs migration 0030 — run the SQL first." : String(error.message) };
+    }
+    await logAudit({
+      action: "delete", entity: "investor_account", entityId: `bulk:${eligible.length}`,
+      detail: `Archived ${eligible.length} unused account(s) in bulk — never transacted, no project file; login off, restorable for 30 days${skipped ? `; ${skipped} selected account(s) skipped (they have transactions or a file)` : ""}\n${eligible.map((u) => `${live.get(u)} (${u})`).join(", ")}`,
+    });
+    revalidatePath("/dashboard/projects/all");
+    revalidatePath("/dashboard/projects");
+    revalidatePath("/dashboard/archive");
+    return { ok: true, message: `${eligible.length} unused account${eligible.length === 1 ? "" : "s"} moved to the archive — restorable for 30 days.${skipped ? ` ${skipped} skipped: they have transactions or a project file.` : ""}` };
+  } catch (e) { return { ok: false, error: (e as Error).message }; }
+}
+
 /** PERMANENTLY erase an ARCHIVED customer — account, book rows, payments,
  *  transactions, memberships and (member-role) login. No restore after this;
  *  only rows already in the archive (deleted_at set) can be purged. */

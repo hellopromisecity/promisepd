@@ -25,6 +25,15 @@ export const CHANGELOG_FOOTER = {
 /** Newest first. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "2.7.9",
+    date: "2026-12-05",
+    title: "All Customers: select rows, select all, delete unused accounts together",
+    changes: [
+      { kind: "new", text: "All Customers has a tick box on every row and one in the header. The header box selects everything the current filter shows — every page, in one click — and a bar above the table says how many are selected (“12 selected”), with Select all and Clear." },
+      { kind: "new", text: "Delete selected moves the chosen accounts to Archivify together, restorable for 30 days. To keep this safe it only ever takes accounts that never had a transaction and hold no project file — the Deletable ones. If the selection includes anyone with transactions or a file they are left untouched and counted, and the confirmation says so before anything happens; those are still deleted one at a time from the ⋮ menu. The server checks each account again, and the audit log names every account that was archived." },
+    ],
+  },
+  {
     version: "2.7.8",
     date: "2026-12-04",
     title: "All Customers: a Deletable filter for accounts never used",
