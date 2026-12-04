@@ -60,6 +60,11 @@ export type PersonRow = {
   is_active?: boolean;
   /** Admin's manual "withdrawn" mark (investor_accounts.withdrawn_at). */
   is_withdrawn?: boolean;
+  /** This account has NEVER had a transaction of any kind since it was opened
+   *  — no app entry, no payment on any book file (archived files included),
+   *  nothing in the recycle bin. Someone who paid in and later withdrew it all
+   *  is NOT this: they have a history. (The owner's "deletable" list, 2026-12.) */
+  never_transacted?: boolean;
   app?: AppUser;
   joined: string | null;
   totalPaid: number;
@@ -123,6 +128,23 @@ function appToHubName(appName: string): string {
  *  2026-08-14 sweep zeroed the 417 imported 90%-of-paid artifacts). */
 const hubBalance = (c: HubCustomer) => (c.project_type === "deposit" ? c.total_paid + c.dividend - c.withdrawn : c.total_paid - c.withdrawn);
 
+/** Who has deleted transactions in the recycle bin (0031) — an account whose
+ *  only entries were deleted still has a money history. Empty before 0031. */
+async function recycleBinOwners(admin: NonNullable<ReturnType<typeof getAdmin>>): Promise<{ uids: Set<string>; customers: Set<string> }> {
+  const uids = new Set<string>(), customers = new Set<string>();
+  try {
+    for (let f = 0; ; f += 1000) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data, error } = await (admin.from as any)("archived_transactions").select("investor_uid, customer_id").range(f, f + 999);
+      if (error) break;
+      const rows = (data ?? []) as { investor_uid: string | null; customer_id: string | null }[];
+      for (const r of rows) { if (r.investor_uid) uids.add(r.investor_uid); if (r.customer_id) customers.add(r.customer_id); }
+      if (rows.length < 1000) break;
+    }
+  } catch { /* no recycle bin yet */ }
+  return { uids, customers };
+}
+
 export async function loadAllCustomers(): Promise<AllCustomersData> {
   const admin = getAdmin();
   const empty: AllCustomersData = {
@@ -132,8 +154,9 @@ export async function loadAllCustomers(): Promise<AllCustomersData> {
   };
   if (!admin) return empty;
 
-  const [customersAll, summaries, investorsAll, types, projects, txns] = await Promise.all([
+  const [customersAll, summaries, investorsAll, types, projects, txns, bin] = await Promise.all([
     hubAllCustomers(), hubProjectSummaries(), listInvestors(admin), listTypes(admin), listProjects(admin), listTransactions(admin),
+    recycleBinOwners(admin),
   ]);
 
   // ── soft-deleted (archived) customers: out of every list, restorable 30 days ──
@@ -226,6 +249,12 @@ export async function loadAllCustomers(): Promise<AllCustomersData> {
     } else unlinked.push(c);
   }
 
+  // every book file of an account, archived ones included — "has this account
+  // ever transacted" must see a file that was paid into and later archived
+  const everRowsByUid = new Map<string, HubCustomer[]>();
+  for (const c of customersAll) if (c.investor_uid) { const l = everRowsByUid.get(c.investor_uid) ?? []; l.push(c); everRowsByUid.set(c.investor_uid, l); }
+  const moneyMoved = (r: HubCustomer) => r.payments_count > 0 || r.total_paid > 0 || r.withdrawn > 0 || r.dividend > 0 || bin.customers.has(r.id);
+
   // ── one row per app account ──
   const people: PersonRow[] = [];
   let verified = 0, active = 0;
@@ -274,6 +303,7 @@ export async function loadAllCustomers(): Promise<AllCustomersData> {
       // row always shows (and matches) the file the office actually uses
       uid: i.uid, fid: i.fid || bookRows.map((r) => r.file_no).find(Boolean) || null, email: i.email, is_verified: i.is_verified, is_active: i.is_active, app: appUser,
       is_withdrawn: !!(i as { withdrawn_at?: string | null }).withdrawn_at,
+      never_transacted: userTxns.length === 0 && !bin.uids.has(i.uid) && !(everRowsByUid.get(i.uid) ?? []).some(moneyMoved),
       joined: joinedBook ?? (i.created_at ? i.created_at.slice(0, 10) : null),
       totalPaid: holdings.reduce((s, h) => s + h.paid, 0),
       totalProfit: holdings.reduce((s, h) => s + h.profit, 0),

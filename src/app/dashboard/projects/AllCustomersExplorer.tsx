@@ -32,7 +32,14 @@ const pdfMoney = (n: number) => "Tk " + Math.round(Number(n) || 0).toLocaleStrin
 const firstName = (n: string) => (n || "—").trim().split(/\s+/)[0];
 
 type SortKey = "name" | "paid" | "profit" | "balance" | "joined";
-type StatusFilter = "all" | "verified" | "unverified" | "paying" | "nonpaying" | "withdrawn" | "apponly";
+type StatusFilter = "all" | "verified" | "unverified" | "paying" | "nonpaying" | "withdrawn" | "apponly" | "deletable";
+
+/** "Deletable" (the owner's ask, 2026-12): an account that has never had a
+ *  single transaction since it was opened AND holds no project file — the
+ *  idle sign-ups. Someone who paid in and later withdrew is not listed (they
+ *  have a history), and neither is a never-paid customer the office gave a
+ *  book file to: deleting a booked file is a decision, not a clean-up. */
+const isDeletable = (p: PersonRow) => !!p.never_transacted && p.holdings.length === 0;
 
 /** CSV / PDF behind one button — frees toolbar room for Types (owner, 2026-11-07). */
 function DownloadMenu({ onCsv, onPdf }: { onCsv: () => void; onPdf: () => void }) {
@@ -123,6 +130,9 @@ export default function AllCustomersExplorer({
   const maxBal = Math.max(1, ...top.map((t) => t.balance));
   // accounts holding app money with no book file behind it (the "app" badge)
   const appOnlyCount = useMemo(() => people.filter((p) => p.holdings.some((h) => h.source === "app")).length, [people]);
+  const deletableCount = useMemo(() => people.filter(isDeletable).length, [people]);
+  // never transacted either, but the office gave them a project file — shown as a note, not listed
+  const idleWithFile = useMemo(() => people.filter((p) => p.never_transacted && p.holdings.length > 0).length, [people]);
 
   const filtered = useMemo(() => {
     const term = q.trim().toLowerCase();
@@ -133,6 +143,7 @@ export default function AllCustomersExplorer({
       if (status === "unverified" && !(app && !p.is_verified)) return false;
       if (status === "withdrawn" && !p.is_withdrawn) return false;
       if (status === "apponly" && !p.holdings.some((h) => h.source === "app")) return false;
+      if (status === "deletable" && !isDeletable(p)) return false;
       if (status === "paying" && !(p.totalPaid > 0)) return false;
       if (status === "nonpaying" && p.totalPaid > 0) return false;
       if (!term) return true;
@@ -301,6 +312,8 @@ export default function AllCustomersExplorer({
           {/* app money with no book file — leftovers of archived files, or
               entered in the app before the app→book sync existed */}
           <option value="apponly">App-only holding ({appOnlyCount})</option>
+          {/* idle sign-ups: never one transaction since the account was opened, no project file */}
+          <option value="deletable">Deletable · never transacted ({deletableCount})</option>
         </select>
         <select value={perPage} onChange={(e) => setPerPage(Number(e.target.value))} className="rounded-xl border border-border bg-bg px-3 py-2.5 text-sm font-medium text-fg outline-none focus:border-brand-blue/50">
           {[10, 25, 50, 100].map((n) => <option key={n} value={n}>{n} / page</option>)}
@@ -309,6 +322,15 @@ export default function AllCustomersExplorer({
         <button onClick={() => setTypesOpen(true)} title="Add or remove transaction types" className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-bg px-3 py-2.5 text-sm font-semibold text-fg hover:border-brand-blue/40 hover:text-brand-blue"><Tags className="h-4 w-4" /> Types</button>
         <button onClick={() => setAdding(true)} className="inline-flex items-center gap-1.5 rounded-xl bg-brand-blue px-3 py-2.5 text-sm font-semibold text-white shadow-[var(--shadow-brand)] hover:bg-brand-blue-dark"><UserPlus className="h-4 w-4" /> Add customer</button>
       </div>
+
+      {status === "deletable" && (
+        <div className="rounded-xl border border-amber-300/60 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-900">
+          <b>{deletableCount} account{deletableCount === 1 ? "" : "s"}</b> opened and never used: not one transaction since the day they were created, and no project file.
+          Anyone who paid in and later withdrew is <b>not</b> here — they have a history and stay in the system.
+          Delete from the ⋮ menu on a row; a deleted account waits in Archivify for 30 days and can be restored.
+          {idleWithFile > 0 && <> {idleWithFile} more have never transacted either but hold a project file in the book — they are left out on purpose; look under Non-paying.</>}
+        </div>
+      )}
 
       <div className="overflow-hidden rounded-2xl border border-border bg-bg">
         <div className="max-h-[560px] overflow-auto">

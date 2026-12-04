@@ -25,6 +25,15 @@ export const CHANGELOG_FOOTER = {
 /** Newest first. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "2.7.8",
+    date: "2026-12-04",
+    title: "All Customers: a Deletable filter for accounts never used",
+    changes: [
+      { kind: "new", text: "All Customers has a new filter, “Deletable · never transacted”: accounts that have not had a single transaction since the day they were opened and hold no project file — the people who signed up and never did anything. It makes clearing them out easy; delete from the ⋮ menu as before, and a deleted account waits in Archivify for 30 days." },
+      { kind: "improved", text: "The check looks at everything: app entries, payments on every book file including archived files, and the recycle bin. So someone who paid in and later withdrew it all is never listed — they have a history and stay. Customers who never paid but were given a project file by the office are left out too, and the page says how many there are." },
+    ],
+  },
+  {
     version: "2.7.7",
     date: "2026-12-04",
     title: "Marketing: decimals counted right · Road / Plot / Block on every project",
