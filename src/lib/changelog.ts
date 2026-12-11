@@ -25,6 +25,16 @@ export const CHANGELOG_FOOTER = {
 /** Newest first. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "2.7.10",
+    date: "2026-12-11",
+    title: "PWA and dashboard show the same money",
+    changes: [
+      { kind: "fixed", text: "A customer's PWA showed ৳32,65,000 while the dashboard showed ৳35,36,000. Cause: the dashboard reads the book, the PWA adds up the app entries, and two old Promise City payments in the book (৳2,48,000 and ৳23,000, from the July book import) had no copy in the app — the file had been moved to the customer's own account in August, before that step copied payments across. All 744 accounts were checked; five were short this way. The eight missing app copies were created and linked to their book payments, and those five PWAs now match the dashboard exactly." },
+      { kind: "new", text: "All Customers has a new filter, “PWA ≠ book”, and a red line under the Balance of any account whose PWA adds up differently from the book, saying by how much. Sixteen accounts are listed today, all showing MORE in the PWA than in the book — mostly because the app holds the same money twice (an old lump entry from the migration, or the entries of an archived duplicate file). Those need a decision per customer and are not changed automatically." },
+      { kind: "fixed", text: "The cause of those doubles is closed: when an old book payment that never had an app copy is edited, or a file is moved to another account, the app no longer adds a copy if it already carries that money. Copies that are made are now linked to their book payment at once." },
+    ],
+  },
+  {
     version: "2.7.9",
     date: "2026-12-05",
     title: "All Customers: select rows, select all, delete unused accounts together",

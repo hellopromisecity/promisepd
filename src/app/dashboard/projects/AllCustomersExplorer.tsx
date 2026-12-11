@@ -33,7 +33,7 @@ const pdfMoney = (n: number) => "Tk " + Math.round(Number(n) || 0).toLocaleStrin
 const firstName = (n: string) => (n || "—").trim().split(/\s+/)[0];
 
 type SortKey = "name" | "paid" | "profit" | "balance" | "joined";
-type StatusFilter = "all" | "verified" | "unverified" | "paying" | "nonpaying" | "withdrawn" | "apponly" | "deletable";
+type StatusFilter = "all" | "verified" | "unverified" | "paying" | "nonpaying" | "withdrawn" | "apponly" | "deletable" | "mismatch";
 
 /** "Deletable" (the owner's ask, 2026-12): an account that has never had a
  *  single transaction since it was opened AND holds no project file — the
@@ -141,6 +141,8 @@ export default function AllCustomersExplorer({
   // accounts holding app money with no book file behind it (the "app" badge)
   const appOnlyCount = useMemo(() => people.filter((p) => p.holdings.some((h) => h.source === "app")).length, [people]);
   const deletableCount = useMemo(() => people.filter(isDeletable).length, [people]);
+  // accounts whose PWA (app ledger) and book disagree — the customer sees a different figure than the office
+  const mismatchCount = useMemo(() => people.filter((p) => p.pwa_gap_note).length, [people]);
   // never transacted either, but the office gave them a project file — shown as a note, not listed
   const idleWithFile = useMemo(() => people.filter((p) => p.never_transacted && p.holdings.length > 0).length, [people]);
 
@@ -154,6 +156,7 @@ export default function AllCustomersExplorer({
       if (status === "withdrawn" && !p.is_withdrawn) return false;
       if (status === "apponly" && !p.holdings.some((h) => h.source === "app")) return false;
       if (status === "deletable" && !isDeletable(p)) return false;
+      if (status === "mismatch" && !p.pwa_gap_note) return false;
       if (status === "paying" && !(p.totalPaid > 0)) return false;
       if (status === "nonpaying" && p.totalPaid > 0) return false;
       if (!term) return true;
@@ -353,6 +356,8 @@ export default function AllCustomersExplorer({
           <option value="apponly">App-only holding ({appOnlyCount})</option>
           {/* idle sign-ups: never one transaction since the account was opened, no project file */}
           <option value="deletable">Deletable · never transacted ({deletableCount})</option>
+          {/* the member's PWA adds up to something else than the book says */}
+          <option value="mismatch">PWA ≠ book ({mismatchCount})</option>
         </select>
         <select value={perPage} onChange={(e) => setPerPage(Number(e.target.value))} className="rounded-xl border border-border bg-bg px-3 py-2.5 text-sm font-medium text-fg outline-none focus:border-brand-blue/50">
           {[10, 25, 50, 100].map((n) => <option key={n} value={n}>{n} / page</option>)}
@@ -361,6 +366,14 @@ export default function AllCustomersExplorer({
         <button onClick={() => setTypesOpen(true)} title="Add or remove transaction types" className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-bg px-3 py-2.5 text-sm font-semibold text-fg hover:border-brand-blue/40 hover:text-brand-blue"><Tags className="h-4 w-4" /> Types</button>
         <button onClick={() => setAdding(true)} className="inline-flex items-center gap-1.5 rounded-xl bg-brand-blue px-3 py-2.5 text-sm font-semibold text-white shadow-[var(--shadow-brand)] hover:bg-brand-blue-dark"><UserPlus className="h-4 w-4" /> Add customer</button>
       </div>
+
+      {status === "mismatch" && (
+        <div className="rounded-xl border border-brand-red/30 bg-brand-red-tint px-4 py-3 text-xs leading-relaxed text-brand-red-dark">
+          <b>{mismatchCount} account{mismatchCount === 1 ? "" : "s"}</b> where the customer&apos;s PWA shows a different amount than this dashboard.
+          The dashboard reads the book; the PWA adds up the app entries. Each row says by how much (hover for the project).
+          Usually the app holds an entry twice — an old lump or an archived duplicate&apos;s entries. Open the customer, compare the app entries with the book payments of that project, and remove the extra one or add the missing one; the row leaves this list as soon as the two agree.
+        </div>
+      )}
 
       {status === "deletable" && (
         <div className="rounded-xl border border-amber-300/60 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-900">
@@ -448,7 +461,15 @@ export default function AllCustomersExplorer({
                     </td>
                     <td className="px-3 py-3 text-right tabular-nums text-brand-blue">{fmt(p.totalPaid)}</td>
                     <td className="px-3 py-3 text-right tabular-nums text-emerald-600">{p.totalProfit ? fmt(p.totalProfit) : "—"}</td>
-                    <td className={`px-3 py-3 text-right font-bold tabular-nums ${p.totalBalance < 0 ? "text-brand-red-dark" : "text-fg"}`}>{fmt(p.totalBalance)}</td>
+                    <td className={`px-3 py-3 text-right font-bold tabular-nums ${p.totalBalance < 0 ? "text-brand-red-dark" : "text-fg"}`}>
+                      {fmt(p.totalBalance)}
+                      {/* the customer's PWA adds up differently — by how much, and where */}
+                      {p.pwa_gap_note && (
+                        <p title={p.pwa_gap_note} className="mt-0.5 whitespace-nowrap text-[10px] font-semibold text-brand-red-dark">
+                          PWA {(p.pwa_gap ?? 0) >= 0 ? "+" : "−"}{fmt(Math.abs(p.pwa_gap ?? 0))}
+                        </p>
+                      )}
+                    </td>
                     <td className="px-3 py-3">
                       <div className="flex items-center justify-end gap-1.5">
                         <button onClick={() => setDetail(p)} title="View holdings" className="grid h-8 w-8 place-items-center rounded-lg border border-border text-fg-faint transition-colors hover:border-brand-blue/40 hover:text-brand-blue"><UserRound className="h-4 w-4" /></button>

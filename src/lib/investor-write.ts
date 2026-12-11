@@ -279,6 +279,45 @@ async function insertMirror(
   return null;
 }
 
+/** Would a fresh app copy of this book payment push the app PAST the book?
+ *
+ *  The PWA adds up the app ledger; the dashboard reads the book. They agree as
+ *  long as every book payment has exactly one app copy. On 2026-12-11 sixteen
+ *  accounts showed MORE in the PWA than in the book, because the app already
+ *  carried the money some other way — a lump entry from the July 2026
+ *  migration, the entries of an archived duplicate file — and then a proper
+ *  dated copy was added on top (when someone edited the old book payment, or
+ *  a file was moved to another account). So before a copy is made of a payment
+ *  that never had one, the two ledgers are compared for that account and
+ *  project, credits against credits and debits against debits: if the copy
+ *  would take the app above the book, the app already has that money and the
+ *  copy is not made. All Customers lists any account whose two ledgers differ
+ *  under "PWA ≠ book". Dividends are not principal — never blocked. If the
+ *  figures can't be read the copy goes ahead as before. */
+async function copyWouldOvershoot(admin: Admin, uid: string, project_id: string | null, projectName: string, kind: string, amount: number): Promise<boolean> {
+  if (kind !== "deposit" && kind !== "withdrawal") return false;
+  if (!project_id) return false;
+  try {
+    const [rowsRes, txRes, typeRes] = await Promise.all([
+      (admin.from as any)("hub_customers").select("total_paid, withdrawn").eq("investor_uid", uid).eq("project_name", projectName).is("deleted_at", null),
+      admin.from("investor_transactions").select("amount, type").eq("uid", uid).eq("project_id", project_id),
+      admin.from("investment_types").select("name, operator"),
+    ]);
+    if (rowsRes.error || txRes.error) return false;
+    let bookPaid = 0, bookWithdrawn = 0;
+    for (const r of (rowsRes.data ?? []) as any[]) { bookPaid += Number(r.total_paid) || 0; bookWithdrawn += Number(r.withdrawn) || 0; }
+    const op = new Map(((typeRes.data ?? []) as any[]).map((t) => [t.name, t.operator]));
+    let appIn = 0, appOut = 0;
+    for (const t of (txRes.data ?? []) as any[]) {
+      if (t.type === "profit" || t.type === "profit_share") continue; // profit is not principal (the PWA's own rule)
+      const amt = Number(t.amount) || 0;
+      if (op.get(t.type) === "-") appOut += amt; else appIn += amt;
+    }
+    const amt = Math.round((Number(amount) || 0) * 100) / 100;
+    return kind === "withdrawal" ? appOut + amt > bookWithdrawn + 0.5 : appIn + amt > bookPaid + 0.5;
+  } catch { return false; }
+}
+
 /** Mirror a single freshly-added book payment into the buyer's app account —
  *  creating the account (mobile + default password) when they don't have one —
  *  plus the project membership, so their PWA gains the project card too.
@@ -342,7 +381,8 @@ export async function syncMirrorOnPaymentChange(
         // an old payment that never had an app copy gets one now — stamped with
         // the editor, the person putting it into the app (v2.6.7: it used to go in
         // nameless, which is why some Transactionify rows showed no "by …")
-        result = await insertMirror(admin, uid, project_id, { kind: next.kind, type: next.type, amount: next.amount, date: next.date ?? null, description: next.description ?? null, payment_method: next.payment_method ?? null, created_by_name: next.created_by_name ?? null }, (types ?? []) as any[]);
+        if (await copyWouldOvershoot(admin, uid, project_id, hub.project_name, next.kind, next.amount)) result = null; // the app already carries this money — a copy would count it twice
+        else result = await insertMirror(admin, uid, project_id, { kind: next.kind, type: next.type, amount: next.amount, date: next.date ?? null, description: next.description ?? null, payment_method: next.payment_method ?? null, created_by_name: next.created_by_name ?? null }, (types ?? []) as any[]);
       } else {
         const type = typeFor(next.kind, next.type, (types ?? []) as any[]);
         const date = next.date && /^\d{4}-\d{2}-\d{2}/.test(next.date) ? `${next.date.slice(0, 10)}T00:00:00+06:00` : (hit.date as string);
@@ -505,8 +545,15 @@ export async function backfillHubToInvestor(admin: Admin, hubCustomerId: string,
     if (seen.has(`${project_id}|${amt}|${day}`)) continue; // already there
     const sep = String(p.description ?? "").indexOf(" — ");
     const type = sep >= 0 ? String(p.description).slice(0, sep).trim() : "";
+    // the account may already carry this money (a migration lump, an archived
+    // duplicate's entries) — then a copy would count it twice; skip it
+    if (await copyWouldOvershoot(admin, uid, project_id, projectName, p.kind, Number(p.amount))) continue;
     const id = await insertMirror(admin, uid, project_id, { kind: p.kind, type, amount: p.amount, date: p.date, description: p.description, payment_method: p.payment_method ?? null, created_by_name: p.created_by_name ?? null }, (types ?? []) as any[]);
-    if (id) { added++; seen.add(`${project_id}|${amt}|${day}`); }
+    if (id) {
+      added++; seen.add(`${project_id}|${amt}|${day}`);
+      // remember the pair, so it never has to be guessed from amount + day again
+      try { await (admin.from as any)("hub_customer_payments").update({ mirror_tx: id }).eq("id", p.id).is("mirror_tx", null); } catch { /* pre-0029 */ }
+    }
   }
   if (project_id) await ensureMembership(admin, uid, project_id);
   if (added) await recomputeInvestorBalance(admin, uid);

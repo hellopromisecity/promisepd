@@ -65,6 +65,14 @@ export type PersonRow = {
    *  nothing in the recycle bin. Someone who paid in and later withdrew it all
    *  is NOT this: they have a history. (The owner's "deletable" list, 2026-12.) */
   never_transacted?: boolean;
+  /** PWA vs book, in taka, over the projects this account has a book file in:
+   *  what the member's app adds up (credits − debits) minus what the book says
+   *  (paid − withdrawn). Positive = the PWA shows MORE than the book. Absent
+   *  when the two agree. The dashboard shows the book; the PWA shows the app
+   *  ledger — this is the difference a customer would notice. */
+  pwa_gap?: number;
+  /** "Fuzala Tower: book ৳2,95,000 · app ৳5,65,000" per differing project. */
+  pwa_gap_note?: string;
   app?: AppUser;
   joined: string | null;
   totalPaid: number;
@@ -289,6 +297,23 @@ export async function loadAllCustomers(): Promise<AllCustomersData> {
       });
     }
 
+    // PWA vs book for the projects the book holds: the app ledger's own sum
+    // per project against the book rows — they should be equal
+    const appByKey = new Map<string, number>();
+    for (const [appProjId, t] of investorProjectTotals(userTxns)) {
+      const hp = appProjToHub.get(appProjId);
+      if (hp) appByKey.set(hp.key, (appByKey.get(hp.key) ?? 0) + t.invested - t.withdrawn);
+    }
+    let pwaGap = 0;
+    const gapNotes: string[] = [];
+    for (const key of covered) {
+      const rowsK = bookRows.filter((r) => r.project_key === key);
+      const book = rowsK.reduce((s, r) => s + r.total_paid - r.withdrawn, 0);
+      const app = appByKey.get(key) ?? 0;
+      const d = Math.round(app - book);
+      if (d !== 0) { pwaGap += d; gapNotes.push(`${rowsK[0].project_name}: book ৳${Math.round(book).toLocaleString("en-IN")} · app ৳${Math.round(app).toLocaleString("en-IN")}`); }
+    }
+
     // display mobile: the account's number, unless it's a book:<uid> placeholder
     const phone = i.phone_number && !/^book:/i.test(i.phone_number) ? i.phone_number : bookRows.find((r) => r.mobile)?.mobile ?? null;
     const joinedBook = bookRows.map((r) => r.joining_date).filter(Boolean).sort()[0] ?? null;
@@ -304,6 +329,7 @@ export async function loadAllCustomers(): Promise<AllCustomersData> {
       uid: i.uid, fid: i.fid || bookRows.map((r) => r.file_no).find(Boolean) || null, email: i.email, is_verified: i.is_verified, is_active: i.is_active, app: appUser,
       is_withdrawn: !!(i as { withdrawn_at?: string | null }).withdrawn_at,
       never_transacted: userTxns.length === 0 && !bin.uids.has(i.uid) && !(everRowsByUid.get(i.uid) ?? []).some(moneyMoved),
+      pwa_gap: gapNotes.length ? pwaGap : undefined, pwa_gap_note: gapNotes.length ? gapNotes.join(" · ") : undefined,
       joined: joinedBook ?? (i.created_at ? i.created_at.slice(0, 10) : null),
       totalPaid: holdings.reduce((s, h) => s + h.paid, 0),
       totalProfit: holdings.reduce((s, h) => s + h.profit, 0),
