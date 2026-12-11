@@ -983,9 +983,9 @@ function PersonModal({ person, onClose, investorTypes, investorProjects }: { per
                       // real-estate file: selling price, units and monthly installment as the
                       // office filled them in — left blank after the "=" when not filled in yet
                       <div className="flex flex-wrap gap-x-3 text-[11px] text-fg-faint">
-                        <span>TSP = <b className="font-semibold text-fg-muted">{h.total_price ? fmt(h.total_price) : ""}</b></span>
-                        <span>{h.project_key === "promise-city" ? "Decimal" : "Share"} = <b className="font-semibold text-fg-muted">{h.units ?? ""}</b></span>
-                        <span>MI = <b className="font-semibold text-fg-muted">{h.monthly_installment ? fmt(h.monthly_installment) : ""}</b></span>
+                        <span title="Total selling price">T.S.P = <b className="font-semibold text-fg-muted">{h.total_price ? fmt(h.total_price) : ""}</b></span>
+                        <span title={h.project_key === "promise-city" ? "Total decimal" : "Total share"}>{h.project_key === "promise-city" ? "T.Decimal" : "T.Share"} = <b className="font-semibold text-fg-muted">{h.units ?? ""}</b></span>
+                        <span title="Monthly installment">M.I = <b className="font-semibold text-fg-muted">{h.monthly_installment ? fmt(h.monthly_installment) : ""}</b></span>
                         {/* the figure on the right is the balance: say what was paid only when a withdrawal makes the two differ */}
                         {Math.round(h.paid) !== Math.round(h.balance) && <span>Paid = <b className="font-semibold text-fg-muted">{fmt(h.paid)}</b></span>}
                       </div>
