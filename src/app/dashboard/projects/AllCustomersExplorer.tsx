@@ -966,18 +966,32 @@ function PersonModal({ person, onClose, investorTypes, investorProjects }: { per
               {/* Balance leads — what the company actually holds is the point */}
               <Stat label="Balance" value={fmt(person.totalBalance)} tone="blue" />
               <Stat label="Profit" value={fmt(person.totalProfit)} tone="green" />
-              <Stat label="Total paid" value={fmt(person.totalPaid)} />
+              {/* what is still to come in on the real-estate files — paid is already each row's figure */}
+              <Stat label="Total remain" value={person.totalRemaining == null ? "—" : fmt(person.totalRemaining)} />
             </div>
             <div className="mt-4 mb-2 text-xs font-bold uppercase tracking-wide text-fg-muted">Holdings · {person.holdings.length} project{person.holdings.length > 1 ? "s" : ""}</div>
             <div className="space-y-1.5">
               {person.holdings.map((h, i) => (
                 <div key={h.id + i} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-bg-soft px-3 py-2 text-sm">
                   <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 font-medium text-fg">
+                    <div className="flex flex-wrap items-center gap-x-1.5 font-medium text-fg">
                       {h.project_name}
+                      {h.file_no && <span className="text-[11px] font-normal text-fg-faint">· File {h.file_no}</span>}
                       {h.source === "app" && <span className="inline-flex items-center gap-0.5 rounded-full bg-violet-500/12 px-1.5 py-0.5 text-[10px] font-semibold text-violet-600"><Smartphone className="h-2.5 w-2.5" /> app</span>}
                     </div>
-                    <div className="text-[11px] text-fg-faint">Paid {fmt(h.paid)}{h.profit ? ` · profit ${fmt(h.profit)}` : ""}{h.file_no ? ` · File ${h.file_no}` : ""}</div>
+                    {h.source === "hub" && h.project_type !== "deposit" ? (
+                      // real-estate file: selling price, units and monthly installment as the
+                      // office filled them in — left blank after the "=" when not filled in yet
+                      <div className="flex flex-wrap gap-x-3 text-[11px] text-fg-faint">
+                        <span>TSP = <b className="font-semibold text-fg-muted">{h.total_price ? fmt(h.total_price) : ""}</b></span>
+                        <span>{h.project_key === "promise-city" ? "Decimal" : "Share"} = <b className="font-semibold text-fg-muted">{h.units ?? ""}</b></span>
+                        <span>MI = <b className="font-semibold text-fg-muted">{h.monthly_installment ? fmt(h.monthly_installment) : ""}</b></span>
+                        {/* the figure on the right is the balance: say what was paid only when a withdrawal makes the two differ */}
+                        {Math.round(h.paid) !== Math.round(h.balance) && <span>Paid = <b className="font-semibold text-fg-muted">{fmt(h.paid)}</b></span>}
+                      </div>
+                    ) : (
+                      <div className="text-[11px] text-fg-faint">Paid {fmt(h.paid)}{h.profit ? ` · profit ${fmt(h.profit)}` : ""}</div>
+                    )}
                     {/* A book row written in ANOTHER name, or whose number belongs to
                         another account, was most likely folded under this person by
                         the migration's family-share rule — say so, and offer the fix */}

@@ -25,6 +25,16 @@ export const CHANGELOG_FOOTER = {
 /** Newest first. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "2.8.0",
+    date: "2026-12-11",
+    title: "All Customers: selling price, share and installment in the projects popup",
+    changes: [
+      { kind: "improved", text: "All Customers → click a customer's projects: each real-estate project (Fuzala Tower, Fuzala Complex, Promise City, Ahbab Palace 01 and 02) now lists TSP (total selling price), Share (Decimal for Promise City) and MI (monthly installment) under its name, as filled in on the customer's details. A value the office has not filled in yet stays blank after the “=”." },
+      { kind: "changed", text: "In the same popup the file number now sits beside the project name, and the “Paid” line is gone for real-estate projects because the amount is already on the right. It still appears when the customer has withdrawn money, since the figure on the right is then the balance. Deposit schemes keep their Paid and profit line." },
+      { kind: "changed", text: "The third box at the top of the popup shows Total remain (what is still to be paid on the real-estate files that have a selling price) in place of Total paid." },
+    ],
+  },
+  {
     version: "2.7.10",
     date: "2026-12-11",
     title: "PWA and dashboard show the same money",

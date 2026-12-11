@@ -41,6 +41,15 @@ export type PersonHolding = {
   paid: number;
   profit: number;
   balance: number;
+  /** Book rows of a real-estate project only — what the popup lists under the
+   *  project: the contract price ("TSP"; 0 = not set yet), what is still to
+   *  pay (the same figure the project page's Remaining column shows), the
+   *  units held (shares; land decimals for Promise City) and the agreed
+   *  monthly installment (null = the office has not filled it in). */
+  total_price?: number;
+  remaining?: number;
+  units?: string | null;
+  monthly_installment?: number | null;
 };
 
 /** ONE ROW PER APP ACCOUNT (exactly like Investments → App Users — same count,
@@ -78,6 +87,9 @@ export type PersonRow = {
   totalPaid: number;
   totalProfit: number;
   totalBalance: number;
+  /** Still to pay across this person's real-estate files that have a selling
+   *  price set; null when none of them has one (nothing to measure against). */
+  totalRemaining?: number | null;
   projectKeys: string[];
   projectNames: string[];
   holdings: PersonHolding[];
@@ -135,6 +147,25 @@ function appToHubName(appName: string): string {
  *  paid−withdrawn (withdrawals here are rare ledger-backed refunds — the
  *  2026-08-14 sweep zeroed the 417 imported 90%-of-paid artifacts). */
 const hubBalance = (c: HubCustomer) => (c.project_type === "deposit" ? c.total_paid + c.dividend - c.withdrawn : c.total_paid - c.withdrawn);
+/** A real-estate book row's selling price, remaining, units and monthly
+ *  installment (see PersonHolding). Deposit schemes have none of these. */
+const estateExtras = (c: HubCustomer): Pick<PersonHolding, "total_price" | "remaining" | "units" | "monthly_installment"> => {
+  if (c.project_type === "deposit") return {};
+  const bio = c.bio ?? {};
+  // Promise City is sold by the decimal: bio.decimal (the form) or bio.flat_size (the book import)
+  const raw = c.project_key === "promise-city" ? bio.decimal ?? bio.flat_size ?? bio.shares : bio.shares;
+  const mi = Number(bio.monthly_installment);
+  return {
+    total_price: Number(c.total_price) || 0,
+    remaining: Number(c.total_remaining) || 0,
+    units: String(raw ?? "").trim() || null,
+    monthly_installment: Number.isFinite(mi) && mi > 0 ? mi : null,
+  };
+};
+const remainOf = (hs: PersonHolding[]): number | null => {
+  const priced = hs.filter((h) => (h.total_price ?? 0) > 0);
+  return priced.length ? priced.reduce((s, h) => s + (h.remaining ?? 0), 0) : null;
+};
 
 /** Who has deleted transactions in the recycle bin (0031) — an account whose
  *  only entries were deleted still has a money history. Empty before 0031. */
@@ -282,7 +313,7 @@ export async function loadAllCustomers(): Promise<AllCustomersData> {
     const holdings: PersonHolding[] = bookRows.map((r) => ({
       id: r.id, project_key: r.project_key, project_name: r.project_name, project_type: r.project_type,
       source: "hub" as const, file_no: r.file_no ?? null, holder_name: r.name ?? null, linked_uid: r.investor_uid ?? null, number_owner: numberOwner(r), own_number: ownNumber(r),
-      paid: r.total_paid, profit: hubAcc(r), balance: hubBalance(r) + hubAcc(r),
+      paid: r.total_paid, profit: hubAcc(r), balance: hubBalance(r) + hubAcc(r), ...estateExtras(r),
     }));
     // app-only money (projects with no book row) — the book ledger wins where both exist
     for (const [appProjId, t] of investorProjectTotals(userTxns)) {
@@ -334,6 +365,7 @@ export async function loadAllCustomers(): Promise<AllCustomersData> {
       totalPaid: holdings.reduce((s, h) => s + h.paid, 0),
       totalProfit: holdings.reduce((s, h) => s + h.profit, 0),
       totalBalance: holdings.reduce((s, h) => s + h.balance, 0),
+      totalRemaining: remainOf(holdings),
       projectKeys: keys, projectNames: names, holdings,
     });
   }
@@ -358,9 +390,10 @@ export async function loadAllCustomers(): Promise<AllCustomersData> {
     p.totalProfit += hubAcc(r);
     p.totalBalance += hubBalance(r) + hubAcc(r);
     if (!p.projectKeys.includes(r.project_key)) { p.projectKeys.push(r.project_key); p.projectNames.push(r.project_name); }
-    p.holdings.push({ id: r.id, project_key: r.project_key, project_name: r.project_name, project_type: r.project_type, source: "hub", file_no: r.file_no ?? null, holder_name: r.name ?? null, linked_uid: r.investor_uid ?? null, number_owner: numberOwner(r), paid: r.total_paid, profit: hubAcc(r), balance: hubBalance(r) + hubAcc(r) });
+    p.holdings.push({ id: r.id, project_key: r.project_key, project_name: r.project_name, project_type: r.project_type, source: "hub", file_no: r.file_no ?? null, holder_name: r.name ?? null, linked_uid: r.investor_uid ?? null, number_owner: numberOwner(r), paid: r.total_paid, profit: hubAcc(r), balance: hubBalance(r) + hubAcc(r), ...estateExtras(r) });
     if (!p.fid && r.file_no) p.fid = r.file_no;
   }
+  for (const p of byName.values()) p.totalRemaining = remainOf(p.holdings);
   people.push(...byName.values());
   people.sort((a, b) => b.totalBalance - a.totalBalance);
 
