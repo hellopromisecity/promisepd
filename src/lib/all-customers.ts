@@ -41,10 +41,10 @@ export type PersonHolding = {
   paid: number;
   profit: number;
   balance: number;
-  /** The day this book file was opened — its joining date, or the day the
-   *  office added the file when that was left blank (null for an imported
-   *  file with no date). What the "New sales" card on All Customers counts.
-   *  Absent on app-only money. */
+  /** The day this book file was opened — its joining date, or the date of
+   *  its first payment when the office left that blank (null when it has
+   *  neither). What the "New sales" card on All Customers counts. Absent on
+   *  app-only money. */
   joined?: string | null;
   /** Book rows of a real-estate project only — what the popup lists under the
    *  project: the contract price ("TSP"; 0 = not set yet), what is still to
@@ -148,24 +148,35 @@ function appToHubName(appName: string): string {
   return appName;
 }
 
+/** The earliest money-in date of each given book file (id → YYYY-MM-DD).
+ *  Asked only for the files that have no joining date — a few dozen rows —
+ *  so the "New sales" card can still date them. A failed read just leaves
+ *  those files undated; it never breaks the page. */
+async function firstPaymentDates(admin: NonNullable<ReturnType<typeof getAdmin>>, ids: string[]): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  try {
+    for (let i = 0; i < ids.length; i += 50) {
+      const chunk = ids.slice(i, i + 50);
+      for (let f = 0; ; f += 1000) {
+        const { data, error } = await admin.from("hub_customer_payments").select("customer_id, date, kind").in("customer_id", chunk).order("date", { ascending: true }).range(f, f + 999);
+        if (error) return out;
+        const rows = (data ?? []) as { customer_id: string; date: string | null; kind: string | null }[];
+        for (const p of rows) {
+          if (!p.date || p.kind === "withdrawal" || p.kind === "dividend") continue; // money IN only
+          const day = String(p.date).slice(0, 10);
+          const cur = out.get(p.customer_id);
+          if (!cur || day < cur) out.set(p.customer_id, day);
+        }
+        if (rows.length < 1000) break;
+      }
+    }
+  } catch { /* undated files simply stay undated */ }
+  return out;
+}
+
 /** A book holding's worth: deposit → paid+dividend−withdrawn; real-estate →
  *  paid−withdrawn (withdrawals here are rare ledger-backed refunds — the
  *  2026-08-14 sweep zeroed the 417 imported 90%-of-paid artifacts). */
-/** The office's Excel books were imported in July 2026: a row created up to
- *  this day carries the IMPORT day in created_at, not the day of the sale. */
-const BOOK_IMPORT_END = "2026-07-31";
-/** The day a book file was opened — what the "New sales" card counts. The
- *  joining date when the office filled it in; otherwise the day the row was
- *  created, but only for files added after the import (an imported file with
- *  no joining date stays "unknown" rather than posing as a July 2026 sale). */
-const fileOpened = (c: HubCustomer): string | null => {
-  if (c.joining_date) return String(c.joining_date).slice(0, 10);
-  const created = (c as HubCustomer & { created_at?: string | null }).created_at;
-  if (!created) return null;
-  // the Dhaka day the row was written
-  const day = new Date(created).toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" });
-  return day > BOOK_IMPORT_END ? day : null;
-};
 const hubBalance = (c: HubCustomer) => (c.project_type === "deposit" ? c.total_paid + c.dividend - c.withdrawn : c.total_paid - c.withdrawn);
 /** A real-estate book row's selling price, remaining, units and monthly
  *  installment (see PersonHolding). Deposit schemes have none of these. */
@@ -222,6 +233,13 @@ export async function loadAllCustomers(): Promise<AllCustomersData> {
   const DAY = 86400000;
   const now = Date.now();
   const customers = customersAll.filter((c) => !c.deleted_at);
+  // The day each book file was opened — what the "New sales" card counts: its
+  // joining date, or, where the office left that blank, the date of the
+  // file's FIRST payment (the booking money). Never the day the row was
+  // written: imported and re-made files hold old customers under a recent
+  // created_at, and would pose as new sales.
+  const firstPaid = await firstPaymentDates(admin, customers.filter((c) => !c.joining_date).map((c) => c.id));
+  const fileOpened = (c: HubCustomer): string | null => (c.joining_date ? String(c.joining_date).slice(0, 10) : firstPaid.get(c.id) ?? null);
   const investors = investorsAll.filter((i) => !(i as unknown as { deleted_at?: string }).deleted_at);
   const archived: ArchivedRow[] = investorsAll
     .filter((i) => (i as unknown as { deleted_at?: string }).deleted_at)

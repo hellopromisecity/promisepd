@@ -30,7 +30,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     title: "All Customers: a New sales card you can click, and one menu per row",
     changes: [
       { kind: "new", text: "The date-range card on All Customers now counts New sales: the customers who got a new file inside the chosen range, split into real estate and deposit. Click the card and the table below lists exactly those customers; click it again (or Clear) to go back." },
-      { kind: "improved", text: "A sale is dated by the file's joining date. If the office left that blank on a file it added, the day the file was added is used instead, so a sale entered without a date is still counted." },
+      { kind: "improved", text: "A sale is dated by the file's joining date. Where the office left that blank, the date of the file's first payment is used instead, so a sale entered without a date is still counted in the right period." },
       { kind: "improved", text: "Each row's six actions (View holdings, Transactions, Edit, Deactivate, Withdrawn, Delete) are back behind one three-dot menu. The risky three still ask you to type the word first, and Delete still goes to the 30-day Archive." },
       { kind: "improved", text: "On the Projectify home page, the All Customers card now leads with the paying customers and how many files across projects they hold." },
     ],
