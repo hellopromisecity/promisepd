@@ -410,6 +410,11 @@ export function CustomerFormModal({ project, customer, projects, onClose }: { pr
   );
 }
 
+/** A file's payments, newest first — the latest on top, the oldest at the
+ *  bottom (the owner's ask, 2026-12-14). Same-day entries go last-entered
+ *  first; an undated one sinks to the bottom. The server keeps entry order. */
+const newestFirst = (rows: HubPayment[]) => [...rows].sort((a, b) => (b.date ?? "").localeCompare(a.date ?? "") || b.seq - a.seq);
+
 export function TransactionModal({ customer, project, onClose }: { customer: HubCustomer; project: HubProject; onClose: () => void }) {
   const router = useRouter();
   const [payments, setPayments] = useState<HubPayment[] | null>(null);
@@ -538,7 +543,7 @@ export function TransactionModal({ customer, project, onClose }: { customer: Hub
             <p className="py-6 text-center text-sm text-fg-muted">No transactions yet.</p>
           ) : (
             <div className="max-h-[46vh] space-y-1.5 overflow-y-auto pr-1">
-              {payments.map((p) => (
+              {newestFirst(payments).map((p) => (
                 <div key={p.id} className={`group flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm ${editingId === p.id ? "border-brand-blue/50 bg-brand-blue-tint" : "border-border bg-bg-soft"}`}>
                   <div className="min-w-0">
                     <span className="font-medium text-fg">{fmtDate(p.date)}</span>
@@ -729,7 +734,7 @@ export function HistoryModal({ customer, isDeposit, onClose }: { customer: HubCu
         <div className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-fg-muted"><Receipt className="h-3.5 w-3.5" /> Payment ledger</div>
         {payments === null ? <div className="py-6 text-center"><Loader2 className="mx-auto h-5 w-5 animate-spin text-brand-blue" /></div> : payments.length === 0 ? <p className="py-4 text-center text-sm text-fg-muted">No payments recorded.</p> : (
           <div className="max-h-[38vh] space-y-1.5 overflow-y-auto pr-1">
-            {payments.map((p) => (
+            {newestFirst(payments).map((p) => (
               <div key={p.id} className="flex items-center justify-between gap-2 rounded-lg border border-border bg-bg-soft px-3 py-2 text-sm">
                 <div className="min-w-0"><span className="font-medium text-fg">{fmtDate(p.date)}</span>{p.description && <span className="ml-2 text-xs text-fg-muted">{p.description}</span>}{p.receipt_no && <span className="ml-2 text-[11px] text-fg-faint">#{p.receipt_no}</span>}</div>
                 <span className={`shrink-0 font-bold tabular-nums ${p.kind === "withdrawal" ? "text-brand-red" : p.kind === "dividend" ? "text-emerald-600" : "text-brand-blue"}`}>{p.kind === "withdrawal" ? "−" : "+"}{fmt(p.amount)}</span>

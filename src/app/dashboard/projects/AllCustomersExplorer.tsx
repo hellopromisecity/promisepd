@@ -1111,13 +1111,13 @@ function PersonModal({ person, onClose, investorTypes, investorProjects }: { per
                     </div>
                     {h.source === "hub" && h.project_type !== "deposit" ? (
                       // real-estate file: selling price, units and monthly installment as the
-                      // office filled them in — left blank after the "=" when not filled in yet
+                      // office filled them in — left blank after the "=" when not filled in yet.
+                      // Nothing else on this line: the balance already stands on the right
+                      // (the owner's ask, 2026-12-14 — no "Paid" beside the three).
                       <div className="flex flex-wrap gap-x-3 text-[11px] text-fg-faint">
                         <span title="Total selling price">T.S.P = <b className="font-semibold text-fg-muted">{h.total_price ? fmt(h.total_price) : ""}</b></span>
                         <span title={h.project_key === "promise-city" ? "Total decimal" : "Total share"}>{h.project_key === "promise-city" ? "T.Decimal" : "T.Share"} = <b className="font-semibold text-fg-muted">{h.units ?? ""}</b></span>
                         <span title="Monthly installment">M.I = <b className="font-semibold text-fg-muted">{h.monthly_installment ? fmt(h.monthly_installment) : ""}</b></span>
-                        {/* the figure on the right is the balance: say what was paid only when a withdrawal makes the two differ */}
-                        {Math.round(h.paid) !== Math.round(h.balance) && <span>Paid = <b className="font-semibold text-fg-muted">{fmt(h.paid)}</b></span>}
                       </div>
                     ) : (
                       <div className="text-[11px] text-fg-faint">Paid {fmt(h.paid)}{h.profit ? ` · profit ${fmt(h.profit)}` : ""}</div>

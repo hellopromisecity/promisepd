@@ -25,6 +25,15 @@ export const CHANGELOG_FOOTER = {
 /** Newest first. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "2.8.5",
+    date: "2026-12-14",
+    title: "Newest transaction first, and a cleaner projects popup",
+    changes: [
+      { kind: "improved", text: "A file's transaction history now lists the newest payment first and the oldest last, in the Transactions popup and in the payment ledger of the details view." },
+      { kind: "improved", text: "In a customer's projects popup, a real-estate file shows only T.S.P, T.Share and M.I under its name. The Paid figure beside them is gone; the balance stays on the right." },
+    ],
+  },
+  {
     version: "2.8.4",
     date: "2026-12-14",
     title: "All Customers: top ten holders, each tower clickable",
