@@ -14,6 +14,7 @@ export default async function AllCustomersPage({ searchParams }: { searchParams:
   const me = await getCurrentUser();
   if (!me || !isManager(me.role)) redirect("/account");
   // ?q=…&project=… → arrive pre-filtered (a marketing officer's referral list links here)
+  // ?new=1&range=3m (or &from=…&to=…) → arrive on the New sales list of that range (the Dashboard's card)
   const sp = await searchParams;
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
 
@@ -38,6 +39,8 @@ export default async function AllCustomersPage({ searchParams }: { searchParams:
         investorProjects={data.investorProjects}
         initialQ={one(sp.q)}
         initialProject={one(sp.project)}
+        initialNew={one(sp.new) === "1"}
+        initialRange={{ range: one(sp.range), from: one(sp.from), to: one(sp.to) }}
       />
     </div>
   );

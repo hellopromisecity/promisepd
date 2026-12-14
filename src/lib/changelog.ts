@@ -25,6 +25,16 @@ export const CHANGELOG_FOOTER = {
 /** Newest first. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "2.8.8",
+    date: "2026-12-14",
+    title: "Dashboard: Paying customers and New sales cards",
+    changes: [
+      { kind: "improved", text: "The Dashboard's top row no longer spends two cards on 865 customers and 744 unique people. One card now shows the paying customers and how many project files they hold." },
+      { kind: "new", text: "The next card shows New sales for the date range picked at the top of the Dashboard: how many customers got a new file, and how many of them in real estate and in deposit. It is counted the same way as on All Customers." },
+      { kind: "new", text: "Click the New sales card to open All Customers on exactly those customers, in the same date range. The Paying customers card opens All Customers too." },
+    ],
+  },
+  {
     version: "2.8.7",
     date: "2026-12-14",
     title: "Project pages: a Paying / Withdrawn filter and view-only rows",

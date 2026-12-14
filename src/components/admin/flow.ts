@@ -26,16 +26,35 @@ export const FLOW_PRESETS = [
 ] as const;
 
 export function presetRange(id: string): { from: string; to: string } {
-  const now = new Date();
-  const iso = (d: Date) => d.toLocaleDateString("en-CA");
-  const y = now.getFullYear();
-  if (id === "7d") { const f = new Date(now); f.setDate(f.getDate() - 6); return { from: iso(f), to: iso(now) }; }
-  if (id === "30d") { const f = new Date(now); f.setDate(f.getDate() - 29); return { from: iso(f), to: iso(now) }; }
-  if (id === "3m") return { from: iso(new Date(y, now.getMonth() - 2, 1)), to: iso(now) };
-  if (id === "6m") return { from: iso(new Date(y, now.getMonth() - 5, 1)), to: iso(now) };
-  if (id === "this_year") return { from: `${y}-01-01`, to: iso(now) };
+  // "today" is the Bangladesh calendar day, so the server and any browser
+  // resolve a preset to the same dates (a link can carry a preset to a page
+  // that renders on the server first).
+  const today = bdDay(new Date().toISOString());
+  const [y, m, d] = today.split("-").map(Number);
+  const day = (yy: number, month0: number, dd: number) => new Date(Date.UTC(yy, month0, dd)).toISOString().slice(0, 10);
+  if (id === "7d") return { from: day(y, m - 1, d - 6), to: today };
+  if (id === "30d") return { from: day(y, m - 1, d - 29), to: today };
+  if (id === "3m") return { from: day(y, m - 3, 1), to: today };
+  if (id === "6m") return { from: day(y, m - 6, 1), to: today };
+  if (id === "this_year") return { from: `${y}-01-01`, to: today };
   if (id === "last_year") return { from: `${y - 1}-01-01`, to: `${y - 1}-12-31` };
   return { from: "", to: "" }; // 12m / custom-empty → flow falls back to last 12 months
+}
+
+/** A date-filter choice as link parameters, and back — so a card on one page
+ *  can open another page on the same range. A preset travels as its id (the
+ *  dates are worked out again on arrival), a custom range as its two days. */
+export function rangeToQuery(r: { from: string; to: string; label: string }): string {
+  const preset = FLOW_PRESETS.find((p) => p.id !== "custom" && p.label === r.label);
+  if (preset) return `range=${preset.id}`;
+  return r.from && r.to ? `from=${r.from}&to=${r.to}` : "";
+}
+export function rangeFromQuery(q: { range?: string; from?: string; to?: string }): { from: string; to: string; label: string } | null {
+  const preset = FLOW_PRESETS.find((p) => p.id !== "custom" && p.id === q.range);
+  if (preset) return { ...presetRange(preset.id), label: preset.label };
+  const isDay = /^\d{4}-\d{2}-\d{2}$/;
+  if (q.from && q.to && isDay.test(q.from) && isDay.test(q.to) && q.from <= q.to) return { from: q.from, to: q.to, label: `${q.from} → ${q.to}` };
+  return null;
 }
 
 /** BD calendar day — identical on server (UTC) and browser (BD) so hydration

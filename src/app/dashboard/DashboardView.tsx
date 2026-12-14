@@ -4,9 +4,10 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import FlowChart from "@/components/admin/FlowChart";
 import DateRangeFilter, { DEFAULT_RANGE, type AppliedRange } from "@/components/admin/DateRangeFilter";
-import { computeFlow, downloadFlowCsv } from "@/components/admin/flow";
+import { computeFlow, downloadFlowCsv, rangeToQuery } from "@/components/admin/flow";
+import { countNewSales, resolveWindow, type NewSaleFile } from "@/lib/new-sales";
 import {
-  Wallet, TrendingUp, Users, UserRound, Building2, ArrowUpRight, ArrowRight, Plus, Trophy,
+  Wallet, TrendingUp, Users, UserPlus, Building2, ArrowUpRight, ArrowRight, Plus, Trophy,
   Receipt, MessageSquare, ArrowDownRight,
   TrendingDown, CircleDollarSign,
 } from "lucide-react";
@@ -15,6 +16,11 @@ export type DashboardData = {
   investment: {
     aum: number; invested: number; profit: number; withdrawn: number;
     investors: number; paying: number; projects: number; raised: number; txnCount: number;
+    /** Project files held by the paying customers (one person can hold several). */
+    payingFiles: number;
+    /** Every customer's dated files — the "New sales" card counts the ones
+     *  opened inside the selected date range. */
+    newSales: NewSaleFile[][];
     txns: { date: string; op: string; amount: number }[];
     funding: { name: string; raised: number; goal: number; pct: number }[];
     topInvestors: { name: string; balance: number }[];
@@ -106,8 +112,12 @@ export default function DashboardView({ data }: { data: DashboardData }) {
   const d = data.investment;
   const maxBal = useMemo(() => Math.max(1, ...d.topInvestors.map((t) => t.balance)), [d.topInvestors]);
 
-  // ── date-range filter → drives the capital-flow card ──
+  // ── date-range filter → drives the capital-flow card and the New sales card ──
   const [applied, setApplied] = useState<AppliedRange>(DEFAULT_RANGE);
+  // customers who got a new file inside the range — the same count, by the
+  // same rule, as the New sales card on All Customers
+  const newSales = useMemo(() => { const [from, to] = resolveWindow(applied); return countNewSales(d.newSales, from, to); }, [d.newSales, applied]);
+  const rangeQuery = rangeToQuery(applied);
   const flow = useMemo(() => computeFlow(d.txns, applied.from, applied.to), [d.txns, applied]);
   const exportFlowCsv = () => downloadFlowCsv(flow.bars, `capital-flow-${applied.label.replace(/[^\w]+/g, "-")}.csv`, flow.months);
 
@@ -126,7 +136,7 @@ export default function DashboardView({ data }: { data: DashboardData }) {
           <p className="mt-0.5 text-sm text-fg-muted">Real-time view of your investment platform.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {/* date-range filter — drives the capital flow */}
+          {/* date-range filter — drives the capital flow and the New sales card */}
           <DateRangeFilter applied={applied} onApply={setApplied} />
           <Link href="/dashboard/projects" className="inline-flex items-center gap-1.5 rounded-xl bg-brand-blue px-4 py-2.5 text-sm font-semibold text-white shadow-[var(--shadow-brand)] transition-all hover:-translate-y-0.5 hover:bg-brand-blue-dark">
             <Plus className="h-4 w-4" /> New project
@@ -134,12 +144,15 @@ export default function DashboardView({ data }: { data: DashboardData }) {
         </div>
       </div>
 
-      {/* hero KPIs — the same four cards as Projectify's All Customers
-          (its 5th, App accounts, stays there) */}
+      {/* hero KPIs. The owner's reading (2026-12-14): the 865 customers and
+          744 unique people do not need a card each — one card says who is
+          PAYING and how many project files those payers hold, and the next
+          shows the new sales of the selected date range. Both open All
+          Customers; the New sales card lands on that very list. */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi i={0} on={on} value={d.aum} format={compact} label="Final balance" sub={`${compact(d.invested)} collected · ${d.paying} paying`} icon={TrendingUp} tone="emerald" href="/dashboard/projects" />
-        <Kpi i={1} on={on} value={d.raised} format={(v) => Math.round(v).toLocaleString("en-US")} label="Customers" sub="per project — one person can be several" icon={Users} tone="blue" href="/dashboard/projects" />
-        <Kpi i={2} on={on} value={d.investors} format={(v) => Math.round(v).toLocaleString("en-US")} label="Unique people" sub="one row per account" icon={UserRound} tone="violet" href="/dashboard/projects" />
+        <Kpi i={1} on={on} value={d.paying} format={(v) => Math.round(v).toLocaleString("en-US")} label="Paying customers" sub={`${d.payingFiles.toLocaleString("en-US")} customer files across projects`} icon={Users} tone="blue" href="/dashboard/projects/all" />
+        <Kpi i={2} on={on} value={newSales.total} format={(v) => Math.round(v).toLocaleString("en-US")} label={`New sales · ${applied.label}`} sub={`Real estate ${newSales.re} · Deposit ${newSales.dep}`} icon={UserPlus} tone="violet" href={`/dashboard/projects/all?new=1${rangeQuery ? `&${rangeQuery}` : ""}`} />
         <Kpi i={3} on={on} value={d.projects} format={(v) => Math.round(v).toLocaleString("en-US")} label="Projects" sub="real estate + deposit" icon={Building2} tone="amber" href="/dashboard/projects" />
       </div>
 

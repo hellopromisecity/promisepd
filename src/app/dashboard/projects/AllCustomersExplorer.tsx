@@ -24,6 +24,8 @@ import UserView from "@/app/dashboard/investments/users/UserView";
 import UserTxns from "@/app/dashboard/investments/users/UserTxns";
 import DateRangeFilter, { DEFAULT_RANGE, type AppliedRange } from "@/components/admin/DateRangeFilter";
 import FilterDropdown from "@/components/admin/FilterDropdown";
+import { rangeFromQuery } from "@/components/admin/flow";
+import { countNewSales, resolveWindow, saleFiles } from "@/lib/new-sales";
 import { updateInvestor, resetMemberPassword, changeMemberMobile, setInvestorActive, setInvestorWithdrawn, type InvestorInput } from "@/app/actions/admin-investments";
 import { assignCustomerToProject, archivePerson, archivePeopleBulk, archiveHubHolding, getHubCustomerDetail, bookAppHolding, giveOwnAccount, moveAppHolding, archiveAppHolding, type CustomerInput } from "@/app/actions/hub";
 import { confirmDialog } from "@/components/ui/Dialog";
@@ -47,14 +49,6 @@ type StatusFilter = "all" | "verified" | "unverified" | "paying" | "nonpaying" |
  *  have a history), and neither is a never-paid customer the office gave a
  *  book file to: deleting a booked file is a decision, not a clean-up. */
 const isDeletable = (p: PersonRow) => !!p.never_transacted && p.holdings.length === 0;
-
-/** The applied date range as [from, to] days. No explicit range = the last
- *  12 calendar months ending today, the same default the Dashboard uses. */
-function resolveWindow(applied: AppliedRange): [string, string] {
-  if (applied.from && applied.to) return [applied.from, applied.to];
-  const now = new Date();
-  return [new Date(now.getFullYear(), now.getMonth() - 11, 1).toLocaleDateString("en-CA"), now.toLocaleDateString("en-CA")];
-}
 
 /** A person's book files OPENED inside [from, to] (by the file's joining
  *  date) — the "new sales" of that window. */
@@ -102,7 +96,7 @@ function TypesModal({ types, onAdded, onRemoved, onClose }: { types: TypeOpt[]; 
 }
 
 export default function AllCustomersExplorer({
-  people, projects, health, totals, investorTypes, investorProjects, initialQ, initialProject,
+  people, projects, health, totals, investorTypes, investorProjects, initialQ, initialProject, initialNew, initialRange,
 }: {
   people: PersonRow[];
   projects: HubProject[];
@@ -113,6 +107,10 @@ export default function AllCustomersExplorer({
   /** Arrive pre-filtered (?q=…&project=…) — e.g. from a marketing officer's referral list. */
   initialQ?: string;
   initialProject?: string;
+  /** Arrive on the New sales list (?new=1), on a given date range
+   *  (?range=3m, or ?from=…&to=…) — the Dashboard's New sales card links here. */
+  initialNew?: boolean;
+  initialRange?: { range?: string; from?: string; to?: string };
 }) {
   const [q, setQ] = useState(initialQ ?? "");
   const [projFilter, setProjFilter] = useState(initialProject && projects.some((p) => p.key === initialProject) ? initialProject : "all");
@@ -170,9 +168,9 @@ export default function AllCustomersExplorer({
   // joining date), split into the real-estate projects and the deposit
   // schemes. A customer counts once however many files they opened; balances
   // and holdings stay live snapshots.
-  const [applied, setApplied] = useState<AppliedRange>(DEFAULT_RANGE);
+  const [applied, setApplied] = useState<AppliedRange>(() => (initialRange ? rangeFromQuery(initialRange) : null) ?? DEFAULT_RANGE);
   // the card is a button: on = the table lists exactly those customers
-  const [showNew, setShowNew] = useState(false);
+  const [showNew, setShowNew] = useState(!!initialNew);
   // a "Top holders" tower is a button too: on = the table shows just that account
   const [focusId, setFocusId] = useState<string | null>(null);
   // the id only counts while that account is still listed (a refresh may have removed it)
@@ -193,18 +191,13 @@ export default function AllCustomersExplorer({
     setPage(1);
     if (on) requestAnimationFrame(() => listRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
   };
+  // counted by the shared rule (src/lib/new-sales.ts) — the Dashboard's card shows the same number
   const windowed = useMemo(() => {
     const [from, to] = resolveWindow(applied);
-    let total = 0, re = 0, dep = 0;
-    for (const p of people) {
-      const fresh = newHoldings(p, from, to);
-      if (!fresh.length) continue;
-      total++;
-      if (fresh.some((h) => h.project_type !== "deposit")) re++;
-      if (fresh.some((h) => h.project_type === "deposit")) dep++;
-    }
-    return { total, re, dep };
+    return countNewSales(people.map(saleFiles), from, to);
   }, [people, applied]);
+  // arriving from the Dashboard's New sales card: land on the list itself
+  useEffect(() => { if (initialNew) listRef.current?.scrollIntoView({ block: "start" }); }, [initialNew]);
   const statusOptions = useMemo(() => [
     { value: "all", label: "All customers", count: totals.uniqueCount },
     { value: "paying", label: "Paying", count: totals.payers },

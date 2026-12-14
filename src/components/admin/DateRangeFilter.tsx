@@ -13,9 +13,11 @@ export const DEFAULT_RANGE: AppliedRange = { from: "", to: "", label: "Last 12 m
 
 export default function DateRangeFilter({ applied, onApply, compact = false }: { applied: AppliedRange; onApply: (r: AppliedRange) => void; compact?: boolean }) {
   const [open, setOpen] = useState(false);
-  const [draftPreset, setDraftPreset] = useState("12m");
-  const [draftFrom, setDraftFrom] = useState("");
-  const [draftTo, setDraftTo] = useState("");
+  // the popover opens on what is applied — a page can arrive with a range
+  // already chosen (a Dashboard card links to All Customers on its range)
+  const [draftPreset, setDraftPreset] = useState<string>(() => FLOW_PRESETS.find((p) => p.label === applied.label)?.id ?? (applied.from && applied.to ? "custom" : "12m"));
+  const [draftFrom, setDraftFrom] = useState(() => (FLOW_PRESETS.some((p) => p.id !== "custom" && p.label === applied.label) ? "" : applied.from));
+  const [draftTo, setDraftTo] = useState(() => (FLOW_PRESETS.some((p) => p.id !== "custom" && p.label === applied.label) ? "" : applied.to));
 
   function apply() {
     const label = FLOW_PRESETS.find((p) => p.id === draftPreset)?.label ?? "Custom";
