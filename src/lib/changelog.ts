@@ -25,6 +25,15 @@ export const CHANGELOG_FOOTER = {
 /** Newest first. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "2.8.3",
+    date: "2026-12-14",
+    title: "Archivify towers you can click, and 3 / 6 month date filters",
+    changes: [
+      { kind: "new", text: "On Archivify, each \u201ctime left\u201d tower is now a button: click one and the lists below show only the items in that window (the tab badges count that window too). Click it again, or the chip beside the search, to see everything." },
+      { kind: "new", text: "The date filter on the Dashboard, All Customers and the project flow cards has two more choices: Last 3 months and Last 6 months. They are counted in calendar months ending today, like Last 12 months." },
+    ],
+  },
+  {
     version: "2.8.2",
     date: "2026-12-14",
     title: "All Customers: a New sales card you can click, and one menu per row",

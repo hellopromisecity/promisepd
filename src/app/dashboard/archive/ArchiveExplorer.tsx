@@ -5,11 +5,11 @@
  *  page load), and restores in one click. The hero mirrors the dashboard's
  *  look: stat cards, a mix donut and an expiry "tower" chart. */
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   Archive, Users, Building2, ReceiptText, RotateCcw, Trash2, Loader2, Search,
-  ChevronLeft, ChevronRight, Hourglass, Wallet,
+  ChevronLeft, ChevronRight, Hourglass, Wallet, X,
 } from "lucide-react";
 import { StatCard } from "@/components/admin/ui";
 import { fmtDate, localPhone } from "@/app/dashboard/investments/users/shared";
@@ -30,6 +30,9 @@ const compact = (n: number) => {
 };
 
 type Tab = "users" | "projects" | "transactions";
+/** One "time left" tower: days-left from…to, inclusive. */
+type Window = { label: string; from: number; to: number; count: number };
+const hit = (w: Window | null, daysLeft: number) => !w || (daysLeft >= w.from && daysLeft <= w.to);
 type SortKey = "deleted" | "expiry" | "amount";
 
 export default function ArchiveExplorer({ data }: { data: ArchiveData }) {
@@ -39,6 +42,9 @@ export default function ArchiveExplorer({ data }: { data: ArchiveData }) {
   const [sortKey, setSortKey] = useState<SortKey>("deleted");
   const [perPage, setPerPage] = useState(25);
   const [page, setPage] = useState(1);
+  // the chosen "time left" tower (its index) — narrows all three lists
+  const [win, setWin] = useState<number | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const [mounted, setMounted] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -53,7 +59,7 @@ export default function ArchiveExplorer({ data }: { data: ArchiveData }) {
 
   // expiry "tower" — how much of the bin empties in each 5-day window
   const buckets = useMemo(() => {
-    const b = [
+    const b: Window[] = [
       { label: "≤ 5d", from: -99, to: 5, count: 0 },
       { label: "6–10d", from: 6, to: 10, count: 0 },
       { label: "11–15d", from: 11, to: 15, count: 0 },
@@ -66,21 +72,28 @@ export default function ArchiveExplorer({ data }: { data: ArchiveData }) {
     return b;
   }, [data]);
   const maxBucket = Math.max(1, ...buckets.map((b) => b.count));
+  const range = win === null ? null : buckets[win] ?? null;
+  // with a tower chosen the tab badges count that window only
+  const tabCount: Record<Tab, number> = {
+    users: data.users.filter((u) => hit(range, u.daysLeft)).length,
+    projects: data.holdings.filter((h) => hit(range, h.daysLeft)).length,
+    transactions: data.txns.filter((t) => hit(range, t.daysLeft)).length,
+  };
 
   // filter + sort per tab
   const term = q.trim().toLowerCase();
   const users = useMemo(() => sortRows(
-    data.users.filter((u) => !term || `${u.name} ${u.mobile ?? ""} ${u.fid ?? ""} ${u.uid}`.toLowerCase().includes(term)),
+    data.users.filter((u) => hit(range, u.daysLeft) && (!term || `${u.name} ${u.mobile ?? ""} ${u.fid ?? ""} ${u.uid}`.toLowerCase().includes(term))),
     sortKey, (u) => u.deletedAt, (u) => u.daysLeft, (u) => u.balance,
-  ), [data.users, term, sortKey]);
+  ), [data.users, term, sortKey, range]);
   const holdings = useMemo(() => sortRows(
-    data.holdings.filter((h) => !term || `${h.name} ${h.mobile ?? ""} ${h.file_no ?? ""} ${h.project_name}`.toLowerCase().includes(term)),
+    data.holdings.filter((h) => hit(range, h.daysLeft) && (!term || `${h.name} ${h.mobile ?? ""} ${h.file_no ?? ""} ${h.project_name}`.toLowerCase().includes(term))),
     sortKey, (h) => h.deletedAt, (h) => h.daysLeft, (h) => h.value,
-  ), [data.holdings, term, sortKey]);
+  ), [data.holdings, term, sortKey, range]);
   const txns = useMemo(() => sortRows(
-    data.txns.filter((t) => !term || `${t.customer_name} ${t.project_name ?? ""} ${t.kind} ${t.amount}`.toLowerCase().includes(term)),
+    data.txns.filter((t) => hit(range, t.daysLeft) && (!term || `${t.customer_name} ${t.project_name ?? ""} ${t.kind} ${t.amount}`.toLowerCase().includes(term))),
     sortKey, (t) => t.deletedAt, (t) => t.daysLeft, (t) => t.amount,
-  ), [data.txns, term, sortKey]);
+  ), [data.txns, term, sortKey, range]);
 
   const list = tab === "users" ? users : tab === "projects" ? holdings : txns;
   const pageCount = Math.max(1, Math.ceil(list.length / perPage));
@@ -88,6 +101,19 @@ export default function ArchiveExplorer({ data }: { data: ArchiveData }) {
   const pageRows = list.slice((curPage - 1) * perPage, curPage * perPage);
 
   function switchTab(t: Tab) { setTab(t); setPage(1); }
+  /** A tower was clicked: list that window's items (again = everything). If
+   *  the open tab has none of them, jump to the first tab that does. */
+  function pickWindow(i: number) {
+    const next = win === i ? null : i;
+    setWin(next);
+    setPage(1);
+    if (next === null) return;
+    const w = buckets[next];
+    const has = (rows: { daysLeft: number }[]) => rows.some((x) => hit(w, x.daysLeft));
+    const open = tab === "users" ? data.users : tab === "projects" ? data.holdings : data.txns;
+    if (!has(open)) setTab(has(data.users) ? "users" : has(data.holdings) ? "projects" : "transactions");
+    requestAnimationFrame(() => listRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }));
+  }
 
   function run(fn: () => Promise<{ ok: boolean; message?: string; error?: string }>, id: string) {
     setBusy(id);
@@ -178,21 +204,23 @@ export default function ArchiveExplorer({ data }: { data: ArchiveData }) {
           </div>
         </div>
         <div className="rounded-2xl border border-border bg-bg p-4 lg:col-span-2">
-          <p className="mb-3 flex items-center gap-1.5 text-sm font-bold text-fg"><Hourglass className="h-4 w-4 text-brand-blue" /> Time left before auto-delete <span className="text-[11px] font-normal text-fg-faint">(items per window)</span></p>
+          <p className="mb-3 flex items-center gap-1.5 text-sm font-bold text-fg"><Hourglass className="h-4 w-4 text-brand-blue" /> Time left before auto-delete <span className="text-[11px] font-normal text-fg-faint">(items per window · click a tower to list them)</span></p>
           <div className="flex h-32 items-end justify-around gap-3 px-2">
-            {buckets.map((b) => (
-              <div key={b.label} className="flex h-full w-full max-w-[90px] flex-col items-center justify-end gap-1">
+            {buckets.map((b, i) => (
+              <button key={b.label} type="button" onClick={() => pickWindow(i)} disabled={!b.count} aria-pressed={win === i}
+                title={!b.count ? "Nothing in this window" : win === i ? "Listed below — click again to show everything" : `List the ${b.count} item${b.count === 1 ? "" : "s"} with ${b.label} left`}
+                className={`group flex h-full w-full max-w-[90px] flex-col items-center justify-end gap-1 rounded-lg outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-brand-blue/50 ${b.count ? "cursor-pointer" : "cursor-default"} ${win !== null && win !== i ? "opacity-40 hover:opacity-80" : ""}`}>
                 <span className="text-xs font-bold tabular-nums text-fg">{b.count || ""}</span>
                 <div
-                  className="w-full rounded-t-lg transition-all duration-1000 ease-out"
+                  className={`w-full rounded-t-lg transition-all duration-1000 ease-out ${b.count ? "group-hover:brightness-110" : ""} ${win === i ? "ring-2 ring-brand-blue ring-offset-2 ring-offset-bg" : ""}`}
                   style={{
                     height: mounted ? `${Math.max(b.count ? 8 : 2, (b.count / maxBucket) * 100)}%` : "2%",
                     background: b.to <= 5 ? "linear-gradient(180deg,#e11924,#f87171)" : "linear-gradient(180deg,#1847a1,#93b4e8)",
                     opacity: b.count ? 1 : 0.25,
                   }}
                 />
-                <span className="text-[10px] font-semibold text-fg-faint">{b.label}</span>
-              </div>
+                <span className={`text-[10px] font-semibold ${win === i ? "text-brand-blue" : "text-fg-faint"}`}>{b.label}</span>
+              </button>
             ))}
           </div>
         </div>
@@ -201,7 +229,7 @@ export default function ArchiveExplorer({ data }: { data: ArchiveData }) {
       {/* tabs */}
       <div className="flex justify-center">
         <div className="inline-flex rounded-2xl border border-border bg-bg p-1 shadow-sm">
-          {([["users", "Users", data.users.length], ["projects", "Projects", data.holdings.length], ["transactions", "Transactions", data.txns.length]] as [Tab, string, number][]).map(([t, label, n]) => (
+          {([["users", "Users", tabCount.users], ["projects", "Projects", tabCount.projects], ["transactions", "Transactions", tabCount.transactions]] as [Tab, string, number][]).map(([t, label, n]) => (
             <button key={t} onClick={() => switchTab(t)} className={`inline-flex items-center gap-1.5 rounded-xl px-5 py-2.5 text-sm font-semibold transition-colors ${tab === t ? "bg-brand-blue text-white shadow-[var(--shadow-brand)]" : "text-fg-muted hover:text-fg"}`}>
               {label} <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${tab === t ? "bg-white/20" : "bg-bg-soft"}`}>{n}</span>
             </button>
@@ -210,7 +238,7 @@ export default function ArchiveExplorer({ data }: { data: ArchiveData }) {
       </div>
 
       {/* controls */}
-      <div className="flex flex-wrap items-center gap-2">
+      <div ref={listRef} className="flex scroll-mt-24 flex-wrap items-center gap-2">
         <div className="flex min-w-[220px] flex-1 items-center gap-2 rounded-xl border border-border bg-bg px-3 py-2">
           <Search className="h-4 w-4 text-fg-faint" />
           <input value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} placeholder="Search name, mobile, file, project…" className="w-full bg-transparent text-sm text-fg outline-none placeholder:text-fg-faint" />
@@ -225,6 +253,11 @@ export default function ArchiveExplorer({ data }: { data: ArchiveData }) {
           <option value={25}>25 / page</option>
           <option value={50}>50 / page</option>
         </select>
+        {range && (
+          <button type="button" onClick={() => { setWin(null); setPage(1); }} title="Show everything again" className="inline-flex items-center gap-1 rounded-xl border border-brand-blue/30 bg-brand-blue-tint px-3 py-2 text-sm font-semibold text-brand-blue hover:bg-brand-blue/10">
+            {range.label} left <X className="h-3.5 w-3.5" />
+          </button>
+        )}
         <span className="text-sm tabular-nums text-fg-muted">{list.length} item{list.length !== 1 ? "s" : ""}</span>
       </div>
 
@@ -239,7 +272,7 @@ export default function ArchiveExplorer({ data }: { data: ArchiveData }) {
         {tab === "transactions" && !data.txnsReady ? (
           <p className="px-4 py-12 text-center text-sm text-fg-muted">The transaction recycle bin needs migration <span className="font-mono font-bold">0031_archived_transactions.sql</span> — run it in the Supabase SQL editor and reload. Until then, deleting a transaction stays instant (no archive copy).</p>
         ) : pageRows.length === 0 ? (
-          <p className="px-4 py-12 text-center text-sm text-fg-muted">{term ? "Nothing here matches the search." : "This bin is empty — deleted items will wait here for 30 days."}</p>
+          <p className="px-4 py-12 text-center text-sm text-fg-muted">{term ? "Nothing here matches the search." : range ? `Nothing in this tab has ${range.label} left.` : "This bin is empty — deleted items will wait here for 30 days."}</p>
         ) : (
           <ul className="divide-y divide-border/60">
             {tab === "users" && (pageRows as ArchiveUserRow[]).map((a) => (
