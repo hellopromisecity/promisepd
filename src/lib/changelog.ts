@@ -25,6 +25,17 @@ export const CHANGELOG_FOOTER = {
 /** Newest first. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "2.8.1",
+    date: "2026-12-14",
+    title: "All Customers: a cleaner toolbar and two new summary cards",
+    changes: [
+      { kind: "improved", text: "The customer filter now opens to Paying by default. The button shows just the name; each count sits beside its option when the list is open." },
+      { kind: "improved", text: "The Download button is now a single icon, leaving room in the toolbar. Deactivate, Mark withdrawn and Delete moved out of the three-dot menu into their own icon buttons on each row — each still asks you to type the word before it runs, and Delete still goes to the 30-day Archive." },
+      { kind: "new", text: "A \u201cPaying customers\u201d card shows how many people are paying and how many customer files (across projects) those payers hold." },
+      { kind: "new", text: "A date-range filter (the same one as the Dashboard) sits at the top, driving a new \u201cPaid \u00b7 range\u201d card: how many customers paid in that window, split into deposit and the five real-estate projects. Balances and holdings stay live totals." },
+    ],
+  },
+  {
     version: "2.8.0",
     date: "2026-12-11",
     title: "All Customers: selling price, share and installment in the projects popup",

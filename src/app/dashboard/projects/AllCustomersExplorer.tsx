@@ -10,7 +10,7 @@ import { useRouter } from "next/navigation";
 import {
   Search, Users, UserRound, BadgeCheck, Wallet, Download, FileText, Smartphone, Building2,
   ArrowUp, ArrowDown, ArrowUpDown, ChevronLeft, ChevronRight, Trophy, Phone, X, UserPlus, CreditCard, Link2,
-  Pencil, Loader2, KeyRound, FolderPlus, MoreVertical, Trash2, UserX, UserCheck, AlertTriangle, Ban, Tags, ChevronDown,
+  Pencil, Loader2, KeyRound, FolderPlus, Trash2, UserX, UserCheck, AlertTriangle, Ban, Tags, ChevronDown,
   CheckSquare, Square, MinusSquare,
 } from "lucide-react";
 import TypeManager from "@/components/admin/TypeManager";
@@ -22,6 +22,7 @@ import type { HubCustomer } from "@/lib/hub";
 import { CustomerFormModal, TransactionModal, LinkModal, ReferencePicker, type HubProject } from "./HubCustomerList";
 import UserView from "@/app/dashboard/investments/users/UserView";
 import UserTxns from "@/app/dashboard/investments/users/UserTxns";
+import DateRangeFilter, { DEFAULT_RANGE, type AppliedRange } from "@/components/admin/DateRangeFilter";
 import { updateInvestor, resetMemberPassword, changeMemberMobile, setInvestorActive, setInvestorWithdrawn, type InvestorInput } from "@/app/actions/admin-investments";
 import { assignCustomerToProject, archivePerson, archivePeopleBulk, archiveHubHolding, getHubCustomerDetail, bookAppHolding, giveOwnAccount, moveAppHolding, archiveAppHolding, type CustomerInput } from "@/app/actions/hub";
 import { confirmDialog } from "@/components/ui/Dialog";
@@ -42,13 +43,39 @@ type StatusFilter = "all" | "verified" | "unverified" | "paying" | "nonpaying" |
  *  book file to: deleting a booked file is a decision, not a clean-up. */
 const isDeletable = (p: PersonRow) => !!p.never_transacted && p.holdings.length === 0;
 
+/** Dropdown filter: the closed button shows only the name; the count sits
+ *  beside each option when the list is open (the owner's ask, 2026-12-14). */
+function FilterDropdown({ value, onChange, options, title }: { value: string; onChange: (v: string) => void; options: { value: string; label: string; count?: number }[]; title?: string }) {
+  const [open, setOpen] = useState(false);
+  const cur = options.find((o) => o.value === value);
+  return (
+    <div className="relative">
+      <button type="button" onClick={() => setOpen((v) => !v)} title={title} className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-bg px-3 py-2.5 text-sm font-medium text-fg outline-none hover:border-brand-blue/50">
+        {cur?.label ?? "—"} <ChevronDown className="h-3.5 w-3.5 text-fg-faint" />
+      </button>
+      {open && (
+        <>
+          <button aria-hidden tabIndex={-1} onClick={() => setOpen(false)} className="fixed inset-0 z-10 cursor-default" />
+          <div className="absolute left-0 z-20 mt-1 max-h-80 w-56 overflow-auto rounded-xl border border-border bg-bg py-1 shadow-lg">
+            {options.map((o) => (
+              <button key={o.value} type="button" onClick={() => { onChange(o.value); setOpen(false); }} className={`flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-bg-soft ${o.value === value ? "font-bold text-brand-blue" : "text-fg"}`}>
+                <span>{o.label}</span>{o.count != null && <span className="text-xs text-fg-faint">{o.count.toLocaleString("en-IN")}</span>}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 /** CSV / PDF behind one button — frees toolbar room for Types (owner, 2026-11-07). */
 function DownloadMenu({ onCsv, onPdf }: { onCsv: () => void; onPdf: () => void }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="relative">
-      <button onClick={() => setOpen((v) => !v)} title="Download the current list" className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-bg px-3 py-2.5 text-sm font-semibold text-fg hover:border-brand-blue/40">
-        <Download className="h-4 w-4 text-brand-blue" /> Download <ChevronDown className="h-3.5 w-3.5 text-fg-faint" />
+      <button onClick={() => setOpen((v) => !v)} title="Download the current list" className="inline-flex items-center justify-center rounded-xl border border-border bg-bg px-3 py-2.5 text-fg hover:border-brand-blue/40">
+        <Download className="h-4 w-4 text-brand-blue" />
       </button>
       {open && (
         <>
@@ -112,7 +139,7 @@ export default function AllCustomersExplorer({
   const [bulkConfirm, setBulkConfirm] = useState(false);
   const [bulkErr, setBulkErr] = useState<string | null>(null);
   const [bulkPending, startBulk] = useTransition();
-  const [status, setStatus] = useState<StatusFilter>("all");
+  const [status, setStatus] = useState<StatusFilter>("paying");
   const [sortKey, setSortKey] = useState<SortKey>("balance");
   const [asc, setAsc] = useState(false);
   const [perPage, setPerPage] = useState(25);
@@ -143,6 +170,44 @@ export default function AllCustomersExplorer({
   const deletableCount = useMemo(() => people.filter(isDeletable).length, [people]);
   // accounts whose PWA (app ledger) and book disagree — the customer sees a different figure than the office
   const mismatchCount = useMemo(() => people.filter((p) => p.pwa_gap_note).length, [people]);
+  // paying people, and how many customer files (across projects) those payers hold
+  const payingMemberships = useMemo(() => people.filter((p) => p.totalPaid > 0).reduce((s, p) => s + p.projectKeys.length, 0), [people]);
+  // Dashboard-style date filter (owner, 2026-12-14): drives the "Paid · range"
+  // card only — balances/holdings stay live snapshots, not windowed.
+  const [applied, setApplied] = useState<AppliedRange>(DEFAULT_RANGE);
+  const windowed = useMemo(() => {
+    let from = applied.from, to = applied.to;
+    if (!from || !to) { const now = new Date(); from = new Date(now.getFullYear(), now.getMonth() - 11, 1).toLocaleDateString("en-CA"); to = now.toLocaleDateString("en-CA"); }
+    let total = 0, dep = 0, re = 0;
+    for (const p of people) {
+      const txns = p.app?.txns;
+      if (!txns || !txns.length) continue;
+      let paidDep = false, paidRe = false;
+      for (const t of txns) {
+        if (t.operator !== "+" || /profit/i.test(t.type)) continue; // money IN only, never a profit credit
+        const d = String(t.date).slice(0, 10);
+        if (d < from || d > to) continue;
+        const name = t.project_name ?? "";
+        if (!name) continue;
+        if (/deposit/i.test(name)) paidDep = true; else paidRe = true;
+      }
+      if (paidDep || paidRe) total++;
+      if (paidDep) dep++;
+      if (paidRe) re++;
+    }
+    return { total, dep, re };
+  }, [people, applied]);
+  const statusOptions = useMemo(() => [
+    { value: "all", label: "All customers", count: totals.uniqueCount },
+    { value: "paying", label: "Paying", count: totals.payers },
+    { value: "nonpaying", label: "Non-paying", count: totals.uniqueCount - totals.payers },
+    { value: "verified", label: "Verified", count: health.verified },
+    { value: "unverified", label: "Unverified", count: health.unverified },
+    { value: "withdrawn", label: "Withdrawn", count: totals.withdrawn },
+    { value: "apponly", label: "App-only holding", count: appOnlyCount },
+    { value: "deletable", label: "Deletable · never transacted", count: deletableCount },
+    { value: "mismatch", label: "PWA ≠ book", count: mismatchCount },
+  ], [totals, health, appOnlyCount, deletableCount, mismatchCount]);
   // never transacted either, but the office gave them a project file — shown as a note, not listed
   const idleWithFile = useMemo(() => people.filter((p) => p.never_transacted && p.holdings.length > 0).length, [people]);
 
@@ -287,12 +352,18 @@ export default function AllCustomersExplorer({
 
   return (
     <div className="space-y-5">
+      {/* date range — drives the "Paid · range" card (balances are live snapshots) */}
+      <div className="flex items-center justify-end">
+        <DateRangeFilter applied={applied} onApply={setApplied} />
+      </div>
       {/* primary stats */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <StatCard label="Final balance" value={compact(totals.finalBalance)} sub={`${compact(totals.collected)} collected · ${totals.payers.toLocaleString("en-IN")} paying`} icon={Wallet} tone="success" />
-        <StatCard label="Customers" value={totals.memberships.toLocaleString("en-IN")} sub="per project — one person can be several" icon={Users} tone="info" />
-        <StatCard label="Unique people" value={totals.uniqueCount.toLocaleString("en-IN")} sub="one row per account" icon={UserRound} tone="info" />
-        <StatCard label="App accounts" value={totals.appAccounts.toLocaleString("en-IN")} sub={`${health.verified} verified`} icon={Smartphone} tone="warning" />
+        {/* paying people + how many customer files (across projects) those payers hold */}
+        <StatCard label="Paying customers" value={totals.payers.toLocaleString("en-IN")} sub={`${payingMemberships.toLocaleString("en-IN")} customer files across projects`} icon={Users} tone="info" />
+        <StatCard label="Unique people" value={totals.uniqueCount.toLocaleString("en-IN")} sub={`${totals.memberships.toLocaleString("en-IN")} customers across projects`} icon={UserRound} tone="info" />
+        {/* who actually paid IN the selected window — deposit vs the 5 real-estate projects */}
+        <StatCard label={`Paid · ${applied.label}`} value={windowed.total.toLocaleString("en-IN")} sub={`Deposit ${windowed.dep.toLocaleString("en-IN")} · Real estate ${windowed.re.toLocaleString("en-IN")}`} icon={Wallet} tone="success" />
         <StatCard label="Projects" value={hubProjects.length.toLocaleString("en-IN")} sub="real estate + deposit" icon={Building2} tone="neutral" />
       </div>
 
@@ -341,24 +412,7 @@ export default function AllCustomersExplorer({
           <option value="all">All projects</option>
           {projects.map((p) => <option key={p.key} value={p.key}>{p.name}</option>)}
         </select>
-        <select value={status} onChange={(e) => setStatus(e.target.value as StatusFilter)} className="rounded-xl border border-border bg-bg px-3 py-2.5 text-sm font-medium text-fg outline-none focus:border-brand-blue/50">
-          {/* Verified + Unverified + No-app-account = All customers, so the
-              numbers visibly add up (verified counts only cover app accounts). */}
-          <option value="all">All customers ({totals.uniqueCount})</option>
-          <option value="paying">Paying ({totals.payers})</option>
-          <option value="nonpaying">Non-paying ({totals.uniqueCount - totals.payers})</option>
-          <option value="verified">Verified ({health.verified})</option>
-          <option value="unverified">Unverified ({health.unverified})</option>
-          {/* manual marks only (three-dot menu → Mark as withdrawn) */}
-          <option value="withdrawn">Withdrawn ({totals.withdrawn})</option>
-          {/* app money with no book file — leftovers of archived files, or
-              entered in the app before the app→book sync existed */}
-          <option value="apponly">App-only holding ({appOnlyCount})</option>
-          {/* idle sign-ups: never one transaction since the account was opened, no project file */}
-          <option value="deletable">Deletable · never transacted ({deletableCount})</option>
-          {/* the member's PWA adds up to something else than the book says */}
-          <option value="mismatch">PWA ≠ book ({mismatchCount})</option>
-        </select>
+        <FilterDropdown value={status} onChange={(v) => setStatus(v as StatusFilter)} options={statusOptions} title="Filter customers" />
         <select value={perPage} onChange={(e) => setPerPage(Number(e.target.value))} className="rounded-xl border border-border bg-bg px-3 py-2.5 text-sm font-medium text-fg outline-none focus:border-brand-blue/50">
           {[10, 25, 50, 100].map((n) => <option key={n} value={n}>{n} / page</option>)}
         </select>
@@ -536,29 +590,14 @@ export default function AllCustomersExplorer({
   );
 }
 
-/** ⋯ row menu — the risky actions live behind a dropdown with type-to-confirm:
- *  Deactivate (type "deactivate") and Delete (type "delete" → 30-day archive). */
+/** The per-row risky actions, now three inline icon buttons (the owner's ask,
+ *  2026-12-14): Deactivate / Mark withdrawn / Delete. Each still opens the
+ *  type-to-confirm dialog — Delete goes to the 30-day Archive, not gone. */
 function RowMenu({ person }: { person: PersonRow }) {
   const router = useRouter();
-  const btnRef = useRef<HTMLButtonElement>(null);
-  const [open, setOpen] = useState(false);
-  const [pos, setPos] = useState<{ top: number; left: number; up: boolean }>({ top: 0, left: 0, up: false });
   const [confirm, setConfirm] = useState<null | "deactivate" | "activate" | "delete" | "withdraw" | "unwithdraw">(null);
   const [err, setErr] = useState<string | null>(null);
   const [pending, start] = useTransition();
-
-  // The table scrolls inside a max-height container, so an absolutely-placed
-  // menu gets CLIPPED on the bottom rows (it looked like "nothing opens").
-  // Position it fixed from the button instead, flipping upward near the edge.
-  function toggle() {
-    if (open) return setOpen(false);
-    const r = btnRef.current?.getBoundingClientRect();
-    if (r) {
-      const up = r.bottom > window.innerHeight - 130;
-      setPos({ top: up ? r.top - 6 : r.bottom + 6, left: Math.max(8, r.right - 192), up });
-    }
-    setOpen(true);
-  }
 
   function run(kind: "deactivate" | "activate" | "delete" | "withdraw" | "unwithdraw") {
     setErr(null);
@@ -574,31 +613,20 @@ function RowMenu({ person }: { person: PersonRow }) {
     });
   }
 
+  const btn = "grid h-8 w-8 place-items-center rounded-lg border border-border text-fg-faint transition-colors";
   return (
-    <div className="relative">
-      <button ref={btnRef} type="button" onClick={toggle} title="More actions" className="grid h-9 w-9 place-items-center rounded-lg border border-border bg-bg text-fg-muted transition-all hover:-translate-y-0.5 hover:border-brand-blue/40 hover:text-brand-blue hover:shadow-sm">
-        <MoreVertical className="h-4 w-4" />
+    <>
+      <button type="button" title={person.is_active ? "Deactivate user" : "Activate user"} onClick={() => { setErr(null); setConfirm(person.is_active ? "deactivate" : "activate"); }} className={`${btn} hover:border-amber-300 hover:text-amber-600`}>
+        {person.is_active ? <UserX className="h-4 w-4" /> : <UserCheck className="h-4 w-4 text-emerald-600" />}
       </button>
-      {open && (
-        <>
-          <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
-          <div className="fixed z-40 w-48 overflow-hidden rounded-xl border border-border bg-bg shadow-xl" style={{ top: pos.top, left: pos.left, transform: pos.up ? "translateY(-100%)" : undefined }}>
-            <button type="button" onClick={() => { setOpen(false); setErr(null); setConfirm(person.is_active ? "deactivate" : "activate"); }} className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm font-medium text-fg hover:bg-bg-soft">
-              {person.is_active ? <UserX className="h-4 w-4 text-amber-600" /> : <UserCheck className="h-4 w-4 text-emerald-600" />} {person.is_active ? "Deactivate user" : "Activate user"}
-            </button>
-            {/* Manual "withdrawn" mark — red row + counted in the Withdrawn filter.
-                Nothing else changes (login, balances, book rows all stay). */}
-            <button type="button" onClick={() => { setOpen(false); setErr(null); setConfirm(person.is_withdrawn ? "unwithdraw" : "withdraw"); }} className="flex w-full items-center gap-2 border-t border-border/60 px-3 py-2.5 text-left text-sm font-medium text-fg hover:bg-bg-soft">
-              <Ban className={`h-4 w-4 ${person.is_withdrawn ? "text-emerald-600" : "text-brand-red"}`} /> {person.is_withdrawn ? "Unmark withdrawn" : "Withdrawn user"}
-            </button>
-            <button type="button" onClick={() => { setOpen(false); setErr(null); setConfirm("delete"); }} className="flex w-full items-center gap-2 border-t border-border/60 px-3 py-2.5 text-left text-sm font-medium text-brand-red-dark hover:bg-brand-red-tint">
-              <Trash2 className="h-4 w-4" /> Delete user
-            </button>
-          </div>
-        </>
-      )}
+      <button type="button" title={person.is_withdrawn ? "Unmark withdrawn" : "Mark withdrawn"} onClick={() => { setErr(null); setConfirm(person.is_withdrawn ? "unwithdraw" : "withdraw"); }} className={`${btn} ${person.is_withdrawn ? "hover:border-emerald-300 hover:text-emerald-600" : "hover:border-brand-red/40 hover:text-brand-red"}`}>
+        <Ban className={`h-4 w-4 ${person.is_withdrawn ? "text-emerald-600" : ""}`} />
+      </button>
+      <button type="button" title="Delete user" onClick={() => { setErr(null); setConfirm("delete"); }} className={`${btn} text-brand-red/80 hover:border-brand-red/40 hover:bg-brand-red-tint hover:text-brand-red`}>
+        <Trash2 className="h-4 w-4" />
+      </button>
       {confirm && <TypeConfirm kind={confirm} name={person.name} pending={pending} err={err} onCancel={() => setConfirm(null)} onConfirm={() => run(confirm)} />}
-    </div>
+    </>
   );
 }
 
