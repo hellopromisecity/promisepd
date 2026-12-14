@@ -124,12 +124,11 @@ function TypesModal({ types, onAdded, onRemoved, onClose }: { types: TypeOpt[]; 
 }
 
 export default function AllCustomersExplorer({
-  people, projects, health, top, totals, investorTypes, investorProjects, initialQ, initialProject,
+  people, projects, health, totals, investorTypes, investorProjects, initialQ, initialProject,
 }: {
   people: PersonRow[];
   projects: HubProject[];
   health: AppHealth;
-  top: { name: string; balance: number }[];
   totals: { collected: number; finalBalance: number; memberships: number; uniqueCount: number; appAccounts: number; payers: number; withdrawn: number };
   investorTypes: TypeOpt[];
   investorProjects: ProjectOpt[];
@@ -178,7 +177,9 @@ export default function AllCustomersExplorer({
   useEffect(() => { setPage(1); }, [q, status, projFilter, perPage]);
 
   const hubProjects = useMemo(() => projects.filter((p) => p.type !== "investment"), [projects]);
-  const maxBal = Math.max(1, ...top.map((t) => t.balance));
+  // the ten biggest balances — each tower is a button that singles its account out below
+  const top = useMemo(() => [...people].sort((a, b) => b.totalBalance - a.totalBalance).slice(0, 10), [people]);
+  const maxBal = Math.max(1, ...top.map((t) => t.totalBalance));
   // accounts holding app money with no book file behind it (the "app" badge)
   const appOnlyCount = useMemo(() => people.filter((p) => p.holdings.some((h) => h.source === "app")).length, [people]);
   const deletableCount = useMemo(() => people.filter(isDeletable).length, [people]);
@@ -194,10 +195,23 @@ export default function AllCustomersExplorer({
   const [applied, setApplied] = useState<AppliedRange>(DEFAULT_RANGE);
   // the card is a button: on = the table lists exactly those customers
   const [showNew, setShowNew] = useState(false);
+  // a "Top holders" tower is a button too: on = the table shows just that account
+  const [focusId, setFocusId] = useState<string | null>(null);
+  // the id only counts while that account is still listed (a refresh may have removed it)
+  const focusKey = useMemo(() => (focusId && people.some((p) => p.id === focusId) ? focusId : null), [people, focusId]);
+  const focused = focusKey ? people.find((p) => p.id === focusKey) ?? null : null;
   const listRef = useRef<HTMLDivElement>(null);
+  const pickHolder = (id: string) => {
+    const on = focusKey !== id;
+    setFocusId(on ? id : null);
+    setShowNew(false);
+    setPage(1);
+    if (on) requestAnimationFrame(() => listRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  };
   const toggleNew = () => {
     const on = !showNew;
     setShowNew(on);
+    setFocusId(null);
     setPage(1);
     if (on) requestAnimationFrame(() => listRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
   };
@@ -233,6 +247,7 @@ export default function AllCustomersExplorer({
     // the "New sales" card is on → that list replaces the status filter
     const st: StatusFilter = showNew ? "all" : status;
     return people.filter((p) => {
+      if (focusKey) return p.id === focusKey; // a top-holder tower is on: just that account
       if (projFilter !== "all" && !p.projectKeys.includes(projFilter)) return false;
       if (showNew && newHoldings(p, winFrom, winTo).length === 0) return false;
       const app = !!p.app;
@@ -249,7 +264,7 @@ export default function AllCustomersExplorer({
       // File ID can differ from (or lack) the file the office knows
       return `${p.name} ${p.mobile ?? ""} ${p.uid ?? ""} ${p.fid ?? ""} ${p.email ?? ""} ${p.holdings.map((h) => h.file_no ?? "").join(" ")} ${p.projectNames.join(" ")}`.toLowerCase().includes(term);
     });
-  }, [people, q, projFilter, status, showNew, applied]);
+  }, [people, q, projFilter, status, showNew, applied, focusKey]);
 
   const sorted = useMemo(() => {
     const dir = asc ? 1 : -1;
@@ -401,20 +416,22 @@ export default function AllCustomersExplorer({
           </div>
         </div>
         <div className="rounded-2xl border border-border bg-bg p-4 lg:col-span-2">
-          <p className="mb-3 flex items-center gap-1.5 text-sm font-bold text-fg"><Trophy className="h-4 w-4 text-amber-500" /> Top holders by current balance <span className="text-[11px] font-normal text-fg-faint">(all projects combined)</span></p>
+          <p className="mb-3 flex items-center gap-1.5 text-sm font-bold text-fg"><Trophy className="h-4 w-4 text-amber-500" /> Top holders by current balance <span className="text-[11px] font-normal text-fg-faint">(all projects combined · click a tower to show that account)</span></p>
           {top.length === 0 ? <p className="py-8 text-center text-sm text-fg-muted">No data.</p> : (
             <>
-              <div className="flex h-32 items-end gap-1.5">
+              <div className="flex h-32 items-end gap-1">
                 {top.map((u, i) => (
-                  <div key={u.name + i} className="group relative flex h-full flex-1 items-end" title={`${u.name}: ${taka(u.balance)}`}>
-                    <div className="w-full rounded-t bg-gradient-to-t from-brand-blue to-brand-blue/55 transition-[height] duration-700 group-hover:from-brand-blue-dark"
-                      style={{ height: mounted ? `${Math.max(3, (u.balance / maxBal) * 100)}%` : "0%", transitionDelay: `${i * 60}ms` }} />
-                    <span className="pointer-events-none absolute -top-5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-fg px-1.5 py-0.5 text-[9px] font-semibold text-bg opacity-0 transition-opacity group-hover:opacity-100">{compact(u.balance)}</span>
-                  </div>
+                  <button key={u.id} type="button" onClick={() => pickHolder(u.id)} aria-pressed={focusKey === u.id}
+                    title={focusKey === u.id ? `${u.name} is shown below — click again to show everyone` : `${u.name}: ${taka(u.totalBalance)} — click to show this account below`}
+                    className={`group relative flex h-full flex-1 cursor-pointer items-end justify-center rounded outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-brand-blue/50 ${focusKey && focusKey !== u.id ? "opacity-40 hover:opacity-80" : ""}`}>
+                    <div className={`w-full max-w-[52px] rounded-t bg-gradient-to-t from-brand-blue to-brand-blue/55 transition-[height] duration-700 group-hover:from-brand-blue-dark ${focusKey === u.id ? "ring-2 ring-brand-blue ring-offset-2 ring-offset-bg" : ""}`}
+                      style={{ height: mounted ? `${Math.max(3, (u.totalBalance / maxBal) * 100)}%` : "0%", transitionDelay: `${i * 60}ms` }} />
+                    <span className="pointer-events-none absolute -top-5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-fg px-1.5 py-0.5 text-[9px] font-semibold text-bg opacity-0 transition-opacity group-hover:opacity-100">{compact(u.totalBalance)}</span>
+                  </button>
                 ))}
               </div>
-              <div className="mt-1.5 flex gap-1.5">
-                {top.map((u, i) => <span key={u.name + i} className="flex-1 truncate text-center text-[9px] text-fg-faint">{firstName(u.name)}</span>)}
+              <div className="mt-1.5 flex gap-1">
+                {top.map((u) => <span key={u.id} className={`flex-1 truncate text-center text-[9px] ${focusKey === u.id ? "font-bold text-brand-blue" : "text-fg-faint"}`}>{firstName(u.name)}</span>)}
               </div>
             </>
           )}
@@ -429,14 +446,14 @@ export default function AllCustomersExplorer({
         {/* deleted things live in the sidebar's Archive section now */}
         <div className="relative min-w-[160px] max-w-md flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-faint" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, mobile, UID, project…"
+          <input value={q} onChange={(e) => { setQ(e.target.value); setFocusId(null); }} placeholder="Search name, mobile, UID, project…"
             className="w-full rounded-xl border border-border bg-bg py-2.5 pl-9 pr-3 text-sm outline-none focus:border-brand-blue/50" />
         </div>
-        <select value={projFilter} onChange={(e) => setProjFilter(e.target.value)} className="rounded-xl border border-border bg-bg px-3 py-2.5 text-sm font-medium text-fg outline-none focus:border-brand-blue/50">
+        <select value={projFilter} onChange={(e) => { setProjFilter(e.target.value); setFocusId(null); }} className="rounded-xl border border-border bg-bg px-3 py-2.5 text-sm font-medium text-fg outline-none focus:border-brand-blue/50">
           <option value="all">All projects</option>
           {projects.map((p) => <option key={p.key} value={p.key}>{p.name}</option>)}
         </select>
-        <FilterDropdown value={showNew ? "" : status} label={showNew ? "New sales" : undefined} onChange={(v) => { setStatus(v as StatusFilter); setShowNew(false); setPage(1); }} options={statusOptions} title="Filter customers" />
+        <FilterDropdown value={focusKey || showNew ? "" : status} label={focusKey ? "Top holder" : showNew ? "New sales" : undefined} onChange={(v) => { setStatus(v as StatusFilter); setShowNew(false); setFocusId(null); setPage(1); }} options={statusOptions} title="Filter customers" />
         <select value={perPage} onChange={(e) => setPerPage(Number(e.target.value))} className="rounded-xl border border-border bg-bg px-3 py-2.5 text-sm font-medium text-fg outline-none focus:border-brand-blue/50">
           {[10, 25, 50, 100].map((n) => <option key={n} value={n}>{n} / page</option>)}
         </select>
@@ -445,6 +462,12 @@ export default function AllCustomersExplorer({
         <button onClick={() => setAdding(true)} className="inline-flex items-center gap-1.5 rounded-xl bg-brand-blue px-3 py-2.5 text-sm font-semibold text-white shadow-[var(--shadow-brand)] hover:bg-brand-blue-dark"><UserPlus className="h-4 w-4" /> Add customer</button>
       </div>
 
+      {focused && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brand-blue/30 bg-brand-blue-tint px-4 py-2.5 text-sm text-brand-blue-dark">
+          <span>Showing <b>{focused.name}</b> — no. {top.findIndex((t) => t.id === focused.id) + 1} of the top holders, balance <b>{fmt(focused.totalBalance)}</b>.</span>
+          <button type="button" onClick={() => { setFocusId(null); setPage(1); }} className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-brand-blue/30 bg-bg px-2.5 py-1 text-xs font-semibold text-brand-blue hover:bg-brand-blue/10"><X className="h-3.5 w-3.5" /> Clear</button>
+        </div>
+      )}
       {showNew && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brand-blue/30 bg-brand-blue-tint px-4 py-2.5 text-sm text-brand-blue-dark">
           <span>
@@ -454,7 +477,7 @@ export default function AllCustomersExplorer({
           <button type="button" onClick={() => { setShowNew(false); setPage(1); }} className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-brand-blue/30 bg-bg px-2.5 py-1 text-xs font-semibold text-brand-blue hover:bg-brand-blue/10"><X className="h-3.5 w-3.5" /> Clear</button>
         </div>
       )}
-      {!showNew && status === "mismatch" && (
+      {!showNew && !focused && status === "mismatch" && (
         <div className="rounded-xl border border-brand-red/30 bg-brand-red-tint px-4 py-3 text-xs leading-relaxed text-brand-red-dark">
           <b>{mismatchCount} account{mismatchCount === 1 ? "" : "s"}</b> where the customer&apos;s PWA shows a different amount than this dashboard.
           The dashboard reads the book; the PWA adds up the app entries. Each row says by how much (hover for the project).
@@ -462,7 +485,7 @@ export default function AllCustomersExplorer({
         </div>
       )}
 
-      {!showNew && status === "deletable" && (
+      {!showNew && !focused && status === "deletable" && (
         <div className="rounded-xl border border-amber-300/60 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-900">
           <b>{deletableCount} account{deletableCount === 1 ? "" : "s"}</b> opened and never used: not one transaction since the day they were created, and no project file.
           Anyone who paid in and later withdrew is <b>not</b> here — they have a history and stay in the system.
@@ -510,7 +533,7 @@ export default function AllCustomersExplorer({
                 const tint = avatarTint(p.id);
                 const isApp = !!p.app;
                 return (
-                  <tr key={p.id} className={`border-b border-border/60 align-top transition-colors hover:bg-bg-soft/50 ${selected.has(p.id) ? "bg-brand-blue-tint/40" : ""}`} style={p.is_withdrawn ? { backgroundColor: "rgba(239, 68, 68, 0.2)" } : undefined} title={p.is_withdrawn ? "Marked as withdrawn" : undefined}>
+                  <tr key={p.id} className={`border-b border-border/60 align-top transition-colors hover:bg-bg-soft/50 ${selected.has(p.id) || focusKey === p.id ? "bg-brand-blue-tint/40" : ""} ${focusKey === p.id ? "outline outline-2 -outline-offset-2 outline-brand-blue/50" : ""}`} style={p.is_withdrawn ? { backgroundColor: "rgba(239, 68, 68, 0.2)" } : undefined} title={p.is_withdrawn ? "Marked as withdrawn" : undefined}>
                     <td className="py-3 pl-3 pr-0">
                       <button type="button" onClick={() => toggleOne(p.id)} aria-label={selected.has(p.id) ? "Deselect" : "Select"} className="grid h-6 w-6 place-items-center rounded text-fg-muted hover:text-brand-blue">
                         {selected.has(p.id) ? <CheckSquare className="h-[18px] w-[18px] text-brand-blue" /> : <Square className="h-[18px] w-[18px]" />}

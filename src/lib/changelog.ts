@@ -25,6 +25,15 @@ export const CHANGELOG_FOOTER = {
 /** Newest first. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "2.8.4",
+    date: "2026-12-14",
+    title: "All Customers: top ten holders, each tower clickable",
+    changes: [
+      { kind: "improved", text: "The Top holders chart on All Customers now shows the ten biggest balances (it was eight), with slimmer towers." },
+      { kind: "new", text: "Click a tower and the table below shows just that account, highlighted, with a bar naming the holder and the balance. Click the tower again, press Clear, or use the search or any filter to go back to the full list." },
+    ],
+  },
+  {
     version: "2.8.3",
     date: "2026-12-14",
     title: "Archivify towers you can click, and 3 / 6 month date filters",

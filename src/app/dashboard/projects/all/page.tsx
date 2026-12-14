@@ -33,7 +33,6 @@ export default async function AllCustomersPage({ searchParams }: { searchParams:
         people={data.people}
         projects={data.projects}
         health={data.health}
-        top={data.top}
         totals={data.totals}
         investorTypes={data.investorTypes}
         investorProjects={data.investorProjects}
