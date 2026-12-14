@@ -25,6 +25,16 @@ export const CHANGELOG_FOOTER = {
 /** Newest first. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "2.8.6",
+    date: "2026-12-14",
+    title: "Customer tables read: T. Selling Price, T. Paid, T. Due",
+    changes: [
+      { kind: "improved", text: "All Customers now lists T. Selling Price, T. Paid, T. Due and then Profit. T. Paid is the customer's current balance (the old Balance column, renamed); the separate Paid column is gone." },
+      { kind: "improved", text: "The five real-estate project pages follow the same order after Joined: T. Selling Price, T. Paid, T. Due. T. Paid there is what the customer holds in the file now (paid minus anything refunded), so price minus paid always equals the due." },
+      { kind: "improved", text: "In a customer's projects popup, a deposit scheme shows only its profit under the name. Downloads from both tables use the new columns too." },
+    ],
+  },
+  {
     version: "2.8.5",
     date: "2026-12-14",
     title: "Newest transaction first, and a cleaner projects popup",

@@ -33,7 +33,11 @@ const fmt = (n: number) => "৳" + (Math.round(Number(n) || 0) || 0).toLocaleStr
 const pdfMoney = (n: number) => "Tk " + Math.round(Number(n) || 0).toLocaleString("en-US");
 const firstName = (n: string) => (n || "—").trim().split(/\s+/)[0];
 
-type SortKey = "name" | "paid" | "profit" | "balance" | "joined";
+type SortKey = "name" | "price" | "profit" | "balance" | "due" | "joined";
+
+/** A person's total selling price: the contract prices of their real-estate
+ *  files added up (0 = none priced / deposit-only). */
+const priceOf = (p: PersonRow) => p.holdings.reduce((s, h) => s + (h.total_price ?? 0), 0);
 type StatusFilter = "all" | "verified" | "unverified" | "paying" | "nonpaying" | "withdrawn" | "apponly" | "deletable" | "mismatch";
 
 /** "Deletable" (the owner's ask, 2026-12): an account that has never had a
@@ -281,7 +285,8 @@ export default function AllCustomersExplorer({
       let d = 0;
       if (sortKey === "name") d = a.name.localeCompare(b.name);
       else if (sortKey === "joined") d = (a.joined ?? "").localeCompare(b.joined ?? "");
-      else if (sortKey === "paid") d = a.totalPaid - b.totalPaid;
+      else if (sortKey === "price") d = priceOf(a) - priceOf(b);
+      else if (sortKey === "due") d = (a.totalRemaining ?? -1) - (b.totalRemaining ?? -1);
       else if (sortKey === "profit") d = a.totalProfit - b.totalProfit;
       else d = a.totalBalance - b.totalBalance;
       return d * dir;
@@ -325,11 +330,11 @@ export default function AllCustomersExplorer({
   const setSort = (k: SortKey) => { if (sortKey === k) setAsc((v) => !v); else { setSortKey(k); setAsc(false); } };
 
   function exportCsv() {
-    const head = ["#", "Name", "Mobile", "File ID", "App UID", "Status", "Joined", "Projects", "Paid", "Profit", "Balance"];
+    const head = ["#", "Name", "Mobile", "File ID", "App UID", "Status", "Joined", "Projects", "T. Selling Price", "T. Paid", "T. Due", "Profit"];
     const lines = [head.join(",")];
     sorted.forEach((p, i) => {
       const status = (p.is_withdrawn ? "Withdrawn · " : "") + (p.app ? `${p.is_active ? "Active" : "Inactive"} / ${p.is_verified ? "Verified" : "Unverified"}` : "Book");
-      const cells = [i + 1, p.name, localPhone(p.mobile), p.fid ?? "", p.uid ?? "", status, p.joined ?? "", p.projectNames.join(" | "), Math.round(p.totalPaid), Math.round(p.totalProfit), Math.round(p.totalBalance)];
+      const cells = [i + 1, p.name, localPhone(p.mobile), p.fid ?? "", p.uid ?? "", status, p.joined ?? "", p.projectNames.join(" | "), Math.round(priceOf(p)) || "", Math.round(p.totalBalance), p.totalRemaining == null ? "" : Math.round(p.totalRemaining), Math.round(p.totalProfit)];
       lines.push(cells.map((x) => `"${String(x ?? "").replace(/"/g, '""')}"`).join(","));
     });
     const blob = new Blob(["﻿" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
@@ -343,12 +348,13 @@ export default function AllCustomersExplorer({
     const doc = new jsPDF({ orientation: "landscape", unit: "pt", format: "a4" });
     const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight();
     const cols = [
-      { k: "name", t: "Name", x: 40, w: 175 },
-      { k: "phone", t: "Mobile", x: 215, w: 100 },
-      { k: "proj", t: "Projects", x: 315, w: 130 },
-      { k: "paid", t: "Paid", x: 445, w: 95, r: true },
-      { k: "profit", t: "Profit", x: 540, w: 90, r: true },
-      { k: "bal", t: "Balance", x: 630, w: 100, r: true },
+      { k: "name", t: "Name", x: 40, w: 165 },
+      { k: "phone", t: "Mobile", x: 205, w: 95 },
+      { k: "proj", t: "Projects", x: 300, w: 120 },
+      { k: "price", t: "T. Selling Price", x: 420, w: 95, r: true },
+      { k: "bal", t: "T. Paid", x: 515, w: 90, r: true },
+      { k: "due", t: "T. Due", x: 605, w: 90, r: true },
+      { k: "profit", t: "Profit", x: 695, w: 85, r: true },
     ];
     const drawHeader = () => {
       doc.setFillColor(24, 71, 161); doc.rect(0, 0, W, 50, "F");
@@ -369,7 +375,7 @@ export default function AllCustomersExplorer({
       doc.setTextColor(30, 30, 30);
       const cell: Record<string, string> = {
         name: (p.name || "").slice(0, 34), phone: localPhone(p.mobile), proj: p.projectNames.join(", ").slice(0, 24),
-        paid: pdfMoney(p.totalPaid), profit: pdfMoney(p.totalProfit), bal: pdfMoney(p.totalBalance),
+        price: priceOf(p) ? pdfMoney(priceOf(p)) : "-", bal: pdfMoney(p.totalBalance), due: p.totalRemaining == null ? "-" : pdfMoney(p.totalRemaining), profit: pdfMoney(p.totalProfit),
       };
       for (const col of cols) doc.text(cell[col.k], col.r ? col.x + col.w - 4 : col.x, y, { align: col.r ? "right" : "left" });
       y += 16;
@@ -379,7 +385,9 @@ export default function AllCustomersExplorer({
     doc.save(`all-customers-${new Date().toISOString().slice(0, 10)}.pdf`);
   }
 
-  const SortH = ({ k, label, right }: { k: SortKey; label: string; right?: boolean }) => (
+  // a plain render helper, not a component: it holds no state, and a component
+  // declared inside the render would be re-created (and remounted) every time
+  const sortH = (k: SortKey, label: string, right?: boolean) => (
     <button onClick={() => setSort(k)} className={`inline-flex items-center gap-1 ${right ? "flex-row-reverse" : ""} ${sortKey === k ? "text-brand-blue" : "hover:text-fg"}`}>
       {label}{sortKey !== k ? <ArrowUpDown className="h-3 w-3 opacity-40" /> : asc ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />}
     </button>
@@ -516,19 +524,23 @@ export default function AllCustomersExplorer({
                 </th>
                 <th className="w-10 px-3 py-2.5 text-left text-[11px] font-bold uppercase tracking-wide text-fg-muted">#</th>
                 {/* Owner's reading order: Status → Joined → Projects → Paid → Profit → Balance */}
-                <th className="px-3 py-2.5 text-left text-[11px] font-bold uppercase tracking-wide text-fg-muted"><SortH k="name" label="Customer" /></th>
+                <th className="px-3 py-2.5 text-left text-[11px] font-bold uppercase tracking-wide text-fg-muted">{sortH("name", "Customer")}</th>
                 <th className="px-3 py-2.5 text-left text-[11px] font-bold uppercase tracking-wide text-fg-muted">Status</th>
-                <th className="px-3 py-2.5 text-right text-[11px] font-bold uppercase tracking-wide text-fg-muted"><SortH k="joined" label="Joined" right /></th>
+                <th className="px-3 py-2.5 text-right text-[11px] font-bold uppercase tracking-wide text-fg-muted">{sortH("joined", "Joined", true)}</th>
                 <th className="px-3 py-2.5 text-left text-[11px] font-bold uppercase tracking-wide text-fg-muted">Projects</th>
-                <th className="px-3 py-2.5 text-right text-[11px] font-bold uppercase tracking-wide text-fg-muted"><SortH k="paid" label="Paid" right /></th>
-                <th className="px-3 py-2.5 text-right text-[11px] font-bold uppercase tracking-wide text-fg-muted"><SortH k="profit" label="Profit" right /></th>
-                <th className="px-3 py-2.5 text-right text-[11px] font-bold uppercase tracking-wide text-fg-muted"><SortH k="balance" label="Balance" right /></th>
+                {/* the owner's reading order (2026-12-14): selling price → paid →
+                    due, profit last. "T. Paid" is the customer's CURRENT BALANCE
+                    (what the company holds for them now), not the gross ever paid in. */}
+                <th className="px-3 py-2.5 text-right text-[11px] font-bold uppercase tracking-wide text-fg-muted" title="Total selling price — the contract prices of this customer's real-estate files">{sortH("price", "T. Selling Price", true)}</th>
+                <th className="px-3 py-2.5 text-right text-[11px] font-bold uppercase tracking-wide text-fg-muted" title="Total paid — the customer's current balance with the company">{sortH("balance", "T. Paid", true)}</th>
+                <th className="px-3 py-2.5 text-right text-[11px] font-bold uppercase tracking-wide text-fg-muted" title="Total due — what is still to pay on the priced files">{sortH("due", "T. Due", true)}</th>
+                <th className="px-3 py-2.5 text-right text-[11px] font-bold uppercase tracking-wide text-fg-muted">{sortH("profit", "Profit", true)}</th>
                 <th className="px-3 py-2.5 text-right text-[11px] font-bold uppercase tracking-wide text-fg-muted">Actions</th>
               </tr>
             </thead>
             <tbody>
               {pageRows.length === 0 ? (
-                <tr><td colSpan={10} className="px-3 py-12 text-center text-sm text-fg-muted">No people match.</td></tr>
+                <tr><td colSpan={11} className="px-3 py-12 text-center text-sm text-fg-muted">No people match.</td></tr>
               ) : pageRows.map((p, i) => {
                 const tint = avatarTint(p.id);
                 const isApp = !!p.app;
@@ -569,9 +581,8 @@ export default function AllCustomersExplorer({
                         {p.projectNames.length <= 1 ? (p.projectNames[0] ?? "—") : <>{p.projectNames[0]} <span className="rounded-full bg-bg-soft px-1.5 py-0.5 text-[10px] font-semibold text-fg-muted">+{p.projectNames.length - 1}</span></>}
                       </button>
                     </td>
-                    <td className="px-3 py-3 text-right tabular-nums text-brand-blue">{fmt(p.totalPaid)}</td>
-                    <td className="px-3 py-3 text-right tabular-nums text-emerald-600">{p.totalProfit ? fmt(p.totalProfit) : "—"}</td>
-                    <td className={`px-3 py-3 text-right font-bold tabular-nums ${p.totalBalance < 0 ? "text-brand-red-dark" : "text-fg"}`}>
+                    <td className="px-3 py-3 text-right tabular-nums text-fg-muted">{priceOf(p) ? fmt(priceOf(p)) : "—"}</td>
+                    <td className={`px-3 py-3 text-right font-bold tabular-nums ${p.totalBalance < 0 ? "text-brand-red-dark" : "text-brand-blue"}`}>
                       {fmt(p.totalBalance)}
                       {/* the customer's PWA adds up differently — by how much, and where */}
                       {p.pwa_gap_note && (
@@ -580,6 +591,8 @@ export default function AllCustomersExplorer({
                         </p>
                       )}
                     </td>
+                    <td className="px-3 py-3 text-right tabular-nums text-fg">{p.totalRemaining == null ? "—" : fmt(p.totalRemaining)}</td>
+                    <td className="px-3 py-3 text-right tabular-nums text-emerald-600">{p.totalProfit ? fmt(p.totalProfit) : "—"}</td>
                     <td className="px-3 py-3">
                       <div className="flex items-center justify-end gap-1.5">
                         {isApp && p.app ? (
@@ -1120,7 +1133,8 @@ function PersonModal({ person, onClose, investorTypes, investorProjects }: { per
                         <span title="Monthly installment">M.I = <b className="font-semibold text-fg-muted">{h.monthly_installment ? fmt(h.monthly_installment) : ""}</b></span>
                       </div>
                     ) : (
-                      <div className="text-[11px] text-fg-faint">Paid {fmt(h.paid)}{h.profit ? ` · profit ${fmt(h.profit)}` : ""}</div>
+                      // deposit scheme: the profit only — the balance already stands on the right
+                      h.profit ? <div className="text-[11px] text-fg-faint">Profit = <b className="font-semibold text-emerald-600">{fmt(h.profit)}</b></div> : null
                     )}
                     {/* A book row written in ANOTHER name, or whose number belongs to
                         another account, was most likely folded under this person by

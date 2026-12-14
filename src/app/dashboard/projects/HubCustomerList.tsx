@@ -25,6 +25,10 @@ const inputCls = "w-full rounded-xl border border-border bg-bg-soft px-3 py-2.5 
 const labelCls = "mb-1 block text-[11px] font-semibold uppercase tracking-wide text-fg-muted";
 
 type SortKey = "paid" | "name" | "remaining" | "joining" | "profit" | "withdrawn" | "price" | "decimal";
+
+/** A real-estate file's "T. Paid": what the customer holds in it NOW — paid in
+ *  minus anything refunded. Selling price − this = the due, always. */
+const netPaid = (c: HubCustomer) => c.total_paid - c.withdrawn;
 /** Promise City land size in decimals (শতাংশ): bio.decimal (the form) or
  *  bio.flat_size (the book import kept the decimals there). null = unknown. */
 const decOf = (c: HubCustomer): number | null => {
@@ -53,7 +57,7 @@ export default function HubCustomerList({ customers, project, projects, profits,
   const [pushing, setPushing] = useState(false);
   const [linking, setLinking] = useState<HubCustomer | null>(null);
   const isDeposit = project.type === "deposit";
-  const isLand = project.key === "promise-city"; // plots: a Decimal column after Payable
+  const isLand = project.key === "promise-city"; // plots: a Decimal column after T. Due
   const custProj = (c: HubCustomer): HubProject => ({ key: c.project_key, name: c.project_name, type: c.project_type, sort: 0 });
 
   const rows = useMemo(() => {
@@ -62,7 +66,7 @@ export default function HubCustomerList({ customers, project, projects, profits,
     if (isAll && projFilter !== "all") r = r.filter((c) => c.project_key === projFilter);
     return [...r].sort((a, b) => {
       let d = 0;
-      if (sortKey === "paid") d = a.total_paid - b.total_paid;
+      if (sortKey === "paid") d = isDeposit ? a.total_paid - b.total_paid : netPaid(a) - netPaid(b);
       else if (sortKey === "remaining") d = isDeposit ? (depRemain(a) + (profits?.[a.id] ?? 0)) - (depRemain(b) + (profits?.[b.id] ?? 0)) : a.total_remaining - b.total_remaining;
       else if (sortKey === "withdrawn") d = a.withdrawn - b.withdrawn;
       else if (sortKey === "price") d = a.total_price - b.total_price;
@@ -83,13 +87,13 @@ export default function HubCustomerList({ customers, project, projects, profits,
     const base = ["#", "Name", "File", "Mobile", "District", "Reference"];
     const head = isDeposit
       ? [...base, "Total paid", "Profit", "Total withdrawn", "Remaining balance"]
-      : [...base, "Joining", "Paid", "Remaining", "Payable", ...(isLand ? ["Decimal"] : [])];
+      : [...base, "Joining", "T. Selling Price", "T. Paid", "T. Due", ...(isLand ? ["Decimal"] : [])];
     const lines = [head.join(",")];
     rows.forEach((c, i) => {
       const baseVals = [i + 1, c.name, c.file_no ?? "", c.mobile ?? "", c.district ?? "", c.reference ?? ""];
       const money = isDeposit
         ? [c.total_paid, Math.round(profits?.[c.id] || 0), c.withdrawn, depRemain(c) + Math.round(profits?.[c.id] || 0)]
-        : [c.joining_date ?? "", c.total_paid, c.total_remaining, c.total_price, ...(isLand ? [decOf(c) ?? ""] : [])];
+        : [c.joining_date ?? "", c.total_price, netPaid(c), c.total_remaining, ...(isLand ? [decOf(c) ?? ""] : [])];
       lines.push([...baseVals, ...money].map((x) => `"${String(x).replace(/"/g, '""')}"`).join(","));
     });
     const blob = new Blob(["﻿" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
@@ -143,13 +147,15 @@ export default function HubCustomerList({ customers, project, projects, profits,
                   <th className={`${thCls} text-right`}><SortH k="remaining" label="T. Remain" right /></th>
                 </>
               ) : (
-                /* Real estate: Joined → Paid → Remaining → Payable (the contract
-                   price: 5 lakh price, 3 lakh paid → 2 lakh remaining, 5 lakh payable) */
+                /* Real estate, the owner's reading order (2026-12-14): Joined →
+                   T. Selling Price → T. Paid → T. Due (5 lakh price, 3 lakh paid →
+                   2 lakh due). T. Paid is what the customer holds NOW (paid minus
+                   anything refunded), so the three always add up. */
                 <>
                   <th className={`${thCls} text-right`}><SortH k="joining" label="Joined" right /></th>
-                  <th className={`${thCls} text-right`}><SortH k="paid" label="Paid" right /></th>
-                  <th className={`${thCls} text-right`}><SortH k="remaining" label="Remaining" right /></th>
-                  <th className={`${thCls} text-right`}><SortH k="price" label="Payable" right /></th>
+                  <th className={`${thCls} text-right`} title="Total selling price — the contract price of this file"><SortH k="price" label="T. Selling Price" right /></th>
+                  <th className={`${thCls} text-right`} title="Total paid — what the customer has in this file now (paid minus anything refunded)"><SortH k="paid" label="T. Paid" right /></th>
+                  <th className={`${thCls} text-right`} title="Total due — selling price minus paid"><SortH k="remaining" label="T. Due" right /></th>
                   {isLand && <th className={`${thCls} text-right`}><SortH k="decimal" label="Decimal" right /></th>}
                 </>
               )}
@@ -182,12 +188,12 @@ export default function HubCustomerList({ customers, project, projects, profits,
                     <td className={`${tdCls} pt-4 text-right font-bold tabular-nums text-fg`}>{fmt(depRemain(c) + (profits?.[c.id] ?? 0))}</td>
                   </>
                 ) : (
-                  /* Real estate: Joined → Paid → Remaining (price − paid) → Payable (price) */
+                  /* Real estate: Joined → T. Selling Price (price) → T. Paid (paid − refunded) → T. Due (price − paid) */
                   <>
                     <td className={`${tdCls} pt-4 text-right text-fg-muted`}>{fmtDate(c.joining_date)}</td>
-                    <td className={`${tdCls} pt-4 text-right tabular-nums text-brand-blue`}>{fmt(c.total_paid)}</td>
-                    <td className={`${tdCls} pt-4 text-right font-bold tabular-nums text-fg`}>{c.total_remaining ? fmt(c.total_remaining) : "—"}</td>
                     <td className={`${tdCls} pt-4 text-right tabular-nums text-fg-muted`}>{c.total_price ? fmt(c.total_price) : "—"}</td>
+                    <td className={`${tdCls} pt-4 text-right tabular-nums text-brand-blue`} title={c.withdrawn ? `Paid in ${fmt(c.total_paid)} · refunded ${fmt(c.withdrawn)}` : undefined}>{fmt(netPaid(c))}</td>
+                    <td className={`${tdCls} pt-4 text-right font-bold tabular-nums text-fg`}>{c.total_remaining ? fmt(c.total_remaining) : "—"}</td>
                     {isLand && <td className={`${tdCls} pt-4 text-right tabular-nums text-fg`}>{decOf(c) != null ? fmtDec(decOf(c)!) : "—"}</td>}
                   </>
                 )}
