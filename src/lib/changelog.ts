@@ -25,6 +25,16 @@ export const CHANGELOG_FOOTER = {
 /** Newest first. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "2.8.7",
+    date: "2026-12-14",
+    title: "Project pages: a Paying / Withdrawn filter and view-only rows",
+    changes: [
+      { kind: "new", text: "The five real-estate project pages have a customer filter: Paying, Withdrawn (paid, then took it all back, balance 0) and All customers, each with its count. Pages open on Paying. A file that never had a payment is listed as No payment yet, so the groups always add up." },
+      { kind: "improved", text: "Clicking a New customers month still lists everyone who joined that month, and a link that opens a page already searching for a file starts on All customers, so nothing it points to is hidden." },
+      { kind: "improved", text: "On every project page a customer row now has only the view (eye) button. Editing, transactions, linking and deleting are done from All Customers." },
+    ],
+  },
+  {
     version: "2.8.6",
     date: "2026-12-14",
     title: "Customer tables read: T. Selling Price, T. Paid, T. Due",

@@ -10,7 +10,7 @@ import { useRouter } from "next/navigation";
 import {
   Search, Users, UserRound, BadgeCheck, Wallet, Download, FileText, Smartphone, Building2,
   ArrowUp, ArrowDown, ArrowUpDown, ChevronLeft, ChevronRight, Trophy, Phone, X, UserPlus, CreditCard, Link2,
-  Pencil, Loader2, KeyRound, FolderPlus, MoreVertical, Trash2, UserX, UserCheck, AlertTriangle, Ban, Tags, ChevronDown,
+  Pencil, Loader2, KeyRound, FolderPlus, MoreVertical, Trash2, UserX, UserCheck, AlertTriangle, Ban, Tags,
   CheckSquare, Square, MinusSquare,
 } from "lucide-react";
 import TypeManager from "@/components/admin/TypeManager";
@@ -23,6 +23,7 @@ import { CustomerFormModal, TransactionModal, LinkModal, ReferencePicker, type H
 import UserView from "@/app/dashboard/investments/users/UserView";
 import UserTxns from "@/app/dashboard/investments/users/UserTxns";
 import DateRangeFilter, { DEFAULT_RANGE, type AppliedRange } from "@/components/admin/DateRangeFilter";
+import FilterDropdown from "@/components/admin/FilterDropdown";
 import { updateInvestor, resetMemberPassword, changeMemberMobile, setInvestorActive, setInvestorWithdrawn, type InvestorInput } from "@/app/actions/admin-investments";
 import { assignCustomerToProject, archivePerson, archivePeopleBulk, archiveHubHolding, getHubCustomerDetail, bookAppHolding, giveOwnAccount, moveAppHolding, archiveAppHolding, type CustomerInput } from "@/app/actions/hub";
 import { confirmDialog } from "@/components/ui/Dialog";
@@ -59,33 +60,6 @@ function resolveWindow(applied: AppliedRange): [string, string] {
  *  date) — the "new sales" of that window. */
 const newHoldings = (p: PersonRow, from: string, to: string) =>
   p.holdings.filter((h) => { const j = h.joined ? String(h.joined).slice(0, 10) : ""; return !!j && j >= from && j <= to; });
-
-/** Dropdown filter: the closed button shows only the name; the count sits
- *  beside each option when the list is open (the owner's ask, 2026-12-14).
- *  `label` overrides the button text while another view (New sales) is on. */
-function FilterDropdown({ value, onChange, options, title, label }: { value: string; onChange: (v: string) => void; options: { value: string; label: string; count?: number }[]; title?: string; label?: string }) {
-  const [open, setOpen] = useState(false);
-  const cur = options.find((o) => o.value === value);
-  return (
-    <div className="relative">
-      <button type="button" onClick={() => setOpen((v) => !v)} title={title} className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-bg px-3 py-2.5 text-sm font-medium text-fg outline-none hover:border-brand-blue/50">
-        {label ?? cur?.label ?? "—"} <ChevronDown className="h-3.5 w-3.5 text-fg-faint" />
-      </button>
-      {open && (
-        <>
-          <button aria-hidden tabIndex={-1} onClick={() => setOpen(false)} className="fixed inset-0 z-10 cursor-default" />
-          <div className="absolute left-0 z-20 mt-1 max-h-80 w-56 overflow-auto rounded-xl border border-border bg-bg py-1 shadow-lg">
-            {options.map((o) => (
-              <button key={o.value} type="button" onClick={() => { onChange(o.value); setOpen(false); }} className={`flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-bg-soft ${o.value === value ? "font-bold text-brand-blue" : "text-fg"}`}>
-                <span>{o.label}</span>{o.count != null && <span className="text-xs text-fg-faint">{o.count.toLocaleString("en-IN")}</span>}
-              </button>
-            ))}
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
 
 /** CSV / PDF behind one button — frees toolbar room for Types (owner, 2026-11-07). */
 function DownloadMenu({ onCsv, onPdf }: { onCsv: () => void; onPdf: () => void }) {

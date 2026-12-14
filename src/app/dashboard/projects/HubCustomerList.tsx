@@ -2,11 +2,12 @@
 
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Search, Download, X, Loader2, ArrowUpDown, Phone, MapPin, UserCheck, Receipt, Eye, Pencil, Trash2, CreditCard, Plus, UserPlus, Check, Send, Link2 } from "lucide-react";
+import { Search, Download, X, Loader2, ArrowUpDown, Phone, MapPin, UserCheck, Receipt, Eye, Pencil, Trash2, Plus, UserPlus, Check, Send, Link2 } from "lucide-react";
 import { Card, TableShell, thCls, tdCls } from "@/components/admin/ui";
 import { confirmDialog } from "@/components/ui/Dialog";
 import { toast } from "@/components/ui/Toast";
 import PaymentMethodPicker from "@/components/admin/PaymentMethodPicker";
+import FilterDropdown from "@/components/admin/FilterDropdown";
 import {
   getHubCustomerDetail, listReferenceOfficers, listTxnTypes, createHubCustomer, updateHubCustomer,
   archiveHubHolding, addHubPayment, updateHubPayment, deleteHubPayment, pushDepositProfit,
@@ -29,6 +30,14 @@ type SortKey = "paid" | "name" | "remaining" | "joining" | "profit" | "withdrawn
 /** A real-estate file's "T. Paid": what the customer holds in it NOW — paid in
  *  minus anything refunded. Selling price − this = the due, always. */
 const netPaid = (c: HubCustomer) => c.total_paid - c.withdrawn;
+
+/** Where a real-estate file stands, for the page's filter (the owner's ask,
+ *  2026-12-14). The three add up to every file:
+ *   paying    — the customer holds money in it now
+ *   withdrawn — they paid, took it all back, and the balance is 0
+ *   unpaid    — no payment has ever been recorded */
+type FileStatus = "paying" | "withdrawn" | "unpaid";
+const fileStatus = (c: HubCustomer): FileStatus => (netPaid(c) > 0 ? "paying" : c.withdrawn > 0 || c.total_paid > 0 ? "withdrawn" : "unpaid");
 /** Promise City land size in decimals (শতাংশ): bio.decimal (the form) or
  *  bio.flat_size (the book import kept the decimals there). null = unknown. */
 const decOf = (c: HubCustomer): number | null => {
@@ -51,19 +60,34 @@ export default function HubCustomerList({ customers, project, projects, profits,
   const [sortKey, setSortKey] = useState<SortKey>("remaining");
   const [asc, setAsc] = useState(false);
   const [view, setView] = useState<HubCustomer | null>(null);
-  const [edit, setEdit] = useState<HubCustomer | null>(null);
-  const [txn, setTxn] = useState<HubCustomer | null>(null);
   const [adding, setAdding] = useState(false);
   const [pushing, setPushing] = useState(false);
-  const [linking, setLinking] = useState<HubCustomer | null>(null);
   const isDeposit = project.type === "deposit";
+  // Real-estate pages open on the paying files. A page reached with a search
+  // already filled in (a link to one file) starts on everyone, so the file it
+  // names is never hidden. While a "New customers" month is on, the list starts
+  // on everyone too — the tower promised that month's customers, all of them.
+  const [status, setStatus] = useState<"all" | FileStatus>(initialQ ? "all" : "paying");
+  const [monthStatus, setMonthStatus] = useState<"all" | FileStatus>("all");
+  const st = isDeposit ? "all" : filterNote ? monthStatus : status;
+  const statusOptions = useMemo(() => {
+    const n = { paying: 0, withdrawn: 0, unpaid: 0 };
+    for (const c of customers) n[fileStatus(c)]++;
+    return [
+      { value: "all", label: "All customers", count: customers.length },
+      { value: "paying", label: "Paying", count: n.paying },
+      { value: "withdrawn", label: "Withdrawn", count: n.withdrawn },
+      // listed only when there are any, so the three always add up to All
+      ...(n.unpaid ? [{ value: "unpaid", label: "No payment yet", count: n.unpaid }] : []),
+    ];
+  }, [customers]);
   const isLand = project.key === "promise-city"; // plots: a Decimal column after T. Due
-  const custProj = (c: HubCustomer): HubProject => ({ key: c.project_key, name: c.project_name, type: c.project_type, sort: 0 });
 
   const rows = useMemo(() => {
     const term = q.trim().toLowerCase();
     let r = customers.filter((c) => !term || `${c.name} ${c.file_no ?? ""} ${c.mobile ?? ""} ${c.district ?? ""} ${c.reference ?? ""} ${c.project_name}`.toLowerCase().includes(term));
     if (isAll && projFilter !== "all") r = r.filter((c) => c.project_key === projFilter);
+    if (st !== "all") r = r.filter((c) => fileStatus(c) === st);
     return [...r].sort((a, b) => {
       let d = 0;
       if (sortKey === "paid") d = isDeposit ? a.total_paid - b.total_paid : netPaid(a) - netPaid(b);
@@ -76,7 +100,7 @@ export default function HubCustomerList({ customers, project, projects, profits,
       else if (sortKey === "profit") d = (profits?.[a.id] ?? 0) - (profits?.[b.id] ?? 0);
       return asc ? d : -d;
     });
-  }, [customers, q, sortKey, asc, isAll, projFilter, profits]);
+  }, [customers, q, sortKey, asc, isAll, projFilter, profits, st]);
 
   const setSort = (k: SortKey) => { if (sortKey === k) setAsc((v) => !v); else { setSortKey(k); setAsc(false); } };
   const SortH = ({ k, label, right }: { k: SortKey; label: string; right?: boolean }) => (
@@ -114,6 +138,9 @@ export default function HubCustomerList({ customers, project, projects, profits,
             <option value="all">All projects</option>
             {projects.map((p) => <option key={p.key} value={p.key}>{p.name}</option>)}
           </select>
+        )}
+        {!isDeposit && (
+          <FilterDropdown value={st} onChange={(v) => (filterNote ? setMonthStatus : setStatus)(v as "all" | FileStatus)} options={statusOptions} title="Filter customers" />
         )}
         <div className="flex items-center gap-2 text-sm text-fg-muted">
           {filterNote && (
@@ -164,7 +191,7 @@ export default function HubCustomerList({ customers, project, projects, profits,
           </thead>
           <tbody>
             {rows.length === 0 ? (
-              <tr><td colSpan={(isAll ? 1 : 0) + 7 + (isLand ? 1 : 0)} className="px-4 py-10 text-center text-fg-muted">No customers match.</td></tr>
+              <tr><td colSpan={(isAll ? 1 : 0) + 7 + (isLand ? 1 : 0)} className="px-4 py-10 text-center text-fg-muted">{st !== "all" && customers.length ? "No customers match — try All customers in the filter." : "No customers match."}</td></tr>
             ) : rows.map((c, i) => (
               <tr key={c.id} className="align-top transition-colors hover:bg-bg-soft">
                 <td className={`${tdCls} pt-4 text-fg-faint`}>{i + 1}</td>
@@ -197,15 +224,11 @@ export default function HubCustomerList({ customers, project, projects, profits,
                     {isLand && <td className={`${tdCls} pt-4 text-right tabular-nums text-fg`}>{decOf(c) != null ? fmtDec(decOf(c)!) : "—"}</td>}
                   </>
                 )}
+                {/* view only — editing, transactions, linking and deleting a file
+                    are all done from All Customers (the owner's ask, 2026-12-14) */}
                 <td className={`${tdCls} pt-3.5`}>
                   <div className="flex items-center justify-end gap-1.5">
                     <button onClick={() => setView(c)} title="View history" className={`${iconBtn} hover:border-brand-blue/40 hover:text-brand-blue`}><Eye className="h-4 w-4" /></button>
-                    <button onClick={() => setEdit(c)} title="Edit" className={`${iconBtn} hover:border-brand-blue/40 hover:text-brand-blue`}><Pencil className="h-4 w-4" /></button>
-                    <DeleteBtn customer={c} project={custProj(c)} className={iconBtn} />
-                    <button onClick={() => setTxn(c)} title="Transactions" className={`${iconBtn} hover:border-emerald-300 hover:text-emerald-600`}><CreditCard className="h-4 w-4" /></button>
-                    {/* Link an account-less row, or MOVE a linked one to the right
-                        account (migration-era rows folded under a relative) */}
-                    <button onClick={() => setLinking(c)} title={c.investor_uid ? `Linked to app ${c.investor_uid} — move to another account` : "Link to app account (sync to their PWA)"} className={`${iconBtn} hover:border-violet-300 hover:text-violet-600`}><Link2 className="h-4 w-4" /></button>
                   </div>
                 </td>
               </tr>
@@ -215,10 +238,8 @@ export default function HubCustomerList({ customers, project, projects, profits,
       </TableShell>
 
       {view && <HistoryModal customer={view} isDeposit={view.project_type === "deposit"} onClose={() => setView(null)} />}
-      {txn && <TransactionModal customer={txn} project={custProj(txn)} onClose={() => setTxn(null)} />}
-      {(adding || edit) && <CustomerFormModal project={edit ? custProj(edit) : project} customer={edit} projects={isAll && !edit ? projects : undefined} onClose={() => { setAdding(false); setEdit(null); }} />}
+      {adding && <CustomerFormModal project={project} customer={null} projects={isAll ? projects : undefined} onClose={() => setAdding(false)} />}
       {pushing && <ProfitPushModal project={project} customers={customers} profits={profits ?? {}} onClose={() => setPushing(false)} />}
-      {linking && <LinkModal customer={linking} onClose={() => setLinking(null)} />}
     </Card>
   );
 }
