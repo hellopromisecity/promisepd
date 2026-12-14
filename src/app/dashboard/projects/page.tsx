@@ -63,7 +63,7 @@ export default async function ProjectsHubPage() {
             <StatCard label="Avg / payer" value={fmt(allCust.totals.payers ? allCust.totals.collected / allCust.totals.payers : 0)} sub={`${allCust.totals.payers.toLocaleString("en-IN")} paying people`} icon={Coins} tone="neutral" />
           </div>
 
-          <ProjectGroup title="Real Estate" icon={Building2} projects={realEstate} lead={<AllCustomersCard unique={allCust.totals.uniqueCount} memberships={allCust.totals.memberships} raised={allCust.totals.finalBalance} />} />
+          <ProjectGroup title="Real Estate" icon={Building2} projects={realEstate} lead={<AllCustomersCard paying={allCust.totals.payers} payingFiles={allCust.people.filter((p) => p.totalPaid > 0).reduce((s, p) => s + p.projectKeys.length, 0)} raised={allCust.totals.finalBalance} />} />
           <ProjectGroup title="Deposit Schemes" icon={Landmark} projects={deposits} />
           {appOnly.length > 0 && (
             <section>
@@ -100,7 +100,10 @@ function ProjectGroup({ title, icon: Icon, projects, lead }: { title: string; ic
   );
 }
 
-function AllCustomersCard({ unique, memberships, raised }: { unique: number; memberships: number; raised: number }) {
+/** Leads with the PAYING customers and how many project files those payers
+ *  hold between them (the owner's ask, 2026-12-14) — the unique-people and
+ *  per-project counts stay on the "Customers" tile above. */
+function AllCustomersCard({ paying, payingFiles, raised }: { paying: number; payingFiles: number; raised: number }) {
   return (
     <Link href="/dashboard/projects/all" className="group relative overflow-hidden rounded-2xl border-2 border-brand-blue/40 bg-brand-blue-tint/40 p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
       <div className="flex items-start justify-between gap-3">
@@ -110,8 +113,8 @@ function AllCustomersCard({ unique, memberships, raised }: { unique: number; mem
         </div>
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-blue text-white transition-transform duration-300 group-hover:scale-110"><Users className="h-5 w-5" /></span>
       </div>
-      <p className="mt-4 text-2xl font-extrabold tabular-nums text-brand-blue">{unique.toLocaleString("en-IN")}</p>
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-fg-faint">unique people · {memberships.toLocaleString("en-IN")} customers · {fmt(raised)} balance</p>
+      <p className="mt-4 text-2xl font-extrabold tabular-nums text-brand-blue">{paying.toLocaleString("en-IN")}</p>
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-fg-faint">paying customers · {payingFiles.toLocaleString("en-IN")} files across projects · {fmt(raised)} balance</p>
       <div className="mt-3 flex items-center justify-end text-xs">
         <span className="inline-flex items-center gap-1 font-semibold text-brand-blue">Open <ArrowRight className="h-3.5 w-3.5" /></span>
       </div>

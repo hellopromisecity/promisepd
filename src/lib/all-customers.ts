@@ -41,6 +41,11 @@ export type PersonHolding = {
   paid: number;
   profit: number;
   balance: number;
+  /** The day this book file was opened — its joining date, or the day the
+   *  office added the file when that was left blank (null for an imported
+   *  file with no date). What the "New sales" card on All Customers counts.
+   *  Absent on app-only money. */
+  joined?: string | null;
   /** Book rows of a real-estate project only — what the popup lists under the
    *  project: the contract price ("TSP"; 0 = not set yet), what is still to
    *  pay (the same figure the project page's Remaining column shows), the
@@ -146,6 +151,21 @@ function appToHubName(appName: string): string {
 /** A book holding's worth: deposit → paid+dividend−withdrawn; real-estate →
  *  paid−withdrawn (withdrawals here are rare ledger-backed refunds — the
  *  2026-08-14 sweep zeroed the 417 imported 90%-of-paid artifacts). */
+/** The office's Excel books were imported in July 2026: a row created up to
+ *  this day carries the IMPORT day in created_at, not the day of the sale. */
+const BOOK_IMPORT_END = "2026-07-31";
+/** The day a book file was opened — what the "New sales" card counts. The
+ *  joining date when the office filled it in; otherwise the day the row was
+ *  created, but only for files added after the import (an imported file with
+ *  no joining date stays "unknown" rather than posing as a July 2026 sale). */
+const fileOpened = (c: HubCustomer): string | null => {
+  if (c.joining_date) return String(c.joining_date).slice(0, 10);
+  const created = (c as HubCustomer & { created_at?: string | null }).created_at;
+  if (!created) return null;
+  // the Dhaka day the row was written
+  const day = new Date(created).toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" });
+  return day > BOOK_IMPORT_END ? day : null;
+};
 const hubBalance = (c: HubCustomer) => (c.project_type === "deposit" ? c.total_paid + c.dividend - c.withdrawn : c.total_paid - c.withdrawn);
 /** A real-estate book row's selling price, remaining, units and monthly
  *  installment (see PersonHolding). Deposit schemes have none of these. */
@@ -313,7 +333,7 @@ export async function loadAllCustomers(): Promise<AllCustomersData> {
     const holdings: PersonHolding[] = bookRows.map((r) => ({
       id: r.id, project_key: r.project_key, project_name: r.project_name, project_type: r.project_type,
       source: "hub" as const, file_no: r.file_no ?? null, holder_name: r.name ?? null, linked_uid: r.investor_uid ?? null, number_owner: numberOwner(r), own_number: ownNumber(r),
-      paid: r.total_paid, profit: hubAcc(r), balance: hubBalance(r) + hubAcc(r), ...estateExtras(r),
+      paid: r.total_paid, profit: hubAcc(r), balance: hubBalance(r) + hubAcc(r), joined: fileOpened(r), ...estateExtras(r),
     }));
     // app-only money (projects with no book row) — the book ledger wins where both exist
     for (const [appProjId, t] of investorProjectTotals(userTxns)) {
@@ -390,7 +410,7 @@ export async function loadAllCustomers(): Promise<AllCustomersData> {
     p.totalProfit += hubAcc(r);
     p.totalBalance += hubBalance(r) + hubAcc(r);
     if (!p.projectKeys.includes(r.project_key)) { p.projectKeys.push(r.project_key); p.projectNames.push(r.project_name); }
-    p.holdings.push({ id: r.id, project_key: r.project_key, project_name: r.project_name, project_type: r.project_type, source: "hub", file_no: r.file_no ?? null, holder_name: r.name ?? null, linked_uid: r.investor_uid ?? null, number_owner: numberOwner(r), paid: r.total_paid, profit: hubAcc(r), balance: hubBalance(r) + hubAcc(r), ...estateExtras(r) });
+    p.holdings.push({ id: r.id, project_key: r.project_key, project_name: r.project_name, project_type: r.project_type, source: "hub", file_no: r.file_no ?? null, holder_name: r.name ?? null, linked_uid: r.investor_uid ?? null, number_owner: numberOwner(r), paid: r.total_paid, profit: hubAcc(r), balance: hubBalance(r) + hubAcc(r), joined: fileOpened(r), ...estateExtras(r) });
     if (!p.fid && r.file_no) p.fid = r.file_no;
   }
   for (const p of byName.values()) p.totalRemaining = remainOf(p.holdings);
