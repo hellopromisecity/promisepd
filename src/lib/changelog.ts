@@ -25,6 +25,17 @@ export const CHANGELOG_FOOTER = {
 /** Newest first. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "2.8.9",
+    date: "2026-12-15",
+    title: "Due filter on the real-estate project pages",
+    changes: [
+      { kind: "new", text: "The five real-estate project pages have a Due filter beside the Paying filter: Total due, Due till this month, More than 3 months due, More than 6 months due and Booking money due. Each choice shows how many customers and how much money." },
+      { kind: "new", text: "Due till this month is counted against the plan written on each file: booking money, then one monthly installment for every month since joining up to this month, never more than the selling price. Months due is how many of those installments the payments so far do not cover. Booking money due is the booking money on the file minus what the customer has paid." },
+      { kind: "new", text: "With a Due choice on, the table adds the amount due and the months due for each customer, biggest first, and the Export carries them too. Files with no monthly installment or booking money written on them cannot be checked; the page says how many." },
+      { kind: "improved", text: "The date filter on the Dashboard, All Customers and the project flow cards now offers This month and Last month in place of Last 7 days." },
+    ],
+  },
+  {
     version: "2.8.8",
     date: "2026-12-14",
     title: "Dashboard: Paying customers and New sales cards",

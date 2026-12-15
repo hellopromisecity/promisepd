@@ -11,11 +11,13 @@ export type FlowResult = { gran: "day" | "week" | "month"; bars: FlowBar[]; coun
 /** Months spanned by a day-count (30.44 days each), never below one. */
 export const monthsOfDays = (days: number) => Math.max(1, (days + 1) / 30.4375);
 
-/** Shortest window first. "Last N months" are CALENDAR months ending today
+/** This month and last month first (the owner's ask, 2026-12-15 — they replaced
+ *  "Last 7 days"), then the longer windows. "Last N months" are CALENDAR months ending today
  *  (the 1st of the month N−1 months back → today), the same way the default
  *  "Last 12 months" is counted — so 3 months on 14 Dec = 1 Oct → 14 Dec. */
 export const FLOW_PRESETS = [
-  { id: "7d", label: "Last 7 days" },
+  { id: "this_month", label: "This month" },
+  { id: "last_month", label: "Last month" },
   { id: "30d", label: "Last 30 days" },
   { id: "3m", label: "Last 3 months" },
   { id: "6m", label: "Last 6 months" },
@@ -32,7 +34,8 @@ export function presetRange(id: string): { from: string; to: string } {
   const today = bdDay(new Date().toISOString());
   const [y, m, d] = today.split("-").map(Number);
   const day = (yy: number, month0: number, dd: number) => new Date(Date.UTC(yy, month0, dd)).toISOString().slice(0, 10);
-  if (id === "7d") return { from: day(y, m - 1, d - 6), to: today };
+  if (id === "this_month") return { from: day(y, m - 1, 1), to: today };
+  if (id === "last_month") return { from: day(y, m - 2, 1), to: day(y, m - 1, 0) }; // day 0 of this month = the last day of the one before
   if (id === "30d") return { from: day(y, m - 1, d - 29), to: today };
   if (id === "3m") return { from: day(y, m - 3, 1), to: today };
   if (id === "6m") return { from: day(y, m - 6, 1), to: today };

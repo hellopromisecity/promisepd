@@ -8,6 +8,7 @@ import { confirmDialog } from "@/components/ui/Dialog";
 import { toast } from "@/components/ui/Toast";
 import PaymentMethodPicker from "@/components/admin/PaymentMethodPicker";
 import FilterDropdown from "@/components/admin/FilterDropdown";
+import { fileDue, todayBD, NO_DUE, type FileDue } from "@/lib/dues";
 import {
   getHubCustomerDetail, listReferenceOfficers, listTxnTypes, createHubCustomer, updateHubCustomer,
   archiveHubHolding, addHubPayment, updateHubPayment, deleteHubPayment, pushDepositProfit,
@@ -25,7 +26,7 @@ const depRemain = (c: HubCustomer) => c.total_paid + c.dividend - c.withdrawn;
 const inputCls = "w-full rounded-xl border border-border bg-bg-soft px-3 py-2.5 text-sm text-fg outline-none focus:border-brand-blue/50";
 const labelCls = "mb-1 block text-[11px] font-semibold uppercase tracking-wide text-fg-muted";
 
-type SortKey = "paid" | "name" | "remaining" | "joining" | "profit" | "withdrawn" | "price" | "decimal";
+type SortKey = "paid" | "name" | "remaining" | "joining" | "profit" | "withdrawn" | "price" | "decimal" | "duenow" | "months" | "bookingdue";
 
 /** A real-estate file's "T. Paid": what the customer holds in it NOW — paid in
  *  minus anything refunded. Selling price − this = the due, always. */
@@ -38,6 +39,27 @@ const netPaid = (c: HubCustomer) => c.total_paid - c.withdrawn;
  *   unpaid    — no payment has ever been recorded */
 type FileStatus = "paying" | "withdrawn" | "unpaid";
 const fileStatus = (c: HubCustomer): FileStatus => (netPaid(c) > 0 ? "paying" : c.withdrawn > 0 || c.total_paid > 0 ? "withdrawn" : "unpaid");
+
+/** The real-estate pages' Due filter (the owner's ask, 2026-12-15). The rules
+ *  live in src/lib/dues.ts; this is which files each choice lists and which
+ *  amount it adds up. */
+type DueFilter = "none" | "total" | "till" | "m3" | "m6" | "booking";
+const DUE_LABEL: Record<DueFilter, string> = {
+  none: "No due filter", total: "Total due", till: "Due till this month",
+  m3: "More than 3 months due", m6: "More than 6 months due", booking: "Booking money due",
+};
+const DUE_HELP: Record<DueFilter, string> = {
+  none: "",
+  total: "Selling price minus what has been paid.",
+  till: "Against the plan on each file: booking money, then one monthly installment for every month since joining up to this month (and a yearly installment every 12 months).",
+  m3: "Months due = monthly installments the payments so far do not cover. The amount is everything due till this month.",
+  m6: "Months due = monthly installments the payments so far do not cover. The amount is everything due till this month.",
+  booking: "Booking money set on the file, minus what the customer has paid so far.",
+};
+const dueMatch = (c: HubCustomer, f: DueFilter, d: FileDue) =>
+  f === "none" ? true : f === "total" ? c.total_remaining > 0 : f === "till" ? d.dueNow > 0 : f === "m3" ? d.monthsDue > 3 : f === "m6" ? d.monthsDue > 6 : d.bookingDue > 0;
+const dueAmount = (c: HubCustomer, f: DueFilter, d: FileDue) => (f === "none" ? 0 : f === "total" ? Math.max(0, c.total_remaining) : f === "booking" ? d.bookingDue : d.dueNow);
+const compactTk = (n: number) => { const a = Math.abs(n); return a >= 1e7 ? `৳${(n / 1e7).toFixed(2)} Cr` : a >= 1e5 ? `৳${(n / 1e5).toFixed(2)} L` : fmt(n); };
 /** Promise City land size in decimals (শতাংশ): bio.decimal (the form) or
  *  bio.flat_size (the book import kept the decimals there). null = unknown. */
 const decOf = (c: HubCustomer): number | null => {
@@ -81,6 +103,33 @@ export default function HubCustomerList({ customers, project, projects, profits,
       ...(n.unpaid ? [{ value: "unpaid", label: "No payment yet", count: n.unpaid }] : []),
     ];
   }, [customers]);
+  // ── Due filter (real estate only) — combines with the status filter above ──
+  const [due, setDue] = useState<DueFilter>("none");
+  const dueF: DueFilter = isDeposit ? "none" : due;
+  const showSchedule = dueF === "till" || dueF === "m3" || dueF === "m6";
+  const today = todayBD();
+  const dues = useMemo(() => new Map(customers.map((c) => [c.id, fileDue(c, today)])), [customers, today]);
+  const dueOf = (c: HubCustomer) => dues.get(c.id) ?? NO_DUE;
+  // the files of the chosen status — what the Due choices count, and are checked against
+  const inStatus = useMemo(() => (st === "all" ? customers : customers.filter((c) => fileStatus(c) === st)), [customers, st]);
+  const dueOptions = useMemo(() => {
+    const opt = (value: DueFilter) => {
+      let count = 0, sum = 0;
+      for (const c of inStatus) { const d = dues.get(c.id) ?? NO_DUE; if (dueMatch(c, value, d)) { count++; sum += dueAmount(c, value, d); } }
+      return { value, label: DUE_LABEL[value], count, sub: count ? compactTk(sum) : undefined };
+    };
+    return [{ value: "none", label: DUE_LABEL.none, count: inStatus.length }, opt("total"), opt("till"), opt("m3"), opt("m6"), opt("booking")];
+  }, [inStatus, dues]);
+  // files the chosen Due filter cannot judge: nothing written on them to check against
+  const unchecked = dueF === "booking" ? inStatus.filter((c) => (dues.get(c.id) ?? NO_DUE).bookingMoney <= 0).length
+    : showSchedule ? inStatus.filter((c) => !(dues.get(c.id) ?? NO_DUE).hasPlan).length : 0;
+  /** A Due choice lists the biggest amount first; leaving it returns to the usual order. */
+  const pickDue = (v: string) => {
+    const f = v as DueFilter;
+    setDue(f);
+    setAsc(false);
+    setSortKey(f === "booking" ? "bookingdue" : f === "till" || f === "m3" || f === "m6" ? "duenow" : "remaining");
+  };
   const isLand = project.key === "promise-city"; // plots: a Decimal column after T. Due
 
   const rows = useMemo(() => {
@@ -88,6 +137,7 @@ export default function HubCustomerList({ customers, project, projects, profits,
     let r = customers.filter((c) => !term || `${c.name} ${c.file_no ?? ""} ${c.mobile ?? ""} ${c.district ?? ""} ${c.reference ?? ""} ${c.project_name}`.toLowerCase().includes(term));
     if (isAll && projFilter !== "all") r = r.filter((c) => c.project_key === projFilter);
     if (st !== "all") r = r.filter((c) => fileStatus(c) === st);
+    if (dueF !== "none") r = r.filter((c) => dueMatch(c, dueF, dues.get(c.id) ?? NO_DUE));
     return [...r].sort((a, b) => {
       let d = 0;
       if (sortKey === "paid") d = isDeposit ? a.total_paid - b.total_paid : netPaid(a) - netPaid(b);
@@ -98,12 +148,17 @@ export default function HubCustomerList({ customers, project, projects, profits,
       else if (sortKey === "name") d = a.name.localeCompare(b.name);
       else if (sortKey === "joining") d = (a.joining_date ?? "").localeCompare(b.joining_date ?? "");
       else if (sortKey === "profit") d = (profits?.[a.id] ?? 0) - (profits?.[b.id] ?? 0);
+      else if (sortKey === "duenow") d = (dues.get(a.id)?.dueNow ?? 0) - (dues.get(b.id)?.dueNow ?? 0);
+      else if (sortKey === "months") d = (dues.get(a.id)?.monthsDue ?? 0) - (dues.get(b.id)?.monthsDue ?? 0);
+      else if (sortKey === "bookingdue") d = (dues.get(a.id)?.bookingDue ?? 0) - (dues.get(b.id)?.bookingDue ?? 0);
       return asc ? d : -d;
     });
-  }, [customers, q, sortKey, asc, isAll, projFilter, profits, st]);
+  }, [customers, q, sortKey, asc, isAll, projFilter, profits, st, dueF, dues, isDeposit]);
 
   const setSort = (k: SortKey) => { if (sortKey === k) setAsc((v) => !v); else { setSortKey(k); setAsc(false); } };
-  const SortH = ({ k, label, right }: { k: SortKey; label: string; right?: boolean }) => (
+  // a plain render helper, not a component: it holds no state, and a component
+  // declared inside the render would be re-created (and remounted) every time
+  const sortH = (k: SortKey, label: string, right?: boolean) => (
     <button onClick={() => setSort(k)} className={`inline-flex items-center gap-1 ${right ? "flex-row-reverse" : ""} ${sortKey === k ? "text-brand-blue" : "hover:text-fg"}`}>{label}<ArrowUpDown className="h-3 w-3" /></button>
   );
 
@@ -111,13 +166,13 @@ export default function HubCustomerList({ customers, project, projects, profits,
     const base = ["#", "Name", "File", "Mobile", "District", "Reference"];
     const head = isDeposit
       ? [...base, "Total paid", "Profit", "Total withdrawn", "Remaining balance"]
-      : [...base, "Joining", "T. Selling Price", "T. Paid", "T. Due", ...(isLand ? ["Decimal"] : [])];
+      : [...base, "Joining", "T. Selling Price", "T. Paid", "T. Due", ...(isLand ? ["Decimal"] : []), ...(dueF !== "none" ? ["Due till this month", "Months due", "Booking money due"] : [])];
     const lines = [head.join(",")];
     rows.forEach((c, i) => {
       const baseVals = [i + 1, c.name, c.file_no ?? "", c.mobile ?? "", c.district ?? "", c.reference ?? ""];
       const money = isDeposit
         ? [c.total_paid, Math.round(profits?.[c.id] || 0), c.withdrawn, depRemain(c) + Math.round(profits?.[c.id] || 0)]
-        : [c.joining_date ?? "", c.total_price, netPaid(c), c.total_remaining, ...(isLand ? [decOf(c) ?? ""] : [])];
+        : [c.joining_date ?? "", c.total_price, netPaid(c), c.total_remaining, ...(isLand ? [decOf(c) ?? ""] : []), ...(dueF !== "none" ? [dueOf(c).dueNow, dueOf(c).hasPlan ? dueOf(c).monthsDue : "", dueOf(c).bookingDue] : [])];
       lines.push([...baseVals, ...money].map((x) => `"${String(x).replace(/"/g, '""')}"`).join(","));
     });
     const blob = new Blob(["﻿" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
@@ -142,6 +197,9 @@ export default function HubCustomerList({ customers, project, projects, profits,
         {!isDeposit && (
           <FilterDropdown value={st} onChange={(v) => (filterNote ? setMonthStatus : setStatus)(v as "all" | FileStatus)} options={statusOptions} title="Filter customers" />
         )}
+        {!isDeposit && (
+          <FilterDropdown wide value={dueF} label={dueF === "none" ? "Due" : undefined} onChange={pickDue} options={dueOptions} title="Filter by what is due" />
+        )}
         <div className="flex items-center gap-2 text-sm text-fg-muted">
           {filterNote && (
             <button type="button" onClick={filterNote.onClear} title="Clear this filter" className="inline-flex items-center gap-1.5 rounded-full border border-brand-blue/30 bg-brand-blue-tint px-2.5 py-1 text-xs font-semibold text-brand-blue transition-colors hover:border-brand-blue/60">
@@ -157,21 +215,35 @@ export default function HubCustomerList({ customers, project, projects, profits,
         </div>
       </div>
 
+      {dueF !== "none" && (
+        <div className="mx-5 mb-4 flex flex-wrap items-start justify-between gap-2 rounded-xl border border-amber-400/40 bg-amber-500/10 px-4 py-2.5 text-sm text-fg">
+          <span className="min-w-0 flex-1">
+            <b>{rows.length}</b> customer{rows.length === 1 ? "" : "s"} · <b>{DUE_LABEL[dueF]}</b> — <b>{fmt(rows.reduce((sum, c) => sum + dueAmount(c, dueF, dueOf(c)), 0))}</b>. <span className="text-fg-muted">{DUE_HELP[dueF]}</span>
+            {unchecked > 0 && (
+              <span className="mt-1 block text-xs text-amber-700">
+                {unchecked} of the {inStatus.length} files in this list have no {dueF === "booking" ? "booking money" : "monthly installment (or joining date)"} written on them, so they cannot be checked. Fill it in on the file from All Customers.
+              </span>
+            )}
+          </span>
+          <button type="button" onClick={() => pickDue("none")} className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-amber-400/50 bg-bg px-2.5 py-1 text-xs font-semibold text-amber-700 hover:bg-amber-500/10"><X className="h-3.5 w-3.5" /> Clear</button>
+        </div>
+      )}
+
       <TableShell>
         <table className="w-full min-w-[680px] text-sm">
           <thead>
             <tr>
               <th className={`${thCls} w-10`}>#</th>
-              <th className={thCls}><SortH k="name" label="Customer" /></th>
+              <th className={thCls}>{sortH("name", "Customer")}</th>
               {isAll && <th className={thCls}>Project</th>}
               {isDeposit ? (
                 /* Deposit schemes read as the MD's ledger: Paid → Profit →
                    Withdrawn → Remain (what is still in the company, last). */
                 <>
-                  <th className={`${thCls} text-right`}><SortH k="paid" label="T. Paid" right /></th>
-                  <th className={`${thCls} text-right`}><SortH k="profit" label="Profit" right /></th>
-                  <th className={`${thCls} text-right`}><SortH k="withdrawn" label="T. Withdrawn" right /></th>
-                  <th className={`${thCls} text-right`}><SortH k="remaining" label="T. Remain" right /></th>
+                  <th className={`${thCls} text-right`}>{sortH("paid", "T. Paid", true)}</th>
+                  <th className={`${thCls} text-right`}>{sortH("profit", "Profit", true)}</th>
+                  <th className={`${thCls} text-right`}>{sortH("withdrawn", "T. Withdrawn", true)}</th>
+                  <th className={`${thCls} text-right`}>{sortH("remaining", "T. Remain", true)}</th>
                 </>
               ) : (
                 /* Real estate, the owner's reading order (2026-12-14): Joined →
@@ -179,11 +251,18 @@ export default function HubCustomerList({ customers, project, projects, profits,
                    2 lakh due). T. Paid is what the customer holds NOW (paid minus
                    anything refunded), so the three always add up. */
                 <>
-                  <th className={`${thCls} text-right`}><SortH k="joining" label="Joined" right /></th>
-                  <th className={`${thCls} text-right`} title="Total selling price — the contract price of this file"><SortH k="price" label="T. Selling Price" right /></th>
-                  <th className={`${thCls} text-right`} title="Total paid — what the customer has in this file now (paid minus anything refunded)"><SortH k="paid" label="T. Paid" right /></th>
-                  <th className={`${thCls} text-right`} title="Total due — selling price minus paid"><SortH k="remaining" label="T. Due" right /></th>
-                  {isLand && <th className={`${thCls} text-right`}><SortH k="decimal" label="Decimal" right /></th>}
+                  <th className={`${thCls} text-right`}>{sortH("joining", "Joined", true)}</th>
+                  <th className={`${thCls} text-right`} title="Total selling price — the contract price of this file">{sortH("price", "T. Selling Price", true)}</th>
+                  <th className={`${thCls} text-right`} title="Total paid — what the customer has in this file now (paid minus anything refunded)">{sortH("paid", "T. Paid", true)}</th>
+                  <th className={`${thCls} text-right`} title="Total due — selling price minus paid">{sortH("remaining", "T. Due", true)}</th>
+                  {showSchedule && (
+                    <>
+                      <th className={`${thCls} text-right`} title="Everything the file's plan asks for up to this month, minus what is paid">{sortH("duenow", "Due till now", true)}</th>
+                      <th className={`${thCls} text-right`} title="Monthly installments the payments so far do not cover">{sortH("months", "Months due", true)}</th>
+                    </>
+                  )}
+                  {dueF === "booking" && <th className={`${thCls} text-right`} title="Booking money set on the file, minus what is paid">{sortH("bookingdue", "Booking due", true)}</th>}
+                  {isLand && <th className={`${thCls} text-right`}>{sortH("decimal", "Decimal", true)}</th>}
                 </>
               )}
               <th className={`${thCls} text-right`}>Actions</th>
@@ -191,7 +270,7 @@ export default function HubCustomerList({ customers, project, projects, profits,
           </thead>
           <tbody>
             {rows.length === 0 ? (
-              <tr><td colSpan={(isAll ? 1 : 0) + 7 + (isLand ? 1 : 0)} className="px-4 py-10 text-center text-fg-muted">{st !== "all" && customers.length ? "No customers match — try All customers in the filter." : "No customers match."}</td></tr>
+              <tr><td colSpan={(isAll ? 1 : 0) + 7 + (isLand ? 1 : 0) + (showSchedule ? 2 : 0) + (dueF === "booking" ? 1 : 0)} className="px-4 py-10 text-center text-fg-muted">{dueF !== "none" ? "No customer in this list matches the due filter." : st !== "all" && customers.length ? "No customers match — try All customers in the filter." : "No customers match."}</td></tr>
             ) : rows.map((c, i) => (
               <tr key={c.id} className="align-top transition-colors hover:bg-bg-soft">
                 <td className={`${tdCls} pt-4 text-fg-faint`}>{i + 1}</td>
@@ -221,6 +300,18 @@ export default function HubCustomerList({ customers, project, projects, profits,
                     <td className={`${tdCls} pt-4 text-right tabular-nums text-fg-muted`}>{c.total_price ? fmt(c.total_price) : "—"}</td>
                     <td className={`${tdCls} pt-4 text-right tabular-nums text-brand-blue`} title={c.withdrawn ? `Paid in ${fmt(c.total_paid)} · refunded ${fmt(c.withdrawn)}` : undefined}>{fmt(netPaid(c))}</td>
                     <td className={`${tdCls} pt-4 text-right font-bold tabular-nums text-fg`}>{c.total_remaining ? fmt(c.total_remaining) : "—"}</td>
+                    {showSchedule && (
+                      <>
+                        <td className={`${tdCls} pt-4 text-right font-bold tabular-nums text-brand-red-dark`}>{dueOf(c).dueNow ? fmt(dueOf(c).dueNow) : "—"}</td>
+                        <td className={`${tdCls} pt-4 text-right tabular-nums text-fg`}>{dueOf(c).hasPlan ? dueOf(c).monthsDue : "—"}</td>
+                      </>
+                    )}
+                    {dueF === "booking" && (
+                      <td className={`${tdCls} pt-4 text-right font-bold tabular-nums text-brand-red-dark`}>
+                        {fmt(dueOf(c).bookingDue)}
+                        <div className="text-[10px] font-normal text-fg-faint">of {fmt(dueOf(c).bookingMoney)}</div>
+                      </td>
+                    )}
                     {isLand && <td className={`${tdCls} pt-4 text-right tabular-nums text-fg`}>{decOf(c) != null ? fmtDec(decOf(c)!) : "—"}</td>}
                   </>
                 )}
