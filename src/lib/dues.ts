@@ -43,8 +43,12 @@ export function fileDue(c: PlanFile, today: string): FileDue {
   const yearly = amount(c.bio?.yearly_installment);
   const bookingDue = Math.round(Math.max(0, bookingMoney - paid));
   const joined = c.joining_date ? String(c.joining_date).slice(0, 7) : "";
-  // no monthly installment (or no joining date): only the booking money can be checked
-  if (!monthly || !/^\d{4}-\d{2}$/.test(joined)) return { hasPlan: false, bookingMoney, bookingDue, dueNow: bookingDue, monthsDue: 0 };
+  // no monthly installment, no joining date, or a joining date that cannot be
+  // right (a typed year like 0025 would make every installment look overdue —
+  // and that figure could be texted to the customer): only the booking money
+  // can be checked
+  const joinedOk = /^\d{4}-\d{2}$/.test(joined) && Number(joined.slice(0, 4)) >= 2000;
+  if (!monthly || !joinedOk) return { hasPlan: false, bookingMoney, bookingDue, dueNow: bookingDue, monthsDue: 0 };
 
   const [jy, jm] = joined.split("-").map(Number);
   const [ty, tm] = today.split("-").map(Number);
