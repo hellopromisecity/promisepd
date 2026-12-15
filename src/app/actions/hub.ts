@@ -3,7 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { getCurrentUser, isManager } from "@/lib/auth";
 import { getAdmin, logAudit, diffDetail, withChanges } from "@/lib/admin-guard";
-import { sendTransactionSms, sendBulkSms, smsRecipientFor, smsNote } from "@/lib/sms";
+import { sendTransactionSms, sendBulkSms, smsRecipientFor, smsNote, smsLocal } from "@/lib/sms";
+import { fileDue, todayBD } from "@/lib/dues";
+import { fillDueTemplate, dueKindAmount, DUE_KIND_LABEL, type DueKind } from "@/lib/due-message";
 import { hubCustomer, hubProjectCustomers, hubProjectMeta, type HubCustomer, type HubPayment } from "@/lib/hub";
 import { getProfitConfig, accruedProfitByCustomer } from "@/lib/deposit-profit";
 import { mirrorBookPayment, backfillHubToInvestor, ensureInvestorForHub, ensureMembership, projectIdForName, syncMirrorOnPaymentChange, recomputeInvestorBalance, canonMobile, syncBookFromAppTxn, appProjectMatchesBook } from "@/lib/investor-write";
@@ -1116,7 +1118,7 @@ export async function updateHubPayment(paymentId: string, projectKey: string, in
 }
 
 // ── deposit profit push (bulk SMS to a scheme's members) ─────────
-type PushResult = { ok: true; message?: string; sent?: number; skipped?: number; failed?: number } | { ok: false; error: string };
+type PushResult = { ok: true; message?: string; sent?: number; skipped?: number; failed?: number; nothingDue?: number } | { ok: false; error: string };
 
 /** Fill a template with one member's figures. Placeholders (case-insensitive):
  *  {name} {profit} {paid} {remain}. Amounts are grouped (BD lakh) integers. */
@@ -1154,6 +1156,61 @@ export async function pushDepositProfit(projectKey: string, template: string): P
 
     await logAudit({ action: "sms", entity: "deposit_profit_push", entityId: projectKey, detail: `Profit push to ${projectKey}: sent ${sent}, failed ${failed}, skipped ${skipped} (no mobile)` });
     return { ok: true, sent, skipped, failed, message: `Sent to ${sent} customer${sent !== 1 ? "s" : ""}${failed ? ` · ${failed} FAILED at the gateway (see SMS page)` : ""}${skipped ? ` · ${skipped} skipped (no valid mobile)` : ""}.` };
+  } catch (e) { return { ok: false, error: (e as Error).message }; }
+}
+
+// ── due push (SMS to real-estate customers about what they owe) ──
+/** Text the chosen customers of a real-estate project what they owe — one
+ *  person (the row's SMS button) or a whole filtered list (Due Push SMS).
+ *  `kind` says which due the message is about. Every figure is worked out
+ *  again here from the file as it is NOW, so nobody is texted a stale amount,
+ *  and a customer who owes nothing of that kind any more is left out. Sends
+ *  real SMS (costs balance); the audit log names who was texted. */
+export async function pushDueSms(projectKey: string, customerIds: string[], kind: DueKind, template: string): Promise<PushResult> {
+  try {
+    const admin = await guard();
+    if (!admin) return { ok: false, error: "Database not configured." };
+    const tpl = (template || "").trim();
+    if (!tpl) return { ok: false, error: "Write a message first." };
+    if (tpl.length > 700) return { ok: false, error: "The message is too long (700 letters at most)." };
+    if (!Object.prototype.hasOwnProperty.call(DUE_KIND_LABEL, kind)) return { ok: false, error: "Unknown kind of due." };
+    const ids = new Set((Array.isArray(customerIds) ? customerIds : []).map(String));
+    if (!ids.size) return { ok: false, error: "Nobody is selected." };
+
+    const picked = (await hubProjectCustomers(projectKey)).filter((c) => ids.has(c.id) && c.project_type !== "deposit");
+    if (!picked.length) return { ok: false, error: "Those customers are no longer on this project." };
+
+    const today = todayBD();
+    const queue: { c: HubCustomer; text: string }[] = [];
+    let nothingDue = 0;
+    for (const c of picked) {
+      const d = fileDue(c, today);
+      if (dueKindAmount(kind, c, d) <= 0) { nothingDue++; continue; }
+      queue.push({ c, text: fillDueTemplate(tpl, kind, c, d) });
+    }
+
+    let sent = 0, skipped = 0, failed = 0, lastTo = "";
+    const BATCH = 20; // parallel batches, like the profit push
+    for (let i = 0; i < queue.length; i += BATCH) {
+      // each text goes to the app account's CURRENT number when real, else the book number
+      const results = await Promise.all(queue.slice(i, i + BATCH).map(async ({ c, text }) => sendBulkSms(await smsRecipientFor({ investor_uid: c.investor_uid, mobile: c.mobile }), text, "due")));
+      for (const r of results) { if (r.ok) { sent++; lastTo = r.to; } else if (r.skipped) skipped++; else failed++; }
+    }
+
+    const label = DUE_KIND_LABEL[kind];
+    const project = picked[0].project_name || projectKey;
+    if (picked.length === 1) {
+      const c = picked[0];
+      const outcome = sent ? `sent to ${smsLocal(lastTo)}` : failed ? "FAILED at the gateway" : nothingDue ? "not sent — nothing due of that kind now" : "not sent — no valid Bangladeshi mobile";
+      await logAudit({ action: "sms", entity: "due_sms", entityId: c.id, detail: `Due SMS (${label}) to ${c.name} · ${project} · file ${c.file_no ?? "—"}: ${outcome}` });
+      if (sent) return { ok: true, sent, skipped, failed, nothingDue, message: `SMS sent to ${c.name} (${smsLocal(lastTo)}).` };
+      return { ok: false, error: failed ? "The SMS FAILED at the gateway (see the SMS page)." : nothingDue ? `${c.name} has nothing due of that kind now.` : `${c.name} has no valid Bangladeshi mobile — SMS cannot reach it.` };
+    }
+    await logAudit({ action: "sms", entity: "due_push", entityId: projectKey, detail: `Due push (${label}) to ${project}: ${picked.length} customers — sent ${sent}, failed ${failed}, skipped ${skipped} (no valid mobile)${nothingDue ? `, ${nothingDue} had nothing due` : ""}` });
+    return {
+      ok: true, sent, skipped, failed, nothingDue,
+      message: `Sent to ${sent} customer${sent !== 1 ? "s" : ""}${failed ? ` · ${failed} FAILED at the gateway (see SMS page)` : ""}${skipped ? ` · ${skipped} skipped (no valid Bangladeshi mobile)` : ""}${nothingDue ? ` · ${nothingDue} left out (nothing due now)` : ""}`,
+    };
   } catch (e) { return { ok: false, error: (e as Error).message }; }
 }
 

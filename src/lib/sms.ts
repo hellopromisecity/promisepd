@@ -49,13 +49,21 @@ function candidateUrls(): string[] {
 
 /** Normalise a BD mobile to the gateway's "8801XXXXXXXXX" form. Handles local
  *  "01XXXXXXXXX" (how the project-book customers are stored), "+8801…", "8801…",
- *  and a field holding two numbers ("019… 018…"). Returns "" if none is valid. */
+ *  a field holding two numbers ("019… 018…") and a number written with dashes
+ *  or spaces inside it ("01740-876152"). Returns "" if none is valid. */
 function bdMsisdn(phone: string | null | undefined): string {
-  for (const chunk of String(phone || "").split(/[^\d+]+/)) {
-    let d = chunk.replace(/\D/g, "");
-    if (d.length === 11 && d.startsWith("0")) d = "88" + d;       // 01XXXXXXXXX → 8801XXXXXXXXX
-    else if (d.length === 10 && d.startsWith("1")) d = "880" + d; // 1XXXXXXXXX  → 8801XXXXXXXXX
-    if (/^8801[1-9]\d{8}$/.test(d)) return d;
+  const raw = String(phone || "");
+  // Read the field three ways, strictest first: as written; then with the
+  // dashes, dots and brackets people put INSIDE a number taken out
+  // ("01740-876152" was read as no number at all, so that customer never got a
+  // text); then with inner spaces taken out too ("017 12 899314").
+  for (const text of [raw, raw.replace(/[-.()]/g, ""), raw.replace(/[-.()\s]/g, "")]) {
+    for (const chunk of text.split(/[^\d+]+/)) {
+      let d = chunk.replace(/\D/g, "");
+      if (d.length === 11 && d.startsWith("0")) d = "88" + d;       // 01XXXXXXXXX → 8801XXXXXXXXX
+      else if (d.length === 10 && d.startsWith("1")) d = "880" + d; // 1XXXXXXXXX  → 8801XXXXXXXXX
+      if (/^8801[1-9]\d{8}$/.test(d)) return d;
+    }
   }
   return "";
 }

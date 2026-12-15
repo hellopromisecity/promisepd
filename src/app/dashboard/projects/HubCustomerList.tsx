@@ -2,16 +2,18 @@
 
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Search, Download, X, Loader2, ArrowUpDown, Phone, MapPin, UserCheck, Receipt, Eye, Pencil, Trash2, Plus, UserPlus, Check, Send, Link2 } from "lucide-react";
+import { Search, Download, X, Loader2, ArrowUpDown, Phone, MapPin, UserCheck, Receipt, Eye, Pencil, Trash2, Plus, UserPlus, Check, Send, Link2, MessageSquare } from "lucide-react";
 import { Card, TableShell, thCls, tdCls } from "@/components/admin/ui";
 import { confirmDialog } from "@/components/ui/Dialog";
 import { toast } from "@/components/ui/Toast";
 import PaymentMethodPicker from "@/components/admin/PaymentMethodPicker";
 import FilterDropdown from "@/components/admin/FilterDropdown";
 import { fileDue, todayBD, NO_DUE, type FileDue } from "@/lib/dues";
+import { DUE_TEMPLATES, DUE_PLACEHOLDERS, dueKindAmount, fillDueTemplate, smsSegments, hasBdMobile, waNumber, waLink, type DueKind } from "@/lib/due-message";
+import WhatsAppIcon from "@/components/admin/WhatsAppIcon";
 import {
   getHubCustomerDetail, listReferenceOfficers, listTxnTypes, createHubCustomer, updateHubCustomer,
-  archiveHubHolding, addHubPayment, updateHubPayment, deleteHubPayment, pushDepositProfit,
+  archiveHubHolding, addHubPayment, updateHubPayment, deleteHubPayment, pushDepositProfit, pushDueSms,
   linkHubToInvestor, searchInvestors, type RefOfficer, type CustomerInput, type TxnType, type InvestorHit,
 } from "@/app/actions/hub";
 import type { HubCustomer, HubPayment } from "@/lib/hub";
@@ -82,7 +84,8 @@ export default function HubCustomerList({ customers, project, projects, profits,
   const [sortKey, setSortKey] = useState<SortKey>("remaining");
   const [asc, setAsc] = useState(false);
   const [view, setView] = useState<HubCustomer | null>(null);
-  const [adding, setAdding] = useState(false);
+  // SMS about a due: one customer (the row's SMS button) or everyone listed (Due Push SMS)
+  const [duePush, setDuePush] = useState<{ targets: HubCustomer[]; single: boolean } | null>(null);
   const [pushing, setPushing] = useState(false);
   const isDeposit = project.type === "deposit";
   // Real-estate pages open on the paying files. A page reached with a search
@@ -110,6 +113,9 @@ export default function HubCustomerList({ customers, project, projects, profits,
   const today = todayBD();
   const dues = useMemo(() => new Map(customers.map((c) => [c.id, fileDue(c, today)])), [customers, today]);
   const dueOf = (c: HubCustomer) => dues.get(c.id) ?? NO_DUE;
+  // which due a WhatsApp / SMS talks about: the chosen Due filter, or the total due when none is chosen
+  const msgKind: DueKind = dueF === "none" ? "total" : dueF;
+  const msgAmount = (c: HubCustomer) => dueKindAmount(msgKind, c, dueOf(c));
   // the files of the chosen status — what the Due choices count, and are checked against
   const inStatus = useMemo(() => (st === "all" ? customers : customers.filter((c) => fileStatus(c) === st)), [customers, st]);
   const dueOptions = useMemo(() => {
@@ -166,13 +172,13 @@ export default function HubCustomerList({ customers, project, projects, profits,
     const base = ["#", "Name", "File", "Mobile", "District", "Reference"];
     const head = isDeposit
       ? [...base, "Total paid", "Profit", "Total withdrawn", "Remaining balance"]
-      : [...base, "Joining", "T. Selling Price", "T. Paid", "T. Due", ...(isLand ? ["Decimal"] : []), ...(dueF !== "none" ? ["Due till this month", "Months due", "Booking money due"] : [])];
+      : [...base, "Joining", ...(isLand ? [] : ["No. of Share"]), "T. Selling Price", "T. Paid", "T. Due", ...(isLand ? ["Decimal"] : []), ...(dueF !== "none" ? ["Due till this month", "Months due", "Booking money due"] : [])];
     const lines = [head.join(",")];
     rows.forEach((c, i) => {
       const baseVals = [i + 1, c.name, c.file_no ?? "", c.mobile ?? "", c.district ?? "", c.reference ?? ""];
       const money = isDeposit
         ? [c.total_paid, Math.round(profits?.[c.id] || 0), c.withdrawn, depRemain(c) + Math.round(profits?.[c.id] || 0)]
-        : [c.joining_date ?? "", c.total_price, netPaid(c), c.total_remaining, ...(isLand ? [decOf(c) ?? ""] : []), ...(dueF !== "none" ? [dueOf(c).dueNow, dueOf(c).hasPlan ? dueOf(c).monthsDue : "", dueOf(c).bookingDue] : [])];
+        : [c.joining_date ?? "", ...(isLand ? [] : [String(c.bio?.shares ?? "").trim()]), c.total_price, netPaid(c), c.total_remaining, ...(isLand ? [decOf(c) ?? ""] : []), ...(dueF !== "none" ? [dueOf(c).dueNow, dueOf(c).hasPlan ? dueOf(c).monthsDue : "", dueOf(c).bookingDue] : [])];
       lines.push([...baseVals, ...money].map((x) => `"${String(x).replace(/"/g, '""')}"`).join(","));
     });
     const blob = new Blob(["﻿" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
@@ -211,7 +217,11 @@ export default function HubCustomerList({ customers, project, projects, profits,
           {isDeposit && (
             <button onClick={() => setPushing(true)} title="Text every member their profit" className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-700 hover:bg-amber-100"><Send className="h-4 w-4" /> Profit Push</button>
           )}
-          <button onClick={() => setAdding(true)} className="inline-flex items-center gap-1.5 rounded-xl bg-brand-blue px-3 py-2 text-sm font-semibold text-white shadow-[var(--shadow-brand)] hover:bg-brand-blue-dark"><UserPlus className="h-4 w-4" /> Add customer</button>
+          {/* no "Add customer" here any more — customers are added from All Customers
+              (the owner's ask, 2026-12-15). Real estate gets Due Push SMS in its place. */}
+          {!isDeposit && (
+            <button onClick={() => setDuePush({ targets: rows.filter((c) => msgAmount(c) > 0), single: false })} disabled={!rows.some((c) => msgAmount(c) > 0)} title="Text everyone in this list what they owe" className="inline-flex items-center gap-1.5 rounded-xl bg-brand-blue px-3 py-2 text-sm font-semibold text-white shadow-[var(--shadow-brand)] hover:bg-brand-blue-dark disabled:cursor-not-allowed disabled:opacity-50"><Send className="h-4 w-4" /> Due Push SMS</button>
+          )}
         </div>
       </div>
 
@@ -296,7 +306,10 @@ export default function HubCustomerList({ customers, project, projects, profits,
                 ) : (
                   /* Real estate: Joined → T. Selling Price (price) → T. Paid (paid − refunded) → T. Due (price − paid) */
                   <>
-                    <td className={`${tdCls} pt-4 text-right text-fg-muted`}>{fmtDate(c.joining_date)}</td>
+                    <td className={`${tdCls} pt-4 text-right text-fg-muted`}>
+                      {fmtDate(c.joining_date)}
+                      {!isLand && <div className="mt-0.5 whitespace-nowrap text-[11px] text-fg-faint">No. of Share = <b className="font-semibold text-fg-muted">{String(c.bio?.shares ?? "").trim()}</b></div>}
+                    </td>
                     <td className={`${tdCls} pt-4 text-right tabular-nums text-fg-muted`}>{c.total_price ? fmt(c.total_price) : "—"}</td>
                     <td className={`${tdCls} pt-4 text-right tabular-nums text-brand-blue`} title={c.withdrawn ? `Paid in ${fmt(c.total_paid)} · refunded ${fmt(c.withdrawn)}` : undefined}>{fmt(netPaid(c))}</td>
                     <td className={`${tdCls} pt-4 text-right font-bold tabular-nums text-fg`}>{c.total_remaining ? fmt(c.total_remaining) : "—"}</td>
@@ -315,11 +328,21 @@ export default function HubCustomerList({ customers, project, projects, profits,
                     {isLand && <td className={`${tdCls} pt-4 text-right tabular-nums text-fg`}>{decOf(c) != null ? fmtDec(decOf(c)!) : "—"}</td>}
                   </>
                 )}
-                {/* view only — editing, transactions, linking and deleting a file
-                    are all done from All Customers (the owner's ask, 2026-12-14) */}
+                {/* view + message only — editing, transactions, linking and deleting a
+                    file are all done from All Customers (the owner's ask, 2026-12-14) */}
                 <td className={`${tdCls} pt-3.5`}>
                   <div className="flex items-center justify-end gap-1.5">
                     <button onClick={() => setView(c)} title="View history" className={`${iconBtn} hover:border-brand-blue/40 hover:text-brand-blue`}><Eye className="h-4 w-4" /></button>
+                    {/* real estate: message the customer what they owe — WhatsApp opens with the
+                        text typed in (the office presses send there), SMS goes through the gateway */}
+                    {!isDeposit && (msgAmount(c) > 0 && waNumber(c.mobile) ? (
+                      <a href={waLink(c.mobile, fillDueTemplate(DUE_TEMPLATES[msgKind], msgKind, c, dueOf(c)))} target="_blank" rel="noopener noreferrer" title={`WhatsApp ${c.name} — ${DUE_LABEL[msgKind]} ${fmt(msgAmount(c))}`} className={`${iconBtn} hover:border-emerald-400`}><WhatsAppIcon className="h-4 w-4" /></a>
+                    ) : (
+                      <span title={msgAmount(c) > 0 ? "No usable WhatsApp number on this file" : "Nothing due to message about"} className={`${iconBtn} cursor-not-allowed opacity-35`}><WhatsAppIcon className="h-4 w-4" /></span>
+                    ))}
+                    {!isDeposit && (
+                      <button onClick={() => setDuePush({ targets: [c], single: true })} disabled={msgAmount(c) <= 0} title={msgAmount(c) > 0 ? `SMS ${c.name} — ${DUE_LABEL[msgKind]} ${fmt(msgAmount(c))}` : "Nothing due to message about"} className={`${iconBtn} hover:border-brand-blue/40 hover:text-brand-blue disabled:cursor-not-allowed disabled:opacity-35`}><MessageSquare className="h-4 w-4" /></button>
+                    )}
                   </div>
                 </td>
               </tr>
@@ -329,7 +352,7 @@ export default function HubCustomerList({ customers, project, projects, profits,
       </TableShell>
 
       {view && <HistoryModal customer={view} isDeposit={view.project_type === "deposit"} onClose={() => setView(null)} />}
-      {adding && <CustomerFormModal project={project} customer={null} projects={isAll ? projects : undefined} onClose={() => setAdding(false)} />}
+      {duePush && <DuePushModal project={project} targets={duePush.targets} single={duePush.single} kind={msgKind} filterChosen={dueF !== "none"} dueOf={dueOf} onClose={() => setDuePush(null)} />}
       {pushing && <ProfitPushModal project={project} customers={customers} profits={profits ?? {}} onClose={() => setPushing(false)} />}
     </Card>
   );
@@ -738,6 +761,80 @@ export function LinkModal({ customer, onClose, onLinked, override }: { customer:
             <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-brand-blue"><Link2 className="h-3.5 w-3.5" /> Link</span>
           </button>
         ))}
+      </div>
+    </Modal>
+  );
+}
+
+/** Text customers what they owe — one person (the row's SMS button) or
+ *  everyone in the list (Due Push SMS). The default text follows the kind of
+ *  due and can be rewritten before sending. The server works every figure out
+ *  again from the file, so what is texted is never a stale number. */
+function DuePushModal({ project, targets, single, kind, filterChosen, dueOf, onClose }: {
+  project: HubProject; targets: HubCustomer[]; single: boolean; kind: DueKind; filterChosen: boolean; dueOf: (c: HubCustomer) => FileDue; onClose: () => void;
+}) {
+  const [tpl, setTpl] = useState(DUE_TEMPLATES[kind]);
+  const [pending, start] = useTransition();
+  const reach = targets.filter((c) => hasBdMobile(c.mobile));
+  const sample = reach[0] ?? targets[0];
+  const preview = sample ? fillDueTemplate(tpl, kind, sample, dueOf(sample)) : tpl;
+  const unicode = [...preview].some((ch) => ch.charCodeAt(0) > 127);
+  // every customer's own text is measured: a long name can tip one into a second SMS
+  const segs = targets.map((c) => smsSegments(fillDueTemplate(tpl, kind, c, dueOf(c))));
+  const totalSms = segs.reduce((a, b) => a + b, 0), mostSms = Math.max(1, ...segs);
+  const sum = targets.reduce((n, c) => n + dueKindAmount(kind, c, dueOf(c)), 0);
+
+  function send() {
+    if (!tpl.trim()) { toast("Write a message first.", "error"); return; }
+    (async () => {
+      const ok = await confirmDialog({
+        title: single ? "Send due SMS" : "Send due SMS to everyone listed",
+        message: single
+          ? `Text this to ${sample?.name ?? "the customer"}? It uses your SMS balance and can't be undone.`
+          : `Text ${targets.length} customer${targets.length !== 1 ? "s" : ""} of ${project.name} their ${DUE_LABEL[kind].toLowerCase()}? About ${totalSms} SMS in all — this uses your SMS balance and can't be undone.`,
+        confirmText: single ? "Send SMS" : `Send to ${targets.length}`,
+      });
+      if (!ok) return;
+      start(async () => {
+        const r = await pushDueSms(project.key, targets.map((c) => c.id), kind, tpl);
+        if (r.ok) { toast(r.message || "Sent.", "success"); onClose(); } else toast(r.error, "error");
+      });
+    })();
+  }
+
+  return (
+    <Modal title={single ? `Due SMS — ${sample?.name ?? ""}` : "Due Push SMS"} subtitle={`${DUE_LABEL[kind]} · ${single ? fmt(sum) : `${targets.length} customer${targets.length !== 1 ? "s" : ""} of ${project.name} · ${fmt(sum)}`}`} onClose={onClose} wide>
+      <div className="space-y-3">
+        <div className="rounded-xl border border-amber-300/50 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-700">
+          Sends a real SMS and uses your SMS balance. {single ? "The figures are this customer's own." : "Each customer gets their own name, file and amount."}
+          {!filterChosen && <> No Due filter is chosen, so the message tells the <b>total due</b>. Choose a Due filter first to send another kind.</>}
+        </div>
+        <div>
+          <label className={labelCls}>Message</label>
+          <textarea value={tpl} onChange={(e) => setTpl(e.target.value)} rows={4} maxLength={700} className={`${inputCls} resize-y`} placeholder="Write the due message…" />
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+            <span className="text-[11px] text-fg-faint">Insert:</span>
+            {DUE_PLACEHOLDERS.map((t) => (
+              <button key={t} type="button" onClick={() => setTpl((v) => v + t)} className="rounded-md border border-border bg-bg-soft px-2 py-0.5 text-[11px] font-medium text-fg-muted hover:border-brand-blue/40 hover:text-brand-blue">{t}</button>
+            ))}
+            {tpl !== DUE_TEMPLATES[kind] && <button type="button" onClick={() => setTpl(DUE_TEMPLATES[kind])} className="ml-auto text-[11px] font-semibold text-brand-blue hover:underline">Back to the default text</button>}
+          </div>
+        </div>
+        <div>
+          <label className={labelCls}>Preview <span className="font-normal normal-case text-fg-faint">({sample?.name || "sample"})</span></label>
+          <div className="whitespace-pre-wrap rounded-xl border border-border bg-bg-soft px-3 py-2 text-sm text-fg">{preview || <span className="text-fg-faint">Empty</span>}</div>
+          <p className="mt-1 text-[11px] text-fg-faint">{preview.length} letters · {unicode ? "Bangla/Unicode (70 per SMS)" : "English (160 per SMS)"}{single ? ` · ${mostSms} SMS` : ` · up to ${mostSms} SMS each · about ${totalSms} SMS in all`}</p>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-bg-soft px-3 py-2.5">
+          <span className="min-w-0 flex-1 text-sm text-fg-muted">
+            {single
+              ? (reach.length ? <>To the customer&apos;s app number, or <b className="text-fg">{sample?.mobile}</b> from the file.</> : <>This file has no Bangladeshi mobile — SMS cannot reach it. Use WhatsApp.</>)
+              : <><b className="text-fg">{reach.length}</b> of {targets.length} have a Bangladeshi mobile. The rest are skipped — use WhatsApp for foreign numbers.</>}
+          </span>
+          <button onClick={send} disabled={pending || !reach.length} className="inline-flex items-center gap-1.5 rounded-xl bg-brand-blue px-4 py-2.5 text-sm font-semibold text-white shadow-[var(--shadow-brand)] hover:bg-brand-blue-dark disabled:opacity-60">
+            {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} {single ? "Send SMS" : `Send to ${reach.length}`}
+          </button>
+        </div>
       </div>
     </Modal>
   );

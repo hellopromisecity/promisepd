@@ -25,6 +25,19 @@ export const CHANGELOG_FOOTER = {
 /** Newest first. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "2.8.10",
+    date: "2026-12-15",
+    title: "Message customers their due: WhatsApp, SMS and Due Push SMS",
+    changes: [
+      { kind: "new", text: "On the five real-estate project pages each customer row has a WhatsApp button and an SMS button beside the eye. Both carry what the customer owes, following the Due filter that is chosen (total due when none is)." },
+      { kind: "new", text: "WhatsApp opens the chat with the message already typed, to send or change there. SMS opens a box with the default message, which can be rewritten before sending; it goes through the SMS gateway and uses the SMS balance." },
+      { kind: "new", text: "Due Push SMS, where Add customer used to be, texts everyone in the current list at once, each with their own name, file and amount. It shows how many SMS it will use and asks before sending. Every send is written to the Audit log." },
+      { kind: "improved", text: "Fuzala Tower, Fuzala Complex and both Ahbab Palace pages show No. of Share under the joining date. Promise City keeps its Decimal column." },
+      { kind: "improved", text: "The Add customer button is gone from all nine project pages; customers are added from All Customers." },
+      { kind: "fixed", text: "A mobile number written with dashes or spaces inside it (01740-876152) was read as no number, so that customer got no SMS at all. Such numbers are read correctly now, for every SMS the system sends." },
+    ],
+  },
+  {
     version: "2.8.9",
     date: "2026-12-15",
     title: "Due filter on the real-estate project pages",
