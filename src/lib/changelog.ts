@@ -25,6 +25,15 @@ export const CHANGELOG_FOOTER = {
 /** Newest first. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "2.9.0",
+    date: "2026-12-16",
+    title: "Paying now includes everyone whose account holds money",
+    changes: [
+      { kind: "changed", text: "All Customers: the Paying filter lists a customer who has ever paid in, or whose account holds money now. Until now it looked only at deposits, so an account with just a profit entry stayed hidden under Non-paying even though T. Paid showed an amount, and searching for that customer found nothing." },
+      { kind: "changed", text: "The Paying customers figures on the Dashboard, Projectify and All Customers follow the same rule, so they always match the filter. No amount, balance or payment has changed." },
+    ],
+  },
+  {
     version: "2.8.10",
     date: "2026-12-15",
     title: "Message customers their due: WhatsApp, SMS and Due Push SMS",

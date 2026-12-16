@@ -3,6 +3,7 @@ import { getAdmin } from "@/lib/admin-guard";
 import { hubAllCustomers, hubProjectSummaries, type HubCustomer } from "@/lib/hub";
 import { listInvestors, listTypes, listProjects, listTransactions, investorTotals, investorProjectTotals } from "@/lib/investments";
 import { getProfitConfig, accruedProfitByCustomer } from "@/lib/deposit-profit";
+import { isPaying } from "@/lib/paying";
 import type { AppUser, UserTxn, TypeOpt, ProjectOpt } from "@/app/dashboard/investments/users/shared";
 
 /** One project a customer holds in (shown in their detail popup).
@@ -459,7 +460,7 @@ export async function loadAllCustomers(): Promise<AllCustomersData> {
       memberships: people.reduce((s, p) => s + p.projectKeys.length, 0),
       uniqueCount: people.length,
       appAccounts: investors.length,
-      payers: people.filter((p) => p.totalPaid > 0).length,
+      payers: people.filter(isPaying).length,
       // ONLY the admin's manual marks — never inferred from balances
       withdrawn: people.filter((p) => p.is_withdrawn).length,
     },

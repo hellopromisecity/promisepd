@@ -26,6 +26,7 @@ import DateRangeFilter, { DEFAULT_RANGE, type AppliedRange } from "@/components/
 import FilterDropdown from "@/components/admin/FilterDropdown";
 import { rangeFromQuery } from "@/components/admin/flow";
 import { countNewSales, resolveWindow, saleFiles } from "@/lib/new-sales";
+import { isPaying } from "@/lib/paying";
 import { updateInvestor, resetMemberPassword, changeMemberMobile, setInvestorActive, setInvestorWithdrawn, type InvestorInput } from "@/app/actions/admin-investments";
 import { assignCustomerToProject, archivePerson, archivePeopleBulk, archiveHubHolding, getHubCustomerDetail, bookAppHolding, giveOwnAccount, moveAppHolding, archiveAppHolding, type CustomerInput } from "@/app/actions/hub";
 import { confirmDialog } from "@/components/ui/Dialog";
@@ -162,7 +163,7 @@ export default function AllCustomersExplorer({
   // accounts whose PWA (app ledger) and book disagree — the customer sees a different figure than the office
   const mismatchCount = useMemo(() => people.filter((p) => p.pwa_gap_note).length, [people]);
   // paying people, and how many customer files (across projects) those payers hold
-  const payingMemberships = useMemo(() => people.filter((p) => p.totalPaid > 0).reduce((s, p) => s + p.projectKeys.length, 0), [people]);
+  const payingMemberships = useMemo(() => people.filter(isPaying).reduce((s, p) => s + p.projectKeys.length, 0), [people]);
   // Dashboard-style date filter (owner, 2026-12-14): drives the "New sales"
   // card — customers who got a NEW file inside the range (by the file's
   // joining date), split into the real-estate projects and the deposit
@@ -228,8 +229,8 @@ export default function AllCustomersExplorer({
       if (st === "apponly" && !p.holdings.some((h) => h.source === "app")) return false;
       if (st === "deletable" && !isDeletable(p)) return false;
       if (st === "mismatch" && !p.pwa_gap_note) return false;
-      if (st === "paying" && !(p.totalPaid > 0)) return false;
-      if (st === "nonpaying" && p.totalPaid > 0) return false;
+      if (st === "paying" && !isPaying(p)) return false;
+      if (st === "nonpaying" && isPaying(p)) return false;
       if (!term) return true;
       // every holding's book file number is searchable too — an account's own
       // File ID can differ from (or lack) the file the office knows

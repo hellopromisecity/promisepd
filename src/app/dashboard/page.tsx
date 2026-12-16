@@ -8,6 +8,7 @@ import {
 } from "@/lib/investments";
 import { loadAllCustomers } from "@/lib/all-customers";
 import { saleFiles } from "@/lib/new-sales";
+import { isPaying } from "@/lib/paying";
 import { hubAllCustomers } from "@/lib/hub";
 import { smsStats } from "@/lib/sms-stats";
 import DashboardView, { type DashboardData } from "./DashboardView";
@@ -150,7 +151,7 @@ export default async function AdminDashboard() {
       raised: ac.totals.memberships, // shown as "N memberships" on the Projects card
       txnCount: txns.length,
       // the Paying customers card: the payers' project files, added up
-      payingFiles: ac.people.filter((p) => p.totalPaid > 0).reduce((n, p) => n + p.projectKeys.length, 0),
+      payingFiles: ac.people.filter(isPaying).reduce((n, p) => n + p.projectKeys.length, 0),
       // the New sales card: each customer's dated files (people with none are left out)
       newSales: ac.people.map(saleFiles).filter((files) => files.length > 0),
       txns: txnList, funding, topInvestors: ac.top, recentTxns,

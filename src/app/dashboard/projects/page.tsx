@@ -8,6 +8,7 @@ import { getAdmin } from "@/lib/admin-guard";
 import { hubProjectSummaries, type HubProjectSummary } from "@/lib/hub";
 import { listProjects, hubNameKey, appProjectHubKey, type InvestmentProject } from "@/lib/investments";
 import { loadAllCustomers } from "@/lib/all-customers";
+import { isPaying } from "@/lib/paying";
 import ProjectForm from "../investments/projects/ProjectForm";
 
 export const metadata: Metadata = { title: "Projectify", robots: { index: false, follow: false } };
@@ -63,7 +64,7 @@ export default async function ProjectsHubPage() {
             <StatCard label="Avg / payer" value={fmt(allCust.totals.payers ? allCust.totals.collected / allCust.totals.payers : 0)} sub={`${allCust.totals.payers.toLocaleString("en-IN")} paying people`} icon={Coins} tone="neutral" />
           </div>
 
-          <ProjectGroup title="Real Estate" icon={Building2} projects={realEstate} lead={<AllCustomersCard paying={allCust.totals.payers} payingFiles={allCust.people.filter((p) => p.totalPaid > 0).reduce((s, p) => s + p.projectKeys.length, 0)} raised={allCust.totals.finalBalance} />} />
+          <ProjectGroup title="Real Estate" icon={Building2} projects={realEstate} lead={<AllCustomersCard paying={allCust.totals.payers} payingFiles={allCust.people.filter(isPaying).reduce((s, p) => s + p.projectKeys.length, 0)} raised={allCust.totals.finalBalance} />} />
           <ProjectGroup title="Deposit Schemes" icon={Landmark} projects={deposits} />
           {appOnly.length > 0 && (
             <section>
