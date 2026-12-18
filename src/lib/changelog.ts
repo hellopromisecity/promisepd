@@ -25,6 +25,17 @@ export const CHANGELOG_FOOTER = {
 /** Newest first. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "2.9.1",
+    date: "2026-12-18",
+    title: "All Customers: separate real-estate and deposit sales cards",
+    changes: [
+      { kind: "changed", text: "All Customers opens on “All customers” again instead of “Paying”, so a customer added a moment ago — who has not paid yet — is found by searching straight away. Paying is still one click away in the filter." },
+      { kind: "changed", text: "The Unique people card is gone: its figures (unique people and customers across projects) now sit on the Paying customers card, under the paying customers' files." },
+      { kind: "new", text: "New sales is two cards now — Real estate sales and Deposit sales — each counting the customers who opened a file of that kind in the chosen date range, with the number of files. Click one to list just those customers; click again, or Clear, to go back. Pick a project in the toolbar and both cards count that project only." },
+      { kind: "new", text: "While a sales card is on, the money card shows what those new files are worth instead of the final balance: for real estate the total sale, total collected and total due; for deposits the total collected (a deposit has no selling price or due). The blue line above the list gives the same figures to the taka." },
+    ],
+  },
+  {
     version: "2.9.0",
     date: "2026-12-16",
     title: "Paying now includes everyone whose account holds money",

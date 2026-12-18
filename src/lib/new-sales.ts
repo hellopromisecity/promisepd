@@ -38,3 +38,55 @@ export function countNewSales(people: NewSaleFile[][], from: string, to: string)
   }
   return { total, re, dep };
 }
+
+/** Which new sales: every kind, the real-estate projects, or the deposit schemes. */
+export type SaleKind = "all" | "re" | "dep";
+
+/** A holding as the sales figures read it (a PersonHolding fits). */
+export type SaleHolding = { joined?: string | null; project_type: string; project_key: string; paid: number; total_price?: number; remaining?: number };
+
+/** A person's files opened in [from, to] — of one project when `projectKey`
+ *  is given, and of one kind. Real estate = everything that is not a deposit
+ *  scheme, the same split countNewSales makes. */
+export function freshFiles<H extends SaleHolding>(holdings: H[], from: string, to: string, projectKey?: string | null, kind: SaleKind = "all"): H[] {
+  return holdings.filter((h) => {
+    const d = h.joined ? String(h.joined).slice(0, 10) : "";
+    if (!d || d < from || d > to) return false;
+    if (projectKey && h.project_key !== projectKey) return false;
+    return kind === "all" || (kind === "dep") === (h.project_type === "deposit");
+  });
+}
+
+/** One side (real estate, or deposit) of a window's new sales. */
+export type SaleSide = { customers: number; files: number; sale: number; collected: number; due: number; unpriced: number };
+
+/** The new sales of [from, to] with their money, per side. The rules are the
+ *  Dashboard sales ledger's: sale = the contract prices of the priced files;
+ *  collected = every taka paid in on the new files (unpriced ones included);
+ *  due = what is still to pay on the priced files. A deposit scheme has no
+ *  price, so only `collected` means anything on that side. With no project
+ *  given, total / re.customers / dep.customers are countNewSales' numbers. */
+export function newSaleFigures(people: { holdings: SaleHolding[] }[], from: string, to: string, projectKey?: string | null): { total: number; re: SaleSide; dep: SaleSide } {
+  const side = (): SaleSide => ({ customers: 0, files: 0, sale: 0, collected: 0, due: 0, unpriced: 0 });
+  const re = side(), dep = side();
+  let total = 0;
+  for (const p of people) {
+    const fresh = freshFiles(p.holdings, from, to, projectKey);
+    if (!fresh.length) continue;
+    total++;
+    let hasRe = false, hasDep = false;
+    for (const h of fresh) {
+      const isDep = h.project_type === "deposit";
+      const s = isDep ? dep : re;
+      if (isDep) hasDep = true; else hasRe = true;
+      s.files++;
+      s.collected += Number(h.paid) || 0;
+      if (isDep) continue;
+      const price = Number(h.total_price) || 0;
+      if (price > 0) { s.sale += price; s.due += Math.max(0, Number(h.remaining) || 0); } else s.unpriced++;
+    }
+    if (hasRe) re.customers++;
+    if (hasDep) dep.customers++;
+  }
+  return { total, re, dep };
+}

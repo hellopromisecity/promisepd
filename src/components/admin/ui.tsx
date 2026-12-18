@@ -85,7 +85,7 @@ export function StatCard({
 }: {
   label: string;
   value: React.ReactNode;
-  sub?: string;
+  sub?: React.ReactNode;
   icon: LucideIcon;
   tone?: Tone;
 }) {

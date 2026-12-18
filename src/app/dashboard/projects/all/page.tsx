@@ -14,9 +14,12 @@ export default async function AllCustomersPage({ searchParams }: { searchParams:
   const me = await getCurrentUser();
   if (!me || !isManager(me.role)) redirect("/account");
   // ?q=…&project=… → arrive pre-filtered (a marketing officer's referral list links here)
-  // ?new=1&range=3m (or &from=…&to=…) → arrive on the New sales list of that range (the Dashboard's card)
+  // ?new=1&range=3m (or &from=…&to=…) → arrive on the New sales list of that range (the Dashboard's card);
+  // ?new=re / ?new=dep → only the real-estate / only the deposit sales
   const sp = await searchParams;
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
+
+  const nw = one(sp.new);
 
   const data = await loadAllCustomers();
   const projectCount = data.projects.filter((p) => p.type !== "investment").length;
@@ -39,7 +42,7 @@ export default async function AllCustomersPage({ searchParams }: { searchParams:
         investorProjects={data.investorProjects}
         initialQ={one(sp.q)}
         initialProject={one(sp.project)}
-        initialNew={one(sp.new) === "1"}
+        initialNew={nw === "1" ? "all" : nw === "re" || nw === "dep" ? nw : undefined}
         initialRange={{ range: one(sp.range), from: one(sp.from), to: one(sp.to) }}
       />
     </div>

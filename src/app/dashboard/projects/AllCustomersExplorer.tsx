@@ -9,7 +9,7 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   Search, Users, UserRound, BadgeCheck, Wallet, Download, FileText, Smartphone, Building2,
-  ArrowUp, ArrowDown, ArrowUpDown, ChevronLeft, ChevronRight, Trophy, Phone, X, UserPlus, CreditCard, Link2,
+  ArrowUp, ArrowDown, ArrowUpDown, ChevronLeft, ChevronRight, Trophy, Phone, X, UserPlus, CreditCard, Link2, Home, PiggyBank,
   Pencil, Loader2, KeyRound, FolderPlus, MoreVertical, Trash2, UserX, UserCheck, AlertTriangle, Ban, Tags,
   CheckSquare, Square, MinusSquare,
 } from "lucide-react";
@@ -25,7 +25,7 @@ import UserTxns from "@/app/dashboard/investments/users/UserTxns";
 import DateRangeFilter, { DEFAULT_RANGE, type AppliedRange } from "@/components/admin/DateRangeFilter";
 import FilterDropdown from "@/components/admin/FilterDropdown";
 import { rangeFromQuery } from "@/components/admin/flow";
-import { countNewSales, resolveWindow, saleFiles } from "@/lib/new-sales";
+import { freshFiles, newSaleFigures, resolveWindow, type SaleKind } from "@/lib/new-sales";
 import { isPaying } from "@/lib/paying";
 import { updateInvestor, resetMemberPassword, changeMemberMobile, setInvestorActive, setInvestorWithdrawn, type InvestorInput } from "@/app/actions/admin-investments";
 import { assignCustomerToProject, archivePerson, archivePeopleBulk, archiveHubHolding, getHubCustomerDetail, bookAppHolding, giveOwnAccount, moveAppHolding, archiveAppHolding, type CustomerInput } from "@/app/actions/hub";
@@ -50,11 +50,6 @@ type StatusFilter = "all" | "verified" | "unverified" | "paying" | "nonpaying" |
  *  have a history), and neither is a never-paid customer the office gave a
  *  book file to: deleting a booked file is a decision, not a clean-up. */
 const isDeletable = (p: PersonRow) => !!p.never_transacted && p.holdings.length === 0;
-
-/** A person's book files OPENED inside [from, to] (by the file's joining
- *  date) — the "new sales" of that window. */
-const newHoldings = (p: PersonRow, from: string, to: string) =>
-  p.holdings.filter((h) => { const j = h.joined ? String(h.joined).slice(0, 10) : ""; return !!j && j >= from && j <= to; });
 
 /** CSV / PDF behind one button — frees toolbar room for Types (owner, 2026-11-07). */
 function DownloadMenu({ onCsv, onPdf }: { onCsv: () => void; onPdf: () => void }) {
@@ -108,9 +103,10 @@ export default function AllCustomersExplorer({
   /** Arrive pre-filtered (?q=…&project=…) — e.g. from a marketing officer's referral list. */
   initialQ?: string;
   initialProject?: string;
-  /** Arrive on the New sales list (?new=1), on a given date range
-   *  (?range=3m, or ?from=…&to=…) — the Dashboard's New sales card links here. */
-  initialNew?: boolean;
+  /** Arrive on the New sales list (?new=1 = every kind, ?new=re / ?new=dep =
+   *  one kind), on a given date range (?range=3m, or ?from=…&to=…) — the
+   *  Dashboard's New sales card links here. */
+  initialNew?: SaleKind;
   initialRange?: { range?: string; from?: string; to?: string };
 }) {
   const [q, setQ] = useState(initialQ ?? "");
@@ -129,7 +125,9 @@ export default function AllCustomersExplorer({
   const [bulkConfirm, setBulkConfirm] = useState(false);
   const [bulkErr, setBulkErr] = useState<string | null>(null);
   const [bulkPending, startBulk] = useTransition();
-  const [status, setStatus] = useState<StatusFilter>("paying");
+  // Opens on everyone (the owner's ask, 2026-12-18): under "Paying" a customer
+  // added a minute ago, who has not paid yet, could not be found by searching.
+  const [status, setStatus] = useState<StatusFilter>("all");
   const [sortKey, setSortKey] = useState<SortKey>("balance");
   const [asc, setAsc] = useState(false);
   const [perPage, setPerPage] = useState(25);
@@ -164,39 +162,60 @@ export default function AllCustomersExplorer({
   const mismatchCount = useMemo(() => people.filter((p) => p.pwa_gap_note).length, [people]);
   // paying people, and how many customer files (across projects) those payers hold
   const payingMemberships = useMemo(() => people.filter(isPaying).reduce((s, p) => s + p.projectKeys.length, 0), [people]);
-  // Dashboard-style date filter (owner, 2026-12-14): drives the "New sales"
-  // card — customers who got a NEW file inside the range (by the file's
-  // joining date), split into the real-estate projects and the deposit
-  // schemes. A customer counts once however many files they opened; balances
-  // and holdings stay live snapshots.
+  // Dashboard-style date filter (owner, 2026-12-14): drives the two sales
+  // cards — customers who got a NEW file inside the range (by the file's
+  // joining date), the real-estate projects on one card and the deposit
+  // schemes on the other (2026-12-18). A customer counts once however many
+  // files they opened; balances and holdings stay live snapshots.
   const [applied, setApplied] = useState<AppliedRange>(() => (initialRange ? rangeFromQuery(initialRange) : null) ?? DEFAULT_RANGE);
-  // the card is a button: on = the table lists exactly those customers
-  const [showNew, setShowNew] = useState(!!initialNew);
+  // each sales card is a button: on = the table lists exactly those customers,
+  // and the money card shows what those new files are worth ("all" = both
+  // kinds, which is how the Dashboard's single New sales card arrives)
+  const [newKind, setNewKind] = useState<SaleKind | null>(initialNew ?? null);
+  const showNew = newKind !== null;
   // a "Top holders" tower is a button too: on = the table shows just that account
   const [focusId, setFocusId] = useState<string | null>(null);
   // the id only counts while that account is still listed (a refresh may have removed it)
   const focusKey = useMemo(() => (focusId && people.some((p) => p.id === focusId) ? focusId : null), [people, focusId]);
   const focused = focusKey ? people.find((p) => p.id === focusKey) ?? null : null;
   const listRef = useRef<HTMLDivElement>(null);
+  const cardsRef = useRef<HTMLDivElement>(null);
   const pickHolder = (id: string) => {
     const on = focusKey !== id;
     setFocusId(on ? id : null);
-    setShowNew(false);
+    setNewKind(null);
     setPage(1);
     if (on) requestAnimationFrame(() => listRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
   };
-  const toggleNew = () => {
-    const on = !showNew;
-    setShowNew(on);
+  const pickNew = (kind: "re" | "dep") => {
+    const on = newKind !== kind;
+    setNewKind(on ? kind : null);
     setFocusId(null);
     setPage(1);
-    if (on) requestAnimationFrame(() => listRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+    // bring the cards to the top: the money card and the start of the list are then both in view
+    if (on) requestAnimationFrame(() => cardsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
   };
-  // counted by the shared rule (src/lib/new-sales.ts) — the Dashboard's card shows the same number
-  const windowed = useMemo(() => {
+  // the project picked in the toolbar narrows the sales cards too
+  const saleProject = projFilter === "all" ? null : projFilter;
+  // counted by the shared rule (src/lib/new-sales.ts) — with no project picked, the Dashboard's card shows the same numbers
+  const sales = useMemo(() => {
     const [from, to] = resolveWindow(applied);
-    return countNewSales(people.map(saleFiles), from, to);
-  }, [people, applied]);
+    return newSaleFigures(people, from, to, saleProject);
+  }, [people, applied, saleProject]);
+  // "Last 12 months", or "Last 12 months · Fuzala Tower" when a project is picked
+  const saleWhere = `${applied.label}${saleProject ? ` · ${projects.find((p) => p.key === saleProject)?.name ?? saleProject}` : ""}`;
+  const filesText = (n: number) => `${n.toLocaleString("en-IN")} file${n === 1 ? "" : "s"}`;
+  const peopleText = (n: number) => `${n.toLocaleString("en-IN")} customer${n === 1 ? "" : "s"}`;
+  /** One sales card — a button that lists its customers below. */
+  const saleCard = (kind: "re" | "dep", label: string, side: { customers: number; files: number }, Icon: typeof Home) => {
+    const on = newKind === kind || newKind === "all";
+    return (
+      <button type="button" onClick={() => pickNew(kind)} aria-pressed={on} title={newKind === kind ? "These customers are listed below — click again to go back" : "Click to list these customers below"}
+        className={`grid w-full rounded-2xl text-left outline-none transition-shadow ${on ? "ring-2 ring-brand-blue ring-offset-2 ring-offset-bg" : "focus-visible:ring-2 focus-visible:ring-brand-blue/50"}`}>
+        <StatCard label={label} value={side.customers.toLocaleString("en-IN")} sub={`${saleWhere} · ${filesText(side.files)}`} icon={Icon} tone="success" />
+      </button>
+    );
+  };
   // arriving from the Dashboard's New sales card: land on the list itself
   useEffect(() => { if (initialNew) listRef.current?.scrollIntoView({ block: "start" }); }, [initialNew]);
   const statusOptions = useMemo(() => [
@@ -217,11 +236,12 @@ export default function AllCustomersExplorer({
     const term = q.trim().toLowerCase();
     const [winFrom, winTo] = resolveWindow(applied);
     // the "New sales" card is on → that list replaces the status filter
-    const st: StatusFilter = showNew ? "all" : status;
+    const st: StatusFilter = newKind ? "all" : status;
     return people.filter((p) => {
       if (focusKey) return p.id === focusKey; // a top-holder tower is on: just that account
       if (projFilter !== "all" && !p.projectKeys.includes(projFilter)) return false;
-      if (showNew && newHoldings(p, winFrom, winTo).length === 0) return false;
+      // a sales card is on: only who opened a file of that kind in the range (in the picked project, when there is one)
+      if (newKind && freshFiles(p.holdings, winFrom, winTo, projFilter === "all" ? null : projFilter, newKind).length === 0) return false;
       const app = !!p.app;
       if (st === "verified" && !(app && p.is_verified)) return false;
       if (st === "unverified" && !(app && !p.is_verified)) return false;
@@ -236,7 +256,7 @@ export default function AllCustomersExplorer({
       // File ID can differ from (or lack) the file the office knows
       return `${p.name} ${p.mobile ?? ""} ${p.uid ?? ""} ${p.fid ?? ""} ${p.email ?? ""} ${p.holdings.map((h) => h.file_no ?? "").join(" ")} ${p.projectNames.join(" ")}`.toLowerCase().includes(term);
     });
-  }, [people, q, projFilter, status, showNew, applied, focusKey]);
+  }, [people, q, projFilter, status, newKind, applied, focusKey]);
 
   const sorted = useMemo(() => {
     const dir = asc ? 1 : -1;
@@ -368,17 +388,38 @@ export default function AllCustomersExplorer({
         <DateRangeFilter applied={applied} onApply={(r) => { setApplied(r); setPage(1); }} />
       </div>
       {/* primary stats */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-        <StatCard label="Final balance" value={compact(totals.finalBalance)} sub={`${compact(totals.collected)} collected · ${totals.payers.toLocaleString("en-IN")} paying`} icon={Wallet} tone="success" />
-        {/* paying people + how many customer files (across projects) those payers hold */}
-        <StatCard label="Paying customers" value={totals.payers.toLocaleString("en-IN")} sub={`${payingMemberships.toLocaleString("en-IN")} customer files across projects`} icon={Users} tone="info" />
-        <StatCard label="Unique people" value={totals.uniqueCount.toLocaleString("en-IN")} sub={`${totals.memberships.toLocaleString("en-IN")} customers across projects`} icon={UserRound} tone="info" />
+      <div ref={cardsRef} className="grid scroll-mt-24 grid-cols-2 gap-3 lg:grid-cols-5">
+        {/* The money card follows the sales card that is on (the owner's ask,
+            2026-12-18): real estate → what those new files sold for, brought in
+            and still owe; deposit → what those new files brought in (a deposit
+            has no selling price and no due). Otherwise the live final balance. */}
+        {newKind === "re" ? (
+          <StatCard label="New real estate sales" icon={Wallet} tone="success"
+            value={
+              <span className="block space-y-0.5 text-[15px] leading-5">
+                {([["Total sale", sales.re.sale], ["Total collected", sales.re.collected], ["Total due", sales.re.due]] as const).map(([k, v]) => (
+                  <span key={k} title={fmt(v)} className="flex items-baseline justify-between gap-2"><span className="text-xs font-semibold text-fg-muted">{k}</span><span>{compact(v)}</span></span>
+                ))}
+              </span>
+            }
+            sub={`${saleWhere} · ${filesText(sales.re.files)}${sales.re.unpriced ? ` · ${sales.re.unpriced} without a price` : ""}`} />
+        ) : newKind === "dep" ? (
+          <StatCard label="Total collected · new deposits" value={<span title={fmt(sales.dep.collected)}>{compact(sales.dep.collected)}</span>} sub={`${saleWhere} · ${filesText(sales.dep.files)}`} icon={Wallet} tone="success" />
+        ) : (
+          <StatCard label="Final balance" value={compact(totals.finalBalance)} sub={`${compact(totals.collected)} collected · ${totals.payers.toLocaleString("en-IN")} paying`} icon={Wallet} tone="success" />
+        )}
+        {/* paying people + the files those payers hold; under it everyone — the
+            old "Unique people" card folded in here (the owner's ask, 2026-12-18) */}
+        <StatCard label="Paying customers" value={totals.payers.toLocaleString("en-IN")} icon={Users} tone="info"
+          sub={<>
+            <span className="block">{payingMemberships.toLocaleString("en-IN")} customer files across projects</span>
+            <span className="block">Total: {totals.uniqueCount.toLocaleString("en-IN")} unique people · {totals.memberships.toLocaleString("en-IN")} customers</span>
+          </>} />
         {/* new sales in the selected window: customers who got a NEW file — the
-            five real-estate projects vs the deposit schemes. Click = list them below. */}
-        <button type="button" onClick={toggleNew} aria-pressed={showNew} title={showNew ? "These customers are listed below — click again to go back" : "Click to list these customers below"}
-          className={`grid w-full rounded-2xl text-left outline-none transition-shadow ${showNew ? "ring-2 ring-brand-blue ring-offset-2 ring-offset-bg" : "focus-visible:ring-2 focus-visible:ring-brand-blue/50"}`}>
-          <StatCard label={`New sales · ${applied.label}`} value={windowed.total.toLocaleString("en-IN")} sub={`Real estate ${windowed.re.toLocaleString("en-IN")} · Deposit ${windowed.dep.toLocaleString("en-IN")}`} icon={UserPlus} tone="success" />
-        </button>
+            five real-estate projects on one card, the deposit schemes on the
+            other. Click = list them below. */}
+        {saleCard("re", "Real estate sales", sales.re, Home)}
+        {saleCard("dep", "Deposit sales", sales.dep, PiggyBank)}
         <StatCard label="Projects" value={hubProjects.length.toLocaleString("en-IN")} sub="real estate + deposit" icon={Building2} tone="neutral" />
       </div>
 
@@ -429,7 +470,7 @@ export default function AllCustomersExplorer({
           <option value="all">All projects</option>
           {projects.map((p) => <option key={p.key} value={p.key}>{p.name}</option>)}
         </select>
-        <FilterDropdown value={focusKey || showNew ? "" : status} label={focusKey ? "Top holder" : showNew ? "New sales" : undefined} onChange={(v) => { setStatus(v as StatusFilter); setShowNew(false); setFocusId(null); setPage(1); }} options={statusOptions} title="Filter customers" />
+        <FilterDropdown value={focusKey || showNew ? "" : status} label={focusKey ? "Top holder" : newKind === "re" ? "Real estate sales" : newKind === "dep" ? "Deposit sales" : showNew ? "New sales" : undefined} onChange={(v) => { setStatus(v as StatusFilter); setNewKind(null); setFocusId(null); setPage(1); }} options={statusOptions} title="Filter customers" />
         <select value={perPage} onChange={(e) => setPerPage(Number(e.target.value))} className="rounded-xl border border-border bg-bg px-3 py-2.5 text-sm font-medium text-fg outline-none focus:border-brand-blue/50">
           {[10, 25, 50, 100].map((n) => <option key={n} value={n}>{n} / page</option>)}
         </select>
@@ -447,10 +488,16 @@ export default function AllCustomersExplorer({
       {showNew && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brand-blue/30 bg-brand-blue-tint px-4 py-2.5 text-sm text-brand-blue-dark">
           <span>
-            <b>{windowed.total.toLocaleString("en-IN")} customer{windowed.total === 1 ? "" : "s"}</b> with a new sale · <b>{applied.label}</b> — real estate {windowed.re.toLocaleString("en-IN")} · deposit {windowed.dep.toLocaleString("en-IN")}.
+            {newKind === "re" ? (
+              <><b>{peopleText(sales.re.customers)}</b> with a new real-estate sale · <b>{saleWhere}</b> — {filesText(sales.re.files)}: total sale <b>{fmt(sales.re.sale)}</b> · collected <b>{fmt(sales.re.collected)}</b> · due <b>{fmt(sales.re.due)}</b>{sales.re.unpriced ? ` (${filesText(sales.re.unpriced)} without a price)` : ""}.</>
+            ) : newKind === "dep" ? (
+              <><b>{peopleText(sales.dep.customers)}</b> with a new deposit · <b>{saleWhere}</b> — {filesText(sales.dep.files)}: total collected <b>{fmt(sales.dep.collected)}</b>.</>
+            ) : (
+              <><b>{peopleText(sales.total)}</b> with a new sale · <b>{saleWhere}</b> — real estate {sales.re.customers.toLocaleString("en-IN")} · deposit {sales.dep.customers.toLocaleString("en-IN")}.</>
+            )}
             {" "}Counted by the day each file was opened; a customer who opened two files is listed once.
           </span>
-          <button type="button" onClick={() => { setShowNew(false); setPage(1); }} className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-brand-blue/30 bg-bg px-2.5 py-1 text-xs font-semibold text-brand-blue hover:bg-brand-blue/10"><X className="h-3.5 w-3.5" /> Clear</button>
+          <button type="button" onClick={() => { setNewKind(null); setPage(1); }} className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-brand-blue/30 bg-bg px-2.5 py-1 text-xs font-semibold text-brand-blue hover:bg-brand-blue/10"><X className="h-3.5 w-3.5" /> Clear</button>
         </div>
       )}
       {!showNew && !focused && status === "mismatch" && (
