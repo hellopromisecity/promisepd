@@ -153,7 +153,7 @@ function appToHubName(appName: string): string {
  *  Asked only for the files that have no joining date — a few dozen rows —
  *  so the "New sales" card can still date them. A failed read just leaves
  *  those files undated; it never breaks the page. */
-async function firstPaymentDates(admin: NonNullable<ReturnType<typeof getAdmin>>, ids: string[]): Promise<Map<string, string>> {
+export async function firstPaymentDates(admin: NonNullable<ReturnType<typeof getAdmin>>, ids: string[]): Promise<Map<string, string>> {
   const out = new Map<string, string>();
   try {
     for (let i = 0; i < ids.length; i += 50) {

@@ -68,6 +68,9 @@ export type OfficerHistoryEntry = {
   /** The book's current net (paid − withdrawn) for the referred customer in
    *  that project; null when the entry has no linked book row. */
   clientNet: number | null;
+  /** The selling price of the referred customer's file (0 = not set yet);
+   *  null when the entry has no linked book row. Shown as "this sale". */
+  clientPrice: number | null;
   /** The customer has withdrawn (zero balance) or the file is archived — this
    *  referral earns no points right now (the owner's rule, 2026-11-07). */
   zeroBalance: boolean;
@@ -223,6 +226,7 @@ export async function getOfficerHistory(officerId: string): Promise<OfficerHisto
         clientGoal: pp.goal,
         clientPct: pct,
         clientNet: bal ? bal.net : null,
+        clientPrice: bal ? bal.price : null,
         zeroBalance,
         effectivePoints: audit.hiddenIds.has(e.id as string) ? 0 : effectivePoints(rawPts, zeroBalance),
         duplicate: audit.hiddenIds.has(e.id as string),

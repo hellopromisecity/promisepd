@@ -229,6 +229,12 @@ export default function AllCustomersExplorer({
     { value: "deletable", label: "Deletable · never transacted", count: deletableCount },
     { value: "mismatch", label: "PWA ≠ book", count: mismatchCount },
   ], [totals, health, appOnlyCount, deletableCount, mismatchCount]);
+  // the project filter: each project with how many customers (rows of this list) hold a file in it
+  const projectOptions = useMemo(() => {
+    const n = new Map<string, number>();
+    for (const p of people) for (const k of p.projectKeys) n.set(k, (n.get(k) ?? 0) + 1);
+    return [{ value: "all", label: "All projects", count: people.length }, ...projects.map((p) => ({ value: p.key, label: p.name, count: n.get(p.key) ?? 0 }))];
+  }, [people, projects]);
   // never transacted either, but the office gave them a project file — shown as a note, not listed
   const idleWithFile = useMemo(() => people.filter((p) => p.never_transacted && p.holdings.length > 0).length, [people]);
 
@@ -466,10 +472,7 @@ export default function AllCustomersExplorer({
           <input value={q} onChange={(e) => { setQ(e.target.value); setFocusId(null); }} placeholder="Search name, mobile, UID, project…"
             className="w-full rounded-xl border border-border bg-bg py-2.5 pl-9 pr-3 text-sm outline-none focus:border-brand-blue/50" />
         </div>
-        <select value={projFilter} onChange={(e) => { setProjFilter(e.target.value); setFocusId(null); }} className="rounded-xl border border-border bg-bg px-3 py-2.5 text-sm font-medium text-fg outline-none focus:border-brand-blue/50">
-          <option value="all">All projects</option>
-          {projects.map((p) => <option key={p.key} value={p.key}>{p.name}</option>)}
-        </select>
+        <FilterDropdown value={projFilter} onChange={(v) => { setProjFilter(v); setFocusId(null); }} options={projectOptions} title="Filter by project — the number is how many customers hold a file in it" />
         <FilterDropdown value={focusKey || showNew ? "" : status} label={focusKey ? "Top holder" : newKind === "re" ? "Real estate sales" : newKind === "dep" ? "Deposit sales" : showNew ? "New sales" : undefined} onChange={(v) => { setStatus(v as StatusFilter); setNewKind(null); setFocusId(null); setPage(1); }} options={statusOptions} title="Filter customers" />
         <select value={perPage} onChange={(e) => setPerPage(Number(e.target.value))} className="rounded-xl border border-border bg-bg px-3 py-2.5 text-sm font-medium text-fg outline-none focus:border-brand-blue/50">
           {[10, 25, 50, 100].map((n) => <option key={n} value={n}>{n} / page</option>)}

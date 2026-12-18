@@ -5,7 +5,12 @@
  *  CSV/PDF export, and dialogs to add/edit officers, award points, and
  *  manage the point catalogue (points + AFR + income per sale).
  *
- *  AFR  = Approximate Fund Raising the officer brings the company.
+ *  Total selling = what the officer's referred customers bought: the selling
+ *  price of their real-estate files + what their deposit customers paid in
+ *  (from the book — see lib/marketing-selling.ts). It took the AFR column's
+ *  place on 2026-12-18 (the MD's ask).
+ *  AFR  = Approximate Fund Raising, the catalogue's notional figure per sale;
+ *  still awarded with points and still behind TFRAF, no longer a column.
  *  Income = the officer's own commission/earning for that sale.
  *  Points can be fractional (e.g. 0.20 / FB activity). */
 
@@ -34,9 +39,13 @@ export type Officer = {
 };
 export type PointItem = { id: string; label: string; points: number; afr: number; income: number };
 export type Entry = { officer_id: string; points: number; afr: number; income: number; created_at: string };
+/** One referred book file: what it counts for in Total selling, and the day it was opened. */
+export type Sale = { officer_id: string; amount: number; dep: boolean; date: string | null };
+/** An officer's lifetime Total selling, split the way it is added up. */
+type Selling = { re: number; dep: number; files: number };
 
 type Range = "30d" | "thisyear" | "lastyear" | "lifetime" | "custom";
-type SortKey = "points" | "afr" | "income" | "name";
+type SortKey = "points" | "selling" | "income" | "name";
 
 const RANK_ICON = [Crown, Medal, Trophy];
 const inputCls = "w-full rounded-xl border border-border bg-bg-soft px-3 py-2.5 text-sm text-fg outline-none focus:border-brand-blue/50";
@@ -55,6 +64,10 @@ const fmtPts = (n: number) => (Number.isInteger(n) ? String(n) : String(Math.rou
 const signedPts = (n: number) => (n < 0 ? `−${fmtPts(Math.abs(n))}` : n > 0 ? `+${fmtPts(n)}` : "0");
 /** Percentage with one decimal (e.g. 1.3%, 17%) — trailing .0 dropped. */
 const fmtPct = (n: number) => `${Math.round((Number(n) || 0) * 10) / 10}%`;
+const exactBDT = (n: number) => "৳" + Math.round(Number(n) || 0).toLocaleString("en-IN");
+/** How an officer's lifetime Total selling adds up — the hover text of the cell. */
+const sellingTitle = (s: Selling | undefined) =>
+  s ? `Lifetime: real estate ${exactBDT(s.re)} (selling price) + deposits ${exactBDT(s.dep)} (paid in) · ${s.files} file${s.files === 1 ? "" : "s"}` : "No customer file names this officer yet";
 function fmtBDT(n: number) {
   n = Number(n) || 0;
   if (n >= 1e7) return "৳ " + (n / 1e7).toFixed(2).replace(/\.?0+$/, "") + " Cr";
@@ -73,10 +86,11 @@ function rangeBounds(range: Range, customFrom = "", customTo = ""): [number | nu
 }
 
 export default function MarketingOfficers({
-  officers, items, entries, clientsByOfficer, payingUsers, companyFund,
+  officers, items, entries, clientsByOfficer, payingUsers, companyFund, sales,
 }: {
   officers: Officer[]; items: PointItem[]; entries: Entry[];
   clientsByOfficer: Record<string, number>; payingUsers: number; companyFund: number;
+  sales: Sale[];
 }) {
   const router = useRouter();
   const [dialog, setDialog] = useState<null | "officer" | "points" | "values">(null);
@@ -96,19 +110,38 @@ export default function MarketingOfficers({
   const periodMap = useMemo(() => {
     if (range === "lifetime") return null;
     const [start, end] = rangeBounds(range, customFrom, customTo);
-    const m = new Map<string, { points: number; afr: number; income: number }>();
+    const m = new Map<string, { points: number; income: number; selling: number }>();
+    const at = (id: string) => { let cur = m.get(id); if (!cur) { cur = { points: 0, income: 0, selling: 0 }; m.set(id, cur); } return cur; };
     for (const e of entries) {
       const t = new Date(e.created_at).getTime();
       if (start != null && t < start) continue;
       if (end != null && t >= end) continue;
-      const cur = m.get(e.officer_id) || { points: 0, afr: 0, income: 0 };
+      const cur = at(e.officer_id);
       cur.points += Number(e.points) || 0;
-      cur.afr += Number(e.afr) || 0;
       cur.income += Number(e.income) || 0;
-      m.set(e.officer_id, cur);
+    }
+    // Total selling of the period: the files OPENED inside it (an undated file is in no period)
+    for (const s of sales) {
+      if (!s.date) continue;
+      const t = new Date(s.date).getTime();
+      if (start != null && t < start) continue;
+      if (end != null && t >= end) continue;
+      at(s.officer_id).selling += s.amount;
     }
     return m;
-  }, [entries, range, customFrom, customTo]);
+  }, [entries, sales, range, customFrom, customTo]);
+
+  // lifetime Total selling per officer: real-estate selling prices + deposit money
+  const sellingAll = useMemo(() => {
+    const m = new Map<string, Selling>();
+    for (const s of sales) {
+      let cur = m.get(s.officer_id);
+      if (!cur) { cur = { re: 0, dep: 0, files: 0 }; m.set(s.officer_id, cur); }
+      if (s.dep) cur.dep += s.amount; else cur.re += s.amount;
+      cur.files++;
+    }
+    return m;
+  }, [sales]);
 
   const computed = useMemo(
     () =>
@@ -117,11 +150,11 @@ export default function MarketingOfficers({
         return {
           ...o,
           rPoints: range === "lifetime" ? Number(o.points) || 0 : p?.points ?? 0,
-          rAfr: range === "lifetime" ? Number(o.afr) || 0 : p?.afr ?? 0,
+          rSelling: range === "lifetime" ? (sellingAll.get(o.id)?.re ?? 0) + (sellingAll.get(o.id)?.dep ?? 0) : p?.selling ?? 0,
           rIncome: range === "lifetime" ? Number(o.income) || 0 : p?.income ?? 0,
         };
       }),
-    [officers, periodMap, range],
+    [officers, periodMap, range, sellingAll],
   );
 
   const rankMap = useMemo(() => {
@@ -146,7 +179,7 @@ export default function MarketingOfficers({
     list = [...list].sort((a, b) => {
       let v = 0;
       if (sortKey === "points") v = a.rPoints - b.rPoints;
-      else if (sortKey === "afr") v = a.rAfr - b.rAfr;
+      else if (sortKey === "selling") v = a.rSelling - b.rSelling;
       else if (sortKey === "income") v = a.rIncome - b.rIncome;
       else v = a.name.localeCompare(b.name);
       return sortDir === "asc" ? v : -v;
@@ -219,7 +252,7 @@ export default function MarketingOfficers({
                   <th className="px-4 py-3 font-semibold">#</th>
                   <SortableTh label="Officer" active={sortKey === "name"} dir={sortDir} onClick={() => toggleSort("name")} />
                   <th className="px-4 py-3 font-semibold">Type</th>
-                  <SortableTh label="AFR" active={sortKey === "afr"} dir={sortDir} onClick={() => toggleSort("afr")} align="right" />
+                  <SortableTh label="T. Selling" title="Total selling — the selling price of the real-estate files this officer referred + what their deposit customers paid in" active={sortKey === "selling"} dir={sortDir} onClick={() => toggleSort("selling")} align="right" />
                   <SortableTh label="Income" active={sortKey === "income"} dir={sortDir} onClick={() => toggleSort("income")} align="right" />
                   <SortableTh label="Points" active={sortKey === "points"} dir={sortDir} onClick={() => toggleSort("points")} align="right" />
                   <th className="px-4 py-3 text-right font-semibold" title="Total User % — this officer's distinct clients as a share of all paying customers">TUPAC</th>
@@ -251,7 +284,7 @@ export default function MarketingOfficers({
                         <div className="text-sm font-medium text-fg">{o.position || o.officer_type}</div>
                         {o.district && <div className="text-[11px] text-fg-faint">{o.district}</div>}
                       </td>
-                      <td className="px-4 py-3 text-right text-fg">{fmtBDT(o.rAfr)}</td>
+                      <td className="px-4 py-3 text-right text-fg" title={sellingTitle(sellingAll.get(o.id))}>{fmtBDT(o.rSelling)}</td>
                       <td className="px-4 py-3 text-right font-semibold text-emerald-700">{fmtBDT(o.rIncome)}</td>
                       <td className="px-4 py-3 text-right font-bold text-fg">{fmtPts(o.rPoints)}</td>
                       <td className="px-4 py-3 text-right">
@@ -293,7 +326,7 @@ export default function MarketingOfficers({
       {dialog === "points" && <AwardPointsDialog officers={officers} items={items} onClose={() => setDialog(null)} onSaved={refresh} />}
       {dialog === "values" && <ManagePointsDialog items={items} onClose={() => { setDialog(null); refresh(); }} />}
       </Card>
-      {history && <HistoryDialog officer={history} items={items} onClose={() => setHistory(null)} onChanged={refresh} />}
+      {history && <HistoryDialog officer={history} selling={sellingAll.get(history.id)} items={items} onClose={() => setHistory(null)} onChanged={refresh} />}
     </div>
   );
 }
@@ -309,9 +342,9 @@ function Select({ value, onChange, options, compact }: { value: string; onChange
   );
 }
 
-function SortableTh({ label, active, dir, onClick, align }: { label: string; active: boolean; dir: "asc" | "desc"; onClick: () => void; align?: "right" }) {
+function SortableTh({ label, active, dir, onClick, align, title }: { label: string; active: boolean; dir: "asc" | "desc"; onClick: () => void; align?: "right"; title?: string }) {
   return (
-    <th className={`px-4 py-3 font-semibold ${align === "right" ? "text-right" : ""}`}>
+    <th title={title} className={`px-4 py-3 font-semibold ${align === "right" ? "text-right" : ""}`}>
       <button onClick={onClick} className={`inline-flex items-center gap-1 ${align === "right" ? "flex-row-reverse" : ""} ${active ? "text-brand-blue" : "hover:text-fg"}`}>
         {label}
         {active ? (dir === "asc" ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />) : <ArrowUpDown className="h-3 w-3 opacity-50" />}
@@ -340,7 +373,7 @@ function Pagination({ page, totalPages, onPage }: { page: number; totalPages: nu
   );
 }
 
-function ExportMenu({ rows, range, clientsByOfficer, payingUsers, companyFund }: { rows: (Officer & { rPoints: number; rAfr: number; rIncome: number })[]; range: Range; clientsByOfficer: Record<string, number>; payingUsers: number; companyFund: number }) {
+function ExportMenu({ rows, range, clientsByOfficer, payingUsers, companyFund }: { rows: (Officer & { rPoints: number; rSelling: number; rIncome: number })[]; range: Range; clientsByOfficer: Record<string, number>; payingUsers: number; companyFund: number }) {
   const [open, setOpen] = useState(false);
   const pct1 = (n: number, d: number) => (d > 0 ? Math.round((n / d) * 1000) / 10 : 0);
   const data = () =>
@@ -348,10 +381,10 @@ function ExportMenu({ rows, range, clientsByOfficer, payingUsers, companyFund }:
       "#": i + 1, Name: o.name, ID: o.officer_code ?? "", Type: o.officer_type,
       Position: o.position ?? "", District: o.district ?? "",
       Users: clientsByOfficer[o.id] ?? 0, "TUPAC%": pct1(clientsByOfficer[o.id] ?? 0, payingUsers),
-      AFR: Math.round(o.rAfr), "TFRAF%": pct1(o.afr, companyFund),
+      "Total selling": Math.round(o.rSelling), "TFRAF%": pct1(o.afr, companyFund),
       Income: Math.round(o.rIncome), Points: Math.round(o.rPoints * 100) / 100,
     }));
-  const HEADERS = ["#", "Name", "ID", "Type", "Position", "District", "Users", "TUPAC%", "AFR", "TFRAF%", "Income", "Points"];
+  const HEADERS = ["#", "Name", "ID", "Type", "Position", "District", "Users", "TUPAC%", "Total selling", "TFRAF%", "Income", "Points"];
 
   function exportCSV() {
     const d = data();
@@ -843,7 +876,7 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: "bl
 /** Eye-icon detail: an officer's full referral / sale history — what each
  *  award was for (item label), when, the client's total deposit, income +
  *  points — with per-entry edit & delete. */
-function HistoryDialog({ officer, items, onClose, onChanged }: { officer: Officer; items: PointItem[]; onClose: () => void; onChanged: () => void }) {
+function HistoryDialog({ officer, selling, items, onClose, onChanged }: { officer: Officer; selling?: Selling; items: PointItem[]; onClose: () => void; onChanged: () => void }) {
   const [loading, setLoading] = useState(true);
   const [entries, setEntries] = useState<OfficerHistoryEntry[]>([]);
   const [edit, setEdit] = useState<OfficerHistoryEntry | null>(null);
@@ -863,7 +896,7 @@ function HistoryDialog({ officer, items, onClose, onChanged }: { officer: Office
 
   const totals = useMemo(
     // duplicates are not referrals of their own — out of every total
-    () => entries.filter((e) => !e.duplicate).reduce((a, e) => ({ afr: a.afr + e.afr, income: a.income + e.income, points: a.points + e.effectivePoints }), { afr: 0, income: 0, points: 0 }),
+    () => entries.filter((e) => !e.duplicate).reduce((a, e) => ({ income: a.income + e.income, points: a.points + e.effectivePoints }), { income: 0, points: 0 }),
     [entries],
   );
   const dupCount = useMemo(() => entries.filter((e) => e.duplicate).length, [entries]);
@@ -894,7 +927,7 @@ function HistoryDialog({ officer, items, onClose, onChanged }: { officer: Office
         </p>
         <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
           <Stat label="Referrals" value={String(entries.length - dupCount)} />
-          <Stat label="মোট বিনিয়োগ" value={fmtBDT(totals.afr)} tone="blue" />
+          <Stat label="Total selling" value={fmtBDT((selling?.re ?? 0) + (selling?.dep ?? 0))} tone="blue" />
           <Stat label="Income" value={fmtBDT(totals.income)} tone="green" />
           <Stat label="Points" value={fmtPts(totals.points)} />
         </div>
@@ -942,7 +975,8 @@ function HistoryDialog({ officer, items, onClose, onChanged }: { officer: Office
                   </p>
                 )}
                 <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px]">
-                  <span className="text-fg-muted">এই সেলে <b className="text-fg">{fmtBDT(e.afr)}</b></span>
+                  {/* the referred file's own selling price (a manual award has no file) */}
+                  {e.clientPrice != null && e.clientPrice > 0 && <span className="text-fg-muted">এই সেলে <b className="text-fg">{fmtBDT(e.clientPrice)}</b></span>}
                   <span className="text-fg-muted">income <b className="text-emerald-700">{fmtBDT(e.income)}</b></span>
                   <span className="text-fg-muted">
                     points <b className={e.effectivePoints < 0 ? "text-brand-red" : "text-brand-blue"}>{signedPts(e.effectivePoints)}</b>

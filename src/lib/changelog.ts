@@ -25,6 +25,17 @@ export const CHANGELOG_FOOTER = {
 /** Newest first. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "2.9.2",
+    date: "2026-12-18",
+    title: "Marketing shows Total selling instead of AFR",
+    changes: [
+      { kind: "changed", text: "Marketing: the AFR column is now “T. Selling” — what each officer's referred customers actually bought: the selling price of their real-estate files plus what their deposit customers paid in. It is read from the customer files that name the officer, so deposit referrals count too. Hover a figure to see how it adds up; the date filter counts the files opened in that period; sorting and the CSV / PDF export follow." },
+      { kind: "changed", text: "An officer's History shows the same Total selling in place of the old fund figure, and each referral shows its file's real selling price. Points, income, TUPAC and TFRAF are unchanged." },
+      { kind: "improved", text: "All Customers: the project filter lists how many customers each project has, the same way the status filter does." },
+      { kind: "changed", text: "Transactionify no longer has an “Add transaction” button — every kind of transaction is entered from Projectify → All Customers. Editing and deleting a row are still there." },
+    ],
+  },
+  {
     version: "2.9.1",
     date: "2026-12-18",
     title: "All Customers: separate real-estate and deposit sales cards",

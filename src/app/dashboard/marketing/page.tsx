@@ -7,6 +7,7 @@ import { getAdmin } from "@/lib/admin-guard";
 import { PageHeader, EmptyState } from "@/components/admin/ui";
 import MarketingOfficers, { type Officer, type PointItem, type Entry } from "./MarketingOfficers";
 import { auditEntries, adjustTotals, adjustEntry } from "@/lib/marketing-balance";
+import { loadOfficerSales } from "@/lib/marketing-selling";
 
 export const metadata: Metadata = {
   title: "Marketing",
@@ -64,7 +65,7 @@ export default async function MarketingOverviewPage() {
 
   // Speed (v2.7.4): the ledger audit and the company figures used to wait for
   // the four queries below; none of them depends on another, so all run together.
-  const [officersRes, itemsRes, entriesRes, clientsRes, audit, { payingUsers, companyFund }] = await Promise.all([
+  const [officersRes, itemsRes, entriesRes, clientsRes, audit, { payingUsers, companyFund }, sales] = await Promise.all([
     admin
       .from("marketing_officers")
       .select("id, name, officer_type, position, district, officer_code, mobile, points, afr_total, income_total")
@@ -89,6 +90,9 @@ export default async function MarketingOverviewPage() {
     // Stored totals stay as awarded; the page takes those off.
     auditEntries(admin),
     companyFigures(),
+    // Total selling per officer, from the book: the selling price of the
+    // real-estate files they referred + what their deposit customers paid in
+    loadOfficerSales(admin),
   ]);
 
   // TUPAC numerator: distinct clients per officer (key on client_id, else name).
@@ -134,6 +138,7 @@ export default async function MarketingOverviewPage() {
         clientsByOfficer={clientsByOfficer}
         payingUsers={payingUsers}
         companyFund={companyFund}
+        sales={sales}
       />
     </div>
   );

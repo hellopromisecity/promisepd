@@ -378,7 +378,9 @@ export default function TransactionsExplorer({
             <option value="in">All Savings</option>
             <option value="out">All Withdrawal</option>
           </select>
-          <TxnForm {...formProps} />
+          {/* no "Add transaction" here (the owner's ask, 2026-12-18): every kind of
+              transaction is entered from Projectify → All Customers. Editing and
+              deleting a row stay. */}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <select value={draftPreset} onChange={(e) => setDraftPreset(e.target.value)} className={inputCls}>

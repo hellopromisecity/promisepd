@@ -37,6 +37,8 @@ export type ReferralBalance = {
   name: string | null;
   /** paid − withdrawn, the book figure (৳). */
   net: number;
+  /** The file's selling price (0 = not set yet; a deposit file has none). */
+  price: number;
   deleted: boolean;
   /** No points for this referral right now. */
   zero: boolean;
@@ -68,7 +70,7 @@ export async function referralBalances(admin: Admin): Promise<Map<string, Referr
   const out = new Map<string, ReferralBalance>();
   for (let f = 0; ; f += 1000) {
     const { data, error } = await (admin.from as any)("hub_customers")
-      .select("id, commission_entry_id, project_key, file_no, name, total_paid, withdrawn, deleted_at")
+      .select("id, commission_entry_id, project_key, file_no, name, total_price, total_paid, withdrawn, deleted_at")
       .not("commission_entry_id", "is", null)
       .range(f, f + 999);
     if (error) break; // pre-commission schema — nothing to exclude
@@ -85,6 +87,7 @@ export async function referralBalances(admin: Admin): Promise<Map<string, Referr
         fileNo: (r.file_no as string | null) ?? null,
         name: (r.name as string | null) ?? null,
         net,
+        price: Number(r.total_price) || 0,
         deleted,
         zero: deleted || net <= 0,
       });
