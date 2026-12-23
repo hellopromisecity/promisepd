@@ -11,18 +11,11 @@ import {
   X,
 } from "lucide-react";
 import { submitForm } from "@/app/actions/submit-form";
-import type { FormDef, FormField } from "@/lib/forms";
-
-// Render offsets applied to LINE fields (not boxed) in both the live
-// preview and the PDF, so values shift slightly right and sit just
-// ABOVE the dotted line instead of crossing it.
-const LEFT_SHIFT = 1.3;
-const LIFT = 0.4;
-const SIG_FONT = `"Great Vibes","Hind Siliguri",cursive`;
+import { FORM_PAGE_W, FORM_PAGE_H, type FormDef, type FormField } from "@/lib/forms";
+import { drawFormOverlay, loadFormFonts, pageFontFamily } from "@/lib/form-draw";
 
 const toBnDigits = (s: string) =>
   s.replace(/[0-9]/g, (d) => "০১২৩৪৫৬৭৮৯"[+d]);
-const onlyDigits = (s: string) => s.replace(/[^0-9০-৯]/g, "");
 
 function todayBn() {
   const d = new Date();
@@ -49,8 +42,11 @@ export default function FormFiller({ form }: { form: FormDef }) {
     "idle",
   );
   const [errorMsg, setErrorMsg] = useState("");
-  const [pageW, setPageW] = useState(760);
-  const firstPageRef = useRef<HTMLDivElement>(null);
+  // The typed values are DRAWN on a canvas over each page image — by the
+  // same routine that makes the PDF (lib/form-draw.ts), so the preview is
+  // exactly what the office gets. `fontTick` redraws once a font arrives.
+  const canvasRefs = useRef<(HTMLCanvasElement | null)[]>([]);
+  const [fontTick, setFontTick] = useState(0);
 
   useEffect(() => {
     // Cursive signature font.
@@ -66,13 +62,28 @@ export default function FormFiller({ form }: { form: FormDef }) {
   }, []);
 
   useEffect(() => {
-    const el = firstPageRef.current;
-    if (!el) return;
-    const ro = new ResizeObserver(() => setPageW(el.clientWidth || 760));
-    ro.observe(el);
-    setPageW(el.clientWidth || 760);
-    return () => ro.disconnect();
+    let alive = true;
+    const bump = () => { if (alive) setFontTick((n) => n + 1); };
+    loadFormFonts(pageFontFamily()).then(bump);
+    document.fonts?.addEventListener?.("loadingdone", bump);
+    return () => {
+      alive = false;
+      document.fonts?.removeEventListener?.("loadingdone", bump);
+    };
   }, []);
+
+  // Drawn straight away, not on the next animation frame: a frame never
+  // comes while the tab is in the background, and the preview would stay
+  // blank until the applicant looked at it again.
+  useEffect(() => {
+    const data = { values, family: pageFontFamily(), today: todayBn() };
+    canvasRefs.current.forEach((cv, pi) => {
+      const ctx = cv?.getContext("2d");
+      if (!cv || !ctx) return;
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      drawFormOverlay(ctx, form, pi + 1, cv.width, cv.height, data);
+    });
+  }, [form, values, fontTick]);
 
   const groups = useMemo(() => {
     const m = new Map<string, FormField[]>();
@@ -89,16 +100,6 @@ export default function FormFiller({ form }: { form: FormDef }) {
   const applicantName = values["name"] || "";
   const applicantPhone = values["mobile"] || "";
   const applicantEmail = values["email"] || "";
-  const showSig = applicantName.trim().length > 0;
-  const date = todayBn();
-
-  function sigText(source: string, value?: string) {
-    if (source === "fixed") return value || "";
-    if (source === "today") return date;
-    if (source === "applicantName") return applicantName;
-    return "";
-  }
-
   async function handleUpload(
     key: string,
     file: File | null | undefined,
@@ -165,8 +166,9 @@ export default function FormFiller({ form }: { form: FormDef }) {
     setErrorMsg("");
     try {
       const { jsPDF } = await import("jspdf");
-      if (document.fonts?.ready) await document.fonts.ready;
-      await document.fonts.load(`40px "Great Vibes"`).catch(() => {});
+      const family = pageFontFamily();
+      await loadFormFonts(family);
+      const drawData = { values, family, today: todayBn() };
 
       const pdf = new jsPDF({ unit: "pt", format: "a4", orientation: "portrait" });
       const pw = pdf.internal.pageSize.getWidth();
@@ -178,8 +180,8 @@ export default function FormFiller({ form }: { form: FormDef }) {
 
       for (let pi = 0; pi < form.pages.length; pi++) {
         const bg = await loadImg(form.pages[pi]);
-        const W = bg.naturalWidth || 1785;
-        const H = bg.naturalHeight || 2525;
+        const W = bg.naturalWidth || FORM_PAGE_W;
+        const H = bg.naturalHeight || FORM_PAGE_H;
         const cv = document.createElement("canvas");
         cv.width = W;
         cv.height = H;
@@ -201,70 +203,8 @@ export default function FormFiller({ form }: { form: FormDef }) {
           );
         }
 
-        ctx.fillStyle = "#111827";
-        // Field values
-        for (const f of form.fields) {
-          if (f.pos.page !== pi + 1) continue;
-          const v = (values[f.key] || "").trim();
-          if (!v) continue;
-          if (f.pos.boxes) {
-            const b = f.pos.boxes;
-            const fpx = ((b.size ?? 1.5) / 100) * W;
-            ctx.font = `${fpx}px "Hind Siliguri","Noto Sans Bengali",sans-serif`;
-            ctx.textAlign = "center";
-            ctx.textBaseline = "middle";
-            const cyPx = (b.cy / 100) * H;
-            if (b.mode === "date" && b.cells) {
-              const d = onlyDigits(v);
-              const parts = [d.slice(0, 2), d.slice(2, 4), d.slice(4, 8)];
-              b.cells.forEach((cx, i) => {
-                if (parts[i]) ctx.fillText(parts[i], (cx / 100) * W, cyPx);
-              });
-            } else {
-              const chars = onlyDigits(v).split("").slice(0, b.count ?? 20);
-              chars.forEach((c, i) => {
-                ctx.fillText(c, (((b.firstX ?? 0) + i * (b.pitch ?? 2)) / 100) * W, cyPx);
-              });
-            }
-          } else {
-            const fpx = ((f.pos.size ?? 1.7) / 100) * W;
-            ctx.font = `${fpx}px "Hind Siliguri","Noto Sans Bengali",sans-serif`;
-            ctx.textBaseline = "bottom"; // matches the preview's translateY(-100%)
-            const maxW = (f.pos.width / 100) * W;
-            const y = ((f.pos.top - LIFT) / 100) * H;
-            if (f.pos.align === "center") {
-              ctx.textAlign = "center";
-              ctx.fillText(v, ((f.pos.left + LEFT_SHIFT) / 100) * W + maxW / 2, y, maxW);
-            } else {
-              ctx.textAlign = "left";
-              ctx.fillText(v, ((f.pos.left + LEFT_SHIFT) / 100) * W, y, maxW);
-            }
-          }
-        }
-
-        // Signatures
-        if (showSig) {
-          for (const s of form.signatures ?? []) {
-            if (s.page !== pi + 1) continue;
-            const t = sigText(s.source, s.value);
-            if (!t) continue;
-            const fpx = (s.size / 100) * W;
-            ctx.font = s.cursive
-              ? `italic ${fpx}px ${SIG_FONT}`
-              : `${fpx}px "Hind Siliguri",sans-serif`;
-            ctx.fillStyle = s.cursive ? "#1a2a5e" : "#111827";
-            ctx.textBaseline = "alphabetic";
-            const maxW = (s.width / 100) * W;
-            if (s.align === "center") {
-              ctx.textAlign = "center";
-              ctx.fillText(t, (s.left / 100) * W + maxW / 2, (s.top / 100) * H, maxW);
-            } else {
-              ctx.textAlign = "left";
-              ctx.fillText(t, (s.left / 100) * W, (s.top / 100) * H, maxW);
-            }
-            ctx.fillStyle = "#111827";
-          }
-        }
+        // Everything typed — the very routine the live preview uses
+        drawFormOverlay(ctx, form, pi + 1, W, H, drawData);
 
         const data = cv.toDataURL("image/jpeg", 0.86);
         if (pi > 0) pdf.addPage();
@@ -355,8 +295,6 @@ export default function FormFiller({ form }: { form: FormDef }) {
       </div>
     );
   }
-
-  const fontPx = (sizePct?: number) => ((sizePct ?? 1.7) / 100) * pageW;
 
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10 grid lg:grid-cols-2 gap-8 lg:gap-12">
@@ -530,11 +468,7 @@ export default function FormFiller({ form }: { form: FormDef }) {
         </div>
         <div className="rounded-2xl border border-border bg-white shadow-lg overflow-hidden">
           {form.pages.map((src, pi) => (
-            <div
-              key={src}
-              ref={pi === 0 ? firstPageRef : undefined}
-              className="relative w-full"
-            >
+            <div key={src} className="relative w-full">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={src} alt={`${form.nameBn} — পৃষ্ঠা ${pi + 1}`} className="block w-full" />
 
@@ -557,87 +491,14 @@ export default function FormFiller({ form }: { form: FormDef }) {
                   />
                 ))}
 
-              {/* Field values */}
-              {form.fields
-                .filter((f) => f.pos.page === pi + 1 && (values[f.key] || "").trim())
-                .flatMap((f) => {
-                  const v = values[f.key].trim();
-                  if (f.pos.boxes) {
-                    const b = f.pos.boxes;
-                    const cell = (txt: string, leftPct: number, i: number) => (
-                      <span
-                        key={f.key + i}
-                        className="absolute text-fg"
-                        style={{
-                          left: `${leftPct}%`,
-                          top: `${b.cy}%`,
-                          transform: "translate(-50%,-50%)",
-                          fontSize: `${fontPx(b.size)}px`,
-                          lineHeight: 1,
-                          fontFamily: "'Hind Siliguri','Noto Sans Bengali',sans-serif",
-                        }}
-                      >
-                        {txt}
-                      </span>
-                    );
-                    if (b.mode === "date" && b.cells) {
-                      const d = onlyDigits(v);
-                      const parts = [d.slice(0, 2), d.slice(2, 4), d.slice(4, 8)];
-                      return b.cells
-                        .map((cx, i) => (parts[i] ? cell(parts[i], cx, i) : null))
-                        .filter(Boolean);
-                    }
-                    return onlyDigits(v)
-                      .split("")
-                      .slice(0, b.count ?? 20)
-                      .map((c, i) => cell(c, (b.firstX ?? 0) + i * (b.pitch ?? 2), i));
-                  }
-                  return [
-                    <span
-                      key={f.key}
-                      className="absolute whitespace-nowrap overflow-hidden text-fg"
-                      style={{
-                        left: `${f.pos.left + LEFT_SHIFT}%`,
-                        top: `${f.pos.top - LIFT}%`,
-                        width: `${f.pos.width}%`,
-                        fontSize: `${fontPx(f.pos.size)}px`,
-                        lineHeight: 1,
-                        transform: "translateY(-100%)",
-                        textAlign: f.pos.align ?? "left",
-                        fontFamily: "'Hind Siliguri','Noto Sans Bengali',sans-serif",
-                      }}
-                    >
-                      {v}
-                    </span>,
-                  ];
-                })}
-
-              {/* Signatures */}
-              {showSig &&
-                (form.signatures ?? [])
-                  .filter((s) => s.page === pi + 1 && sigText(s.source, s.value))
-                  .map((s) => (
-                    <span
-                      key={s.id}
-                      className="absolute whitespace-nowrap overflow-hidden"
-                      style={{
-                        left: `${s.left}%`,
-                        top: `${s.top}%`,
-                        width: `${s.width}%`,
-                        fontSize: `${fontPx(s.size)}px`,
-                        lineHeight: 1,
-                        transform: "translateY(-100%)",
-                        textAlign: s.align ?? "left",
-                        fontStyle: s.cursive ? "italic" : "normal",
-                        color: s.cursive ? "#1a2a5e" : "#111827",
-                        fontFamily: s.cursive
-                          ? "'Great Vibes','Hind Siliguri',cursive"
-                          : "'Hind Siliguri',sans-serif",
-                      }}
-                    >
-                      {sigText(s.source, s.value)}
-                    </span>
-                  ))}
+              {/* Everything typed, drawn in place (fields, the pledge, signatures) */}
+              <canvas
+                ref={(el) => { canvasRefs.current[pi] = el; }}
+                width={FORM_PAGE_W}
+                height={FORM_PAGE_H}
+                aria-hidden
+                className="pointer-events-none absolute inset-0 h-full w-full"
+              />
             </div>
           ))}
         </div>

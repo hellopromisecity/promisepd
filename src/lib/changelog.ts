@@ -25,6 +25,18 @@ export const CHANGELOG_FOOTER = {
 /** Newest first. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "2.9.3",
+    date: "2026-12-23",
+    title: "Website forms: every value now sits on its printed line and in its box",
+    changes: [
+      { kind: "fixed", text: "The six online application forms (promisepd.com/forms — flat allocation, investment, Promise City, Fuzala Tower, Fuzala Complex, marketing director) write what the applicant types exactly where the paper form expects it: on its own dotted line, just above the dots, starting right after the printed label; one digit in each NID / mobile box; day, month and year each in their own date box. Every line, box and photo frame was measured on the form itself, so nothing drifts up, down, left or right any more." },
+      { kind: "fixed", text: "The preview and the PDF sent to the office are now drawn by one and the same routine, in the site's own Bengali font, so the office receives exactly what the applicant saw — on any phone or computer. Before, the text used whatever font the device had, which is why it landed differently from one device to the next." },
+      { kind: "fixed", text: "Investment form: the nominee's Relationship and Profession were written on each other's lines; each is on its own line now." },
+      { kind: "improved", text: "A long name or address shrinks to stay on its own line instead of being cut off or running into the next field; a 17-digit NID is written in full across its row instead of being cut at 13; a mobile number typed with +880 goes into the 11 boxes as 01…; a passport number with letters is accepted; the uploaded photos fill the printed photo frames exactly." },
+      { kind: "improved", text: "Page 2 is filled in as well: the applicant's name on the pledge line (“আমি …”) and their signature with the date above “আবেদনকারীর স্বাক্ষর ও তারিখ”; on the marketing director form the department and the designation too. On page 1 the signature and its date sit together on the signature line." },
+    ],
+  },
+  {
     version: "2.9.2",
     date: "2026-12-18",
     title: "Marketing shows Total selling instead of AFR",
