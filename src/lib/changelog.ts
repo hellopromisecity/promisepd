@@ -25,6 +25,17 @@ export const CHANGELOG_FOOTER = {
 /** Newest first. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "2.9.4",
+    date: "2026-12-24",
+    title: "The office attendance machine connects straight to the dashboard",
+    changes: [
+      { kind: "new", text: "Attendance → Machine: the office attendance machine (ZKTeco SpeedFace) can now send every punch to the dashboard by itself, over the internet — no ZKTeco software and no USB file. On the machine, set Cloud Server to this site's address (the page shows the five settings); here, accept the machine by its serial number. A machine that is not accepted is refused." },
+      { kind: "new", text: "Who is who: the machine knows people by a User ID number, so the page has one box per employee for that number. A punch is written to Attendance for a matched ID; punches of an ID that is not matched yet wait, and are written the moment it is matched. The page lists the IDs that punched without a match, with the name typed on the machine." },
+      { kind: "new", text: "A day's first punch is the check-in and its last one the check-out; the day is marked present, or late when a “Late after” time is set. Leave and holiday marks are never changed by the machine, and the same punch arriving twice changes nothing. The page shows whether the machine is connected and the latest punches, refreshing by itself." },
+      { kind: "improved", text: "Import (ZKTeco) stays for a file taken from the machine by USB. No fingerprint or face data is ever stored on the site — only who punched and when." },
+    ],
+  },
+  {
     version: "2.9.3",
     date: "2026-12-23",
     title: "Website forms: every value now sits on its printed line and in its box",

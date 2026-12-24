@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { CalendarCheck, Clock, UserX, CalendarDays, Upload } from "lucide-react";
+import { CalendarCheck, Clock, UserX, CalendarDays, Upload, Fingerprint } from "lucide-react";
 import { getCurrentUser, isManager, isStaff } from "@/lib/auth";
 import { getAdmin } from "@/lib/admin-guard";
 import {
@@ -142,13 +142,22 @@ export default async function AttendancePage({
     const directory = buildStaffDirectory(accounts, removedIdSet(await readRemovedRoster(admin)));
     const attRows = (attRes.data ?? []) as { staff_ref: string | null; status: string }[];
 
+    // the office machine: connected live (Machine), or a file exported from it (Import)
     const importLink = (
-      <Link
-        href="/dashboard/attendance/import"
-        className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-bg px-3 py-2 text-sm font-semibold text-brand-blue hover:bg-brand-blue-tint"
-      >
-        <Upload className="h-4 w-4" /> Import (ZKTeco)
-      </Link>
+      <div className="flex flex-wrap items-center gap-2">
+        <Link
+          href="/dashboard/attendance/machine"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-bg px-3 py-2 text-sm font-semibold text-brand-blue hover:bg-brand-blue-tint"
+        >
+          <Fingerprint className="h-4 w-4" /> Machine
+        </Link>
+        <Link
+          href="/dashboard/attendance/import"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-bg px-3 py-2 text-sm font-semibold text-brand-blue hover:bg-brand-blue-tint"
+        >
+          <Upload className="h-4 w-4" /> Import (ZKTeco)
+        </Link>
+      </div>
     );
 
     // ===== RANGE mode: read-only per-employee summary =====
