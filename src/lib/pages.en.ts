@@ -116,7 +116,7 @@ export const PARTNER_EN = {
     { item: "Ahbab Real Estate (per flat share sold)", points: "5 points" },
     { item: "Active Marketing Officer recruited (per person)", points: "2 points" },
     { item: "Like, comment and share on a Facebook post (per post)", points: "0.2 point", note: "The company's page will publish 5 posts a month, 60 in the year. All three — like, comment and share — must be done on the same post within 72 hours of publishing. If one is missing, that post earns no points." },
-    { item: "Top 3 visitor-bringers of the year", points: "0.2 point", note: "The three who bring the most genuine, qualified visitors to the projects in 2027. Each also receives ৳10,000 in cash." },
+    { item: "Top 3 visitor-bringers of the year", points: "2 points", note: "The three who bring the most genuine, qualified visitors to the projects in 2027. Each also receives ৳10,000 in cash." },
     { item: "On-time attendance at meetings", points: "Extra points", note: "As decided by the management." },
   ] as { item: string; points: string; note?: string }[],
   /** keyed by threshold (20 / 25 are the 2026 prizes, still on the

@@ -96,7 +96,7 @@ export const BLOG_EN: Record<string, BlogEn> = {
       },
       {
         heading: "Award for Bringing the Most Visitors",
-        body: ["The three people who bring the most genuine, qualified visitors to the company's projects in 2027 will each receive ৳10,000 in cash and an extra 0.2 point."],
+        body: ["The three people who bring the most genuine, qualified visitors to the company's projects in 2027 will each receive ৳10,000 in cash and 2 extra points."],
       },
       {
         heading: "Hajj at 200 Points in Total",

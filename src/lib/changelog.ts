@@ -25,6 +25,14 @@ export const CHANGELOG_FOOTER = {
 /** Newest first. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "2.9.6",
+    date: "2026-12-25",
+    title: "Website: the visitor award is 2 points",
+    changes: [
+      { kind: "fixed", text: "The award for the three who bring the most visitors in 2027 is 2 points each (with ৳10,000 cash), not 0.2 — corrected on the partner page and in the 2027 policy post, Bangla and English. A Facebook post still earns 0.2." },
+    ],
+  },
+  {
     version: "2.9.5",
     date: "2026-12-25",
     title: "Website: the 2027 marketing policy",
