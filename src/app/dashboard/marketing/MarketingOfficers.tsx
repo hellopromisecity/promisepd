@@ -24,6 +24,8 @@ import {
 } from "lucide-react";
 import { Card } from "@/components/admin/ui";
 import { OFFICER_TYPES, type OfficerType } from "@/lib/marketing";
+import { incomePerUnit, rateChanges, saleDay } from "@/lib/commission-rates";
+import { bdDay } from "@/components/admin/flow";
 import {
   addOfficer, updateOfficer, deleteOfficer, awardPoints,
   addPointItem, deletePointItem, savePointItems,
@@ -615,7 +617,7 @@ function AwardPointsDialog({ officers, items, onClose, onSaved }: { officers: Of
   const [officerId, setOfficerId] = useState(officers[0]?.id ?? "");
   const [itemId, setItemId] = useState(items[0]?.id ?? "");
   const [qty, setQty] = useState("1");
-  const [saleDate, setSaleDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [saleDate, setSaleDate] = useState(() => bdDay(new Date().toISOString()));
   const [clientName, setClientName] = useState("");
   const [clientId, setClientId] = useState("");
   const [note, setNote] = useState("");
@@ -627,7 +629,7 @@ function AwardPointsDialog({ officers, items, onClose, onSaved }: { officers: Of
   const q = Math.max(0, parseFloat(qty) || 0); // fractional allowed (e.g. 0.5 শতাংশ)
   const totalPts = Math.round((item?.points ?? 0) * q * 100) / 100;
   const totalAfr = (item?.afr ?? 0) * q;
-  const totalIncome = (item?.income ?? 0) * q;
+  const totalIncome = (item ? incomePerUnit(item, saleDay(saleDate)) : 0) * q;
 
   function submit() {
     setErr(null);
@@ -699,6 +701,10 @@ function AwardPointsDialog({ officers, items, onClose, onSaved }: { officers: Of
     </Modal>
   );
 }
+
+/** 2027-01-01 → 1 January 2027 */
+const fmtRateDay = (day: string) =>
+  new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
 type Draft = { id: string; label: string; points: string; afr: string; income: string };
 
@@ -798,6 +804,11 @@ function ManagePointsDialog({ items, onClose }: { items: PointItem[]; onClose: (
               <label className="block"><span className="text-[10px] text-fg-faint">AFR ৳</span><input type="number" step="any" min={0} className={num} value={d.afr} onChange={(e) => setField(d.id, "afr", e.target.value)} /></label>
               <label className="block"><span className="text-[10px] text-fg-faint">Income ৳</span><input type="number" step="any" min={0} className={num} value={d.income} onChange={(e) => setField(d.id, "income", e.target.value)} /></label>
             </div>
+            {rateChanges(items.find((i) => i.id === d.id)?.label ?? "").map((c) => (
+              <p key={c.from} className="mt-1.5 rounded-lg bg-emerald-50 px-2 py-1.5 text-[11px] leading-snug text-emerald-800">
+                From {fmtRateDay(c.from)}: <b>৳{c.income.toLocaleString("en-IN")}</b> per unit, by joining / sale date. The Income box above is for sales before that day — leave it as it is.
+              </p>
+            ))}
           </div>
         ))}
       </div>
@@ -1055,7 +1066,7 @@ function EditEntryDialog({ entry, items, onClose, onDone }: { entry: OfficerHist
   const ptsValid = Number.isFinite(ptsNum);
   const overridden = ptsValid && Math.round(ptsNum * 100) / 100 !== autoPts;
   const totalAfr = (item?.afr ?? 0) * q;
-  const totalIncome = (item?.income ?? 0) * q;
+  const totalIncome = (item ? incomePerUnit(item, saleDay(saleDate, entry.date)) : 0) * q;
 
   function submit() {
     setErr(null);

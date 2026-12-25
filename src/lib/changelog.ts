@@ -25,6 +25,15 @@ export const CHANGELOG_FOOTER = {
 /** Newest first. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "2.9.8",
+    date: "2026-12-25",
+    title: "Fuzala Complex commission: ৳20,000 per share from 1 January 2027",
+    changes: [
+      { kind: "changed", text: "Marketing: a Fuzala Complex sale with a joining / sale date of 1 January 2027 or later gives the officer ৳20,000 per share. Every earlier sale stays at ৳15,000, even when its file or entry is edited later. If the date is left empty, the day the file was entered decides." },
+      { kind: "improved", text: "Point values shows the new rate and its starting date under Fuzala Complex, and the Award points and Edit entry boxes preview the commission for the date you pick." },
+    ],
+  },
+  {
     version: "2.9.7",
     date: "2026-12-25",
     title: "2027 policy post: the visitor award is in the points table",

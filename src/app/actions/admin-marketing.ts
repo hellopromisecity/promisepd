@@ -21,6 +21,7 @@ import { diffDetail, withChanges } from "@/lib/admin-guard";
 import { isManager } from "@/lib/auth";
 import { FOLLOWUP_STATUSES, type FollowupStatus } from "@/app/dashboard/marketing/status";
 import { OFFICER_TYPES, type OfficerType } from "@/lib/marketing";
+import { incomePerUnit, saleDay } from "@/lib/commission-rates";
 
 function isStatus(v: unknown): v is FollowupStatus {
   return typeof v === "string" && (FOLLOWUP_STATUSES as readonly string[]).includes(v);
@@ -284,7 +285,7 @@ export async function updatePointEntry(
     await requireManager();
     const admin = getAdmin();
     if (!admin || !entryId) throw new Error("Database is not configured.");
-    const { data: entry } = await admin.from("marketing_point_entries").select("officer_id").eq("id", entryId).maybeSingle();
+    const { data: entry } = await admin.from("marketing_point_entries").select("officer_id, created_at").eq("id", entryId).maybeSingle();
     if (!entry) throw new AuthzError("Entry not found.");
     const qty = round2(Number(input.quantity) || 0); // fractional allowed (e.g. 0.5 শতাংশ)
     if (qty <= 0) throw new Error("Quantity must be greater than 0.");
@@ -298,7 +299,7 @@ export async function updatePointEntry(
       quantity: qty,
       points: pts,
       afr: round2(Number(item.afr || 0) * qty),
-      income: round2(Number(item.income || 0) * qty),
+      income: round2(incomePerUnit(item, saleDay(cleanDate(input.saleDate), entry.created_at)) * qty),
       sale_date: cleanDate(input.saleDate),
       client_name: clean(input.clientName),
       client_id: clean(input.clientId),
@@ -655,7 +656,7 @@ export async function awardPoints(input: {
     if (!item) throw new AuthzError("Point item not found");
     const added = round2(Number(item.points || 0) * qty);
     const afrAdded = round2(Number(item.afr || 0) * qty);
-    const incomeAdded = round2(Number(item.income || 0) * qty);
+    const incomeAdded = round2(incomePerUnit(item, saleDay(cleanDate(input.saleDate))) * qty);
 
     const { data: officer, error: readErr } = await admin
       .from("marketing_officers")

@@ -10,6 +10,7 @@ import { hubCustomer, hubProjectCustomers, hubProjectMeta, type HubCustomer, typ
 import { getProfitConfig, accruedProfitByCustomer } from "@/lib/deposit-profit";
 import { mirrorBookPayment, backfillHubToInvestor, ensureInvestorForHub, ensureMembership, projectIdForName, syncMirrorOnPaymentChange, recomputeInvestorBalance, canonMobile, syncBookFromAppTxn, appProjectMatchesBook } from "@/lib/investor-write";
 import { normalizePaymentMethod, isMissingColumn } from "@/lib/payment-methods";
+import { FUZALA_COMPLEX_ITEM, incomePerUnit, saleDay } from "@/lib/commission-rates";
 
 /** `id` — the row an action created or touched, when the caller chains on it
  *  (e.g. "Create book file" → open that file's edit form). */
@@ -101,7 +102,7 @@ async function mirrorIdsForRow(admin: Admin, hubId: string, uid: string, project
  *  Deposit schemes earn no commission (no entry). */
 const PROJECT_ITEM: Record<string, string> = {
   "fuzala-tower": "ফুজালা টাওয়ার শেয়ার (প্রতি শেয়ার)",
-  "fuzala-complex": "ফুজালা কমপ্লেক্স শেয়ার (প্রতি শেয়ার)",
+  "fuzala-complex": FUZALA_COMPLEX_ITEM,
   "promise-city": "জমি (প্রতি শতাংশ)",
   "ahbab-palace-01": "আহবাব রিয়েল এস্টেট ফ্ল্যাট 1 (প্রতি ফ্ল্যাট)",
   "ahbab-palace-02": "আহবাব রিয়েল এস্টেট ফ্ল্যাট 2 (প্রতি ফ্ল্যাট)",
@@ -193,7 +194,9 @@ const unitsQty = (v: unknown): number => {
  *  officer's points stay in sync with this customer. Returns the entry id. */
 async function syncCommission(
   admin: Admin,
-  cust: { project_key: string; name: string | null; file_no: string | null; joining_date: string | null; reference_officer_id: string | null; commission_entry_id: string | null; shares: string | null },
+  cust: { project_key: string; name: string | null; file_no: string | null; joining_date: string | null; reference_officer_id: string | null; commission_entry_id: string | null; shares: string | null;
+    /** When the file was entered (absent = now) — dates the sale if it has no joining date. */
+    created_at?: string | null },
 ): Promise<string | null> {
   const removeOld = async () => {
     if (!cust.commission_entry_id) return;
@@ -210,9 +213,12 @@ async function syncCommission(
   const item = rec(itemD);
   if (!item) { await removeOld(); return null; }
   const qty = unitsQty(cust.shares);
+  // the commission in force on the sale's own day, so editing an old file
+  // never lifts it to a newer rate (lib/commission-rates.ts)
+  const income = incomePerUnit({ label, income: Number(item.income) }, saleDay(cust.joining_date, cust.created_at));
   const payload = {
     officer_id: officerId, item_label: label, quantity: qty,
-    points: r2(Number(item.points) * qty), afr: r2(Number(item.afr) * qty), income: r2(Number(item.income) * qty),
+    points: r2(Number(item.points) * qty), afr: r2(Number(item.afr) * qty), income: r2(income * qty),
     sale_date: cust.joining_date || null, client_name: cust.name || null, client_id: cust.file_no || null, note: "projectify",
   };
 
@@ -838,7 +844,7 @@ export async function updateHubCustomer(id: string, projectKey: string, input: C
       reference: input.reference || null, reference_officer_id: input.reference_officer_id || null,
       joining_date: input.joining_date || null, total_price: r2(input.total_price), bio,
     }).eq("id", id);
-    const entryId = await syncCommission(admin, { project_key: projectKey, name: input.name, file_no: input.file_no || null, joining_date: input.joining_date || null, reference_officer_id: input.reference_officer_id || null, commission_entry_id: (cur.commission_entry_id as string) ?? null, shares: input.shares || (bio.shares as string) || null });
+    const entryId = await syncCommission(admin, { project_key: projectKey, name: input.name, file_no: input.file_no || null, joining_date: input.joining_date || null, reference_officer_id: input.reference_officer_id || null, commission_entry_id: (cur.commission_entry_id as string) ?? null, created_at: (cur.created_at as string) ?? null, shares: input.shares || (bio.shares as string) || null });
     await HC(admin).update({ commission_entry_id: entryId }).eq("id", id);
 
     // ── a DIFFERENT number means a DIFFERENT person: auto-split shared accounts ──
