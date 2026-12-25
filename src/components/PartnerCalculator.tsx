@@ -8,8 +8,9 @@
  *      OR taps "এই প্রকল্পেই পূরণ" to auto-fill the count needed to hit
  *      the goal using ONLY that product.
  *   3. Live summary updates: total income, total points, gap to goal,
- *      and animated progress bars toward Free Foreign Tour (20 pts) and
- *      Free Umrah (25 pts).
+ *      and animated progress bars toward the year's two prizes
+ *      (PARTNER_AWARDS).  Income counts the commission paid on the sale;
+ *      what follows at the deed / flat handover is shown on its own line.
  *
  *  All numbers render via Intl bn-BD so they show with Bengali digits
  *  and the lakh/crore comma grouping Bangladeshi users expect. */
@@ -54,6 +55,8 @@ export default function PartnerCalculator() {
   const num = (n: number) => (isEn ? String(n) : bnNumber(n));
   const unitOf = (c: { id: string; unit: string }) =>
     isEn ? PARTNER_EN.commissions[c.id]?.unit ?? c.unit : c.unit;
+  const extraWhen = (c: { id: string; extra?: { when: string } }) =>
+    isEn ? PARTNER_EN.commissions[c.id]?.extraWhen ?? c.extra?.when : c.extra?.when;
   const ptWord = (n: number) =>
     isEn ? (n > 1 ? u.pointsWord : u.pointWord) : "পয়েন্ট";
 
@@ -62,16 +65,24 @@ export default function PartnerCalculator() {
     Object.fromEntries(PARTNER_COMMISSIONS.map((c) => [c.id, 0])),
   );
 
-  const { totalIncome, totalPoints } = useMemo(() => {
+  const { totalIncome, totalExtra, totalPoints } = useMemo(() => {
     let income = 0;
+    let extra = 0;
     let points = 0;
     for (const c of PARTNER_COMMISSIONS) {
       const n = counts[c.id] ?? 0;
       income += n * c.commission;
+      extra += n * (c.extra?.amount ?? 0);
       points += n * c.points;
     }
-    return { totalIncome: income, totalPoints: points };
+    return { totalIncome: income, totalExtra: extra, totalPoints: points };
   }, [counts]);
+
+  // The two prizes are alternatives: only the highest one reached is won.
+  const wonAt = PARTNER_AWARDS.reduce(
+    (best, a) => (totalPoints >= a.threshold ? Math.max(best, a.threshold) : best),
+    0,
+  );
 
   const goalHit = totalIncome >= goal;
   const gap = Math.max(0, goal - totalIncome);
@@ -251,6 +262,11 @@ export default function PartnerCalculator() {
                             ৳ {num(c.commission)} · {unitOf(c)}
                             {c.points > 0 ? ` · ${num(c.points)} ${ptWord(c.points)}` : ""}
                           </div>
+                          {c.extra && (
+                            <div className="mt-0.5 text-[11px] text-fg-faint">
+                              + ৳ {num(c.extra.amount)} {extraWhen(c)}
+                            </div>
+                          )}
                         </div>
                         <span
                           className={`shrink-0 inline-flex h-2 w-2 rounded-full ${
@@ -360,6 +376,12 @@ export default function PartnerCalculator() {
                 <div className="mt-1 text-3xl sm:text-4xl font-bold text-grad-rb">
                   ৳ {num(totalIncome)}
                 </div>
+                {totalExtra > 0 && (
+                  <div className="mt-1 text-sm text-fg-muted">
+                    <span className="font-bold text-fg">+ ৳ {num(totalExtra)}</span>{" "}
+                    {isEn ? u.extraLater : "দলিল / ফ্ল্যাট হস্তান্তরের সময়"}
+                  </div>
+                )}
                 <div className="mt-2 text-sm">
                   {goalHit ? (
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-red-tint px-3 py-1 text-xs font-bold text-brand-red">
@@ -403,7 +425,8 @@ export default function PartnerCalculator() {
                     100,
                     Math.round((totalPoints / award.threshold) * 100),
                   );
-                  const won = totalPoints >= award.threshold;
+                  const won = wonAt === award.threshold;
+                  const replaced = wonAt > award.threshold;
                   return (
                     <div key={award.titleEn}>
                       <div className="flex items-baseline justify-between">
@@ -431,6 +454,11 @@ export default function PartnerCalculator() {
                       {won && (
                         <div className="mt-1 text-[11px] font-bold text-brand-red">
                           {isEn ? u.achievedNote : "✓ অর্জন হয়েছে — আলহামদুলিল্লাহ"}
+                        </div>
+                      )}
+                      {replaced && (
+                        <div className="mt-1 text-[11px] text-fg-muted">
+                          {isEn ? u.awardReplaced : "৩৫ পয়েন্টে শুধু উমরাহ, দুটি একসঙ্গে নয়"}
                         </div>
                       )}
                     </div>

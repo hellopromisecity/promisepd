@@ -11,6 +11,7 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { embedVideoLinks } from "@/lib/embed";
 import {
+  BLOG_MOVED,
   BLOG_POSTS,
   BLOG_PROJECTS,
   CATEGORY_META,
@@ -230,6 +231,9 @@ export async function getViewCounts(): Promise<Record<string, number>> {
   const map: Record<string, number> = {};
   for (const r of data as { slug: string; views: number }[]) {
     map[r.slug] = Number(r.views) || 0;
+  }
+  for (const [from, to] of Object.entries(BLOG_MOVED)) {
+    if (map[from]) map[to] = (map[to] ?? 0) + map[from];
   }
   return map;
 }

@@ -224,6 +224,58 @@ export default function BlogArticle({
                               {p}
                             </p>
                           ))}
+                          {section.table && (
+                            <div className="overflow-hidden rounded-2xl border border-border">
+                              <table className="w-full text-left text-sm sm:text-base">
+                                <thead className="bg-bg-soft">
+                                  <tr>
+                                    {section.table.head.map((h) => (
+                                      <th key={h} scope="col" className="px-3 py-3 font-bold text-fg sm:px-5">
+                                        {h}
+                                      </th>
+                                    ))}
+                                  </tr>
+                                </thead>
+                                <tbody className="divide-y divide-border">
+                                  {section.table.rows.map((row) => (
+                                    <tr key={row[0]} className="align-top">
+                                      {row.map((cell, k) => (
+                                        <td
+                                          key={k}
+                                          className={`px-3 py-3 leading-relaxed sm:px-5 ${
+                                            k === 1 ? "whitespace-nowrap font-bold text-fg" : "text-fg-soft"
+                                          }`}
+                                        >
+                                          {cell}
+                                        </td>
+                                      ))}
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </div>
+                          )}
+                          {section.list && (
+                            <ul className="list-disc space-y-2 pl-6 text-base leading-relaxed text-fg-soft marker:text-brand-red sm:text-lg">
+                              {section.list.map((item) => (
+                                <li key={item}>{item}</li>
+                              ))}
+                            </ul>
+                          )}
+                          {section.note && (
+                            <p className="rounded-xl bg-bg-soft px-4 py-3 text-sm leading-relaxed text-fg sm:text-base">
+                              {section.note}
+                            </p>
+                          )}
+                          {section.link && (
+                            <Link
+                              href={lp(section.link.href)}
+                              className="inline-flex items-center gap-2 text-base font-semibold text-brand-blue transition-colors hover:text-brand-blue-dark"
+                            >
+                              {section.link.label}
+                              <ArrowRight className="h-4 w-4 shrink-0" />
+                            </Link>
+                          )}
                         </div>
                       </section>
                     ))}

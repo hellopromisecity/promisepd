@@ -1,6 +1,6 @@
 "use client";
 
-/** Partner-page hero — leads with the "25 referrals → free Umrah + ৳5L
+/** Partner-page hero — leads with the "35 referrals → free Umrah + ৳8.5L
  *  in prizes" hook and a single primary CTA that scrolls down to the
  *  interactive calculator. */
 
@@ -131,7 +131,7 @@ export default function PartnerHero() {
             </div>
           </motion.div>
 
-          {/* Right column — the "25 referrals" hook card */}
+          {/* Right column — the "35 referrals" hook card */}
           <motion.div
             initial={{ opacity: 0, scale: 0.92, y: 24 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -238,7 +238,7 @@ export default function PartnerHero() {
                     ? u.heroFootnote
                         .replace("{start}", periodStart)
                         .replace("{end}", periodEnd)
-                    : `* বছরের সর্বোচ্চ ২৫ পয়েন্টে ফ্রি উমরাহ, ২০ পয়েন্টে ফ্রি বিদেশ ট্যুর। ${periodStart} – ${periodEnd} পর্যন্ত।`}
+                    : `* হিসাব: ${target} জন গ্রাহক, প্রত্যেকে একটি ফুজালা শেয়ার (শেয়ারপ্রতি ২০,০০০ টাকা কমিশন ও ১ পয়েন্ট)। বছরে ৩০ পয়েন্টে বিদেশ ভ্রমণ, ৩৫ পয়েন্টে উমরাহ, দুটি একসঙ্গে নয়। মেয়াদ ${periodStart} – ${periodEnd}।`}
                 </p>
               </div>
             </div>

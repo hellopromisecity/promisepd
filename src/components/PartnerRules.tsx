@@ -1,8 +1,8 @@
 "use client";
 
 /** Commission lookup grid + standalone marketing-rule cards.
- *  Lists every commission line and the four meta-rules (office attendance,
- *  promotion threshold, active-officer qualification, 10% deposit cap). */
+ *  Lists every commission line and the meta-rules (office attendance,
+ *  promotion, active-officer qualification, 10% deposit cap, payment). */
 
 import { motion } from "framer-motion";
 import { BadgeCheck, FileText } from "lucide-react";
@@ -50,7 +50,7 @@ export default function PartnerRules() {
             </span>
           </div>
           <h2 className="mt-5 text-3xl sm:text-4xl lg:text-5xl font-bold leading-[1.15]">
-            {isEn ? u.rulesH1A : "২০২৬-এর"}{" "}
+            {isEn ? u.rulesH1A : "২০২৭-এর"}{" "}
             <span className="text-grad">
               {isEn ? u.rulesH1Grad : "কমিশন স্ট্রাকচার"}
             </span>
@@ -102,6 +102,12 @@ export default function PartnerRules() {
                 <div className="mt-2 text-2xl sm:text-3xl font-bold text-grad-rb">
                   ৳ {num(c.commission)}
                 </div>
+                {c.extra && (
+                  <div className="mt-1 text-sm font-semibold text-fg-soft">
+                    + ৳ {num(c.extra.amount)}{" "}
+                    {isEn ? PARTNER_EN.commissions[c.id]?.extraWhen ?? c.extra.when : c.extra.when}
+                  </div>
+                )}
                 <p className="mt-2 text-sm text-fg-muted leading-relaxed">
                   {isEn ? PARTNER_EN.commissions[c.id]?.description ?? c.description : c.description}
                 </p>

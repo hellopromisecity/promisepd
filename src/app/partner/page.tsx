@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { PARTNER_HEADLINE } from "@/lib/partner";
+import { PARTNER_HEADLINE, bnNumber } from "@/lib/partner";
 import PartnerView from "@/components/PartnerView";
 import JsonLd from "@/components/JsonLd";
 import { breadcrumbSchema } from "@/lib/schema";
@@ -9,7 +9,7 @@ const SITE_URL = getSiteUrl();
 const OG_IMAGE = absoluteUrl("/og-image.jpg");
 
 const PAGE_TITLE = "পার্টনার হোন — নিজের আয়ের লক্ষ্য নিজে ঠিক করুন";
-const PAGE_DESC = `প্রমিস গ্রুপের পার্টনার প্রোগ্রাম। মাত্র ${PARTNER_HEADLINE.referralsTarget} জন রেফার করে ফ্রি উমরাহ + ৳ ${PARTNER_HEADLINE.totalValueBn} টাকার পুরস্কার। ক্যালকুলেটরে আয়ের লক্ষ্য সেট করুন, প্ল্যান বানান।`;
+const PAGE_DESC = `প্রমিস গ্রুপের পার্টনার প্রোগ্রাম। মাত্র ${bnNumber(PARTNER_HEADLINE.referralsTarget)} জন রেফার করে ফ্রি উমরাহ + ৳ ${PARTNER_HEADLINE.totalValueBn} টাকার পুরস্কার। ক্যালকুলেটরে আয়ের লক্ষ্য সেট করুন, প্ল্যান বানান।`;
 
 export const metadata: Metadata = {
   title: PAGE_TITLE,

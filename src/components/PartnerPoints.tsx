@@ -1,8 +1,8 @@
 "use client";
 
-/** Points system + two annual rewards (Free Foreign Tour @ 20 pts,
- *  Free Umrah @ 25 pts).  Designed as a "ladder" so it's instantly
- *  clear how points stack toward each reward.
+/** Points system + the year's two rewards (PARTNER_AWARDS), the long-term
+ *  Hajj award, and the list of what earns points.  Designed as a "ladder"
+ *  so it's instantly clear how points stack toward each reward.
  *
  *  Each reward card now sits on top of an actual destination photo
  *  (Kaaba for Umrah, an iconic international landmark for the tour),
@@ -10,11 +10,13 @@
  *  Same premium overlay system used on the Madina partner hero. */
 
 import Image from "next/image";
+import Link from "next/link";
 import { motion } from "framer-motion";
-import { Plane, Sparkles, Star } from "lucide-react";
+import { ArrowRight, Plane, Sparkles, Star } from "lucide-react";
 import {
   POINT_RULES,
   PARTNER_AWARDS,
+  PARTNER_HAJJ_AWARD,
   PARTNER_PERIOD,
   bnNumber,
 } from "@/lib/partner";
@@ -46,6 +48,8 @@ export default function PartnerPoints() {
   const points = isEn
     ? POINT_RULES.map((p, i) => ({ ...p, ...PARTNER_EN.points[i] }))
     : POINT_RULES;
+  const hajj = isEn ? { ...PARTNER_HAJJ_AWARD, ...PARTNER_EN.hajjAward } : PARTNER_HAJJ_AWARD;
+  const policyHref = `${isEn ? "/en" : ""}/blog/2027-marketing-rules-update`;
 
   return (
     <section className="relative py-20 sm:py-28 bg-bg-soft">
@@ -140,6 +144,41 @@ export default function PartnerPoints() {
           })}
         </div>
 
+        <p className="mt-4 text-center text-sm text-fg-muted leading-relaxed">
+          {isEn
+            ? u.oneAwardOnly
+            : "৩০ পয়েন্টে বিদেশ ভ্রমণ ও ৩৫ পয়েন্টে উমরাহ দুটি আলাদা পুরস্কার। ৩৫ পয়েন্ট অর্জন করলে শুধু উমরাহ, দুটি একসঙ্গে নয়।"}
+        </p>
+
+        {/* Long-term Hajj award — lifetime points, so it stands apart
+            from the two yearly prizes. */}
+        <motion.div
+          initial={{ opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: "-50px" }}
+          transition={{ duration: 0.5, delay: 0.1 }}
+          className="mt-6 rounded-3xl bg-gradient-to-br from-brand-blue to-brand-blue-dark p-6 sm:p-8 text-white shadow-xl"
+        >
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-8">
+            <div className="shrink-0">
+              <div className="text-[11px] uppercase tracking-[0.2em] text-white/80">
+                {isEn ? u.target : "লক্ষ্য"}
+              </div>
+              <div className="text-4xl font-bold text-[#FFD27A]">
+                {num(hajj.threshold)}{" "}
+                <span className="text-base font-semibold text-white">
+                  {isEn ? u.pointsWord : "পয়েন্ট"}
+                </span>
+              </div>
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-xl sm:text-2xl font-bold leading-tight">{hajj.title}</h3>
+              <div className="mt-1 text-xs font-semibold text-white/80">{hajj.period}</div>
+              <p className="mt-2 text-sm text-white/90 leading-relaxed">{hajj.body}</p>
+            </div>
+          </div>
+        </motion.div>
+
         {/* Point earning table */}
         <motion.div
           initial={{ opacity: 0, y: 24 }}
@@ -163,8 +202,13 @@ export default function PartnerPoints() {
                 key={p.item}
                 className="flex items-start justify-between gap-4 py-3.5"
               >
-                <span className="text-sm sm:text-base text-fg-soft leading-relaxed">
+                <span className="min-w-0 text-sm sm:text-base text-fg-soft leading-relaxed">
                   {p.item}
+                  {p.note && (
+                    <span className="mt-1 block text-xs sm:text-sm text-fg-muted">
+                      {p.note}
+                    </span>
+                  )}
                 </span>
                 <span className="shrink-0 text-sm sm:text-base font-bold text-grad-rb whitespace-nowrap">
                   {p.points}
@@ -172,6 +216,14 @@ export default function PartnerPoints() {
               </li>
             ))}
           </ul>
+
+          <Link
+            href={policyHref}
+            className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-brand-blue hover:text-brand-blue-dark transition-colors"
+          >
+            {isEn ? u.readPolicy : "২০২৭ সালের পুরো নীতিমালা পড়ুন"}
+            <ArrowRight className="h-4 w-4" />
+          </Link>
         </motion.div>
       </div>
     </section>

@@ -82,7 +82,7 @@ export const STORY_EN = {
 export const PARTNER_EN = {
   metaTitle: "Become a Partner — Set Your Own Income Goals",
   metaDesc:
-    "The Promise Group Partner Program. Refer just 25 people for a chance to earn a free Umrah plus ৳5,25,000 in rewards. Set your income goal in the calculator and build your plan.",
+    "The Promise Group Partner Program. Refer just 35 people for a chance to earn a free Umrah plus ৳8,50,000 in rewards. Set your income goal in the calculator and build your plan.",
   ctaEyebrow: "Start Today",
   ctaHeadPlain: "Your partnership journey is just",
   ctaHeadAccent: "one phone call away.",
@@ -91,38 +91,49 @@ export const PARTNER_EN = {
   sendMsg: "Send Message",
   /** keyed by commission id */
   commissions: {
-    "fuzala-tower": { unit: "per share", description: "A limited number of shares remain with the company — the highest commission on every sale." },
-    "fuzala-complex": { unit: "per share", description: "An attractive commission on every Fuzala Complex share you sell." },
-    "land": { unit: "per decimal", description: "A guaranteed commission on every decimal of land sold." },
-    "ahbab-flat": { unit: "per flat", description: "One flat sold equals a remarkable month's income." },
-    "officer-recruit": { unit: "per officer", description: "Earned by Marketing Directors for every active officer they recruit." },
-    "umrah": { unit: "per passenger", description: "Extra income on every Umrah passenger booking." },
-    "hajj": { unit: "per passenger", description: "Income on every Hajj passenger booking." },
-  } as Record<string, { unit: string; description: string }>,
+    "fuzala-complex": { unit: "per share", extraWhen: "at the deed", description: "On every Fuzala Complex share you sell." },
+    "fuzala-tower": { unit: "per share", extraWhen: "at the deed", description: "On the remaining shares held by the company." },
+    "land": { unit: "per decimal", extraWhen: "at the deed", description: "On every decimal of land you sell." },
+    "ahbab-flat": { unit: "per flat share", extraWhen: "at flat handover", description: "On every flat share you sell." },
+    "officer-recruit": { unit: "per officer", description: "For every new active marketing officer recruited." },
+    "umrah": { unit: "per passenger", description: "For every Umrah passenger you bring." },
+    "hajj": { unit: "per passenger", description: "For every Hajj passenger you bring." },
+  } as Record<string, { unit: string; extraWhen?: string; description: string }>,
   /** index-aligned with PARTNER_RULES */
   rules: [
-    { tag: "Office Attendance", title: "One office day a week for Directors", body: "Only Marketing Directors are required to be in the office at least one day a week (10:00 AM – 5:00 PM). Office travel costs, mobile recharge, and lunch are all covered by Promise — Alhamdulillah." },
-    { tag: "Promotion", title: "5 officers = ৳1,00,000 + Director post", body: "When a Marketing Officer recruits 5 active Marketing Officers, they earn a ৳1,00,000 commission and are promoted directly to the post of Marketing Director." },
-    { tag: "Active Status", title: "Active Officer status at a minimum of 5 points", body: "Earn a minimum of 5 points in sales to be recognized as an Active Marketing Officer." },
-    { tag: "Deposit Condition", title: "Client deposit = at least 10x the commission", body: "Please note carefully — to qualify for a commission, that commission must be equal to or less than 10% of the amount the client has deposited into the relevant project." },
+    { tag: "Office Attendance", title: "One office day a week for Directors", body: "Only Marketing Directors are required to be in the office at least one day a week, from 10:00 AM to 5:00 PM. Travel costs, mobile recharge and lunch are provided by the company." },
+    { tag: "Promotion", title: "5 officers = ৳1,00,000 + Director post", body: "A Marketing Officer who recruits 5 active Marketing Officers on their own initiative earns ৳20,000 for each, ৳1,00,000 in total, and is appointed Marketing Director." },
+    { tag: "Active Status", title: "Active Officer at a minimum of 5 points", body: "Earning at least 5 points through sales makes a Marketing Officer an Active Marketing Officer." },
+    { tag: "Deposit Condition", title: "Client deposit = at least 10x the commission", body: "The client's deposit in the relevant project must be at least 10 times the commission. In other words, the commission stays within 10% of the amount deposited." },
+    { tag: "Payment", title: "Commission is paid after verification", body: "Commission is paid once the client's money is deposited, the sale is confirmed and the accounts department has verified it. The extra commission for the deed and flat handover is paid after that work is completed." },
+    { tag: "Correct Information", title: "False information cancels commission and points", body: "Commission and points earned through a fake sale or wrong information will be cancelled. Any dispute is settled by the company's records and the decision of the management." },
   ],
   /** index-aligned with POINT_RULES */
   points: [
-    { item: "Fuzala Tower (per share)", points: "1 point" },
-    { item: "Fuzala Complex (per share)", points: "1 point" },
-    { item: "Per decimal of land", points: "1 point" },
-    { item: "Active Marketing Officer recruitment", points: "2 points" },
-    { item: "Ahbab Real Estate Flat", points: "5 points" },
-    { item: "Like / comment / share on a Promise City page post (within 72 hours)", points: ".20 point/post" },
-    { item: "On-time attendance at meetings (announced from time to time)", points: "As announced" },
-  ],
-  /** keyed by threshold */
+    { item: "Fuzala Tower (per share sold)", points: "1 point" },
+    { item: "Fuzala Complex (per share sold)", points: "1 point" },
+    { item: "Land (per decimal sold)", points: "1 point" },
+    { item: "Ahbab Real Estate (per flat share sold)", points: "5 points" },
+    { item: "Active Marketing Officer recruited (per person)", points: "2 points" },
+    { item: "Like, comment and share on a Facebook post (per post)", points: "0.2 point", note: "The company's page will publish 5 posts a month, 60 in the year. All three — like, comment and share — must be done on the same post within 72 hours of publishing. If one is missing, that post earns no points." },
+    { item: "Top 3 visitor-bringers of the year", points: "0.2 point", note: "The three who bring the most genuine, qualified visitors to the projects in 2027. Each also receives ৳10,000 in cash." },
+    { item: "On-time attendance at meetings", points: "Extra points", note: "As decided by the management." },
+  ] as { item: string; points: string; note?: string }[],
+  /** keyed by threshold (20 / 25 are the 2026 prizes, still on the
+   *  leaderboard until that year closes) */
   awards: {
     20: { title: "Free Foreign Tour", description: "Earn 20 points for an international tour at the company's expense." },
     25: { title: "Free Umrah", description: "Earn 25 points for a free journey to the House of Allah." },
+    30: { title: "Free Foreign Tour", description: "Earn 30 points for a foreign tour at the company's expense." },
+    35: { title: "Free Umrah", description: "Earn 35 points to perform Umrah at the company's expense." },
   } as Record<number, { title: string; description: string }>,
-  periodStart: "1 January 2026",
-  periodEnd: "31 December 2026",
+  hajjAward: {
+    title: "The opportunity to perform Hajj",
+    period: "From the company's founding to 31 December 2029",
+    body: "Anyone who earns 200 points in total, from the company's founding to 31 December 2029, will perform Hajj free of cost under the company's own arrangement. Valid points from earlier years count. If several people reach 200 points, each of them gets this opportunity.",
+  },
+  periodStart: "1 January 2027",
+  periodEnd: "31 December 2027",
   /** Partner-page UI chrome (hero / calculator / rules / points). */
   ui: {
     // hero
@@ -152,7 +163,7 @@ export const PARTNER_EN = {
     totalReward: "Total reward",
     // footnote uses {start}/{end}
     heroFootnote:
-      "* Up to a free Umrah at 25 points for the year, and a free foreign tour at 20 points. Valid {start} – {end}.",
+      "* Based on 35 customers taking one Fuzala share each (৳20,000 commission and 1 point per share). 30 points in the year earn a foreign tour, 35 points earn an Umrah — one or the other, not both. Valid {start} – {end}.",
     // calculator
     calcEyebrow: "Income calculator",
     calcH1A: "Set your own",
@@ -180,12 +191,14 @@ export const PARTNER_EN = {
     totalPoints: "Total points",
     totalSales: "Total sales",
     achievedNote: "✓ Achieved — Alhamdulillah",
+    awardReplaced: "At 35 points the prize is Umrah, not both",
+    extraLater: "at the deed / flat handover",
     calcFootnote:
       "* To qualify, the commission must be within 10% of the client's deposit. This calculation is indicative — the marketing office finalises the figures.",
     target: "Target",
     // rules
     rulesEyebrow: "Marketing rules",
-    rulesH1A: "The 2026",
+    rulesH1A: "The 2027",
     rulesH1Grad: "commission structure",
     rulesSub:
       "Effective from {start} — all previous policies cancelled. Transparent, direct, with no hidden conditions.",
@@ -197,6 +210,9 @@ export const PARTNER_EN = {
     pointsSub:
       "Earn points from {start} – {end}. Reach a set threshold and the company covers a free reward.",
     howToEarn: "How to earn points",
+    oneAwardOnly:
+      "The foreign tour at 30 points and the Umrah at 35 points are two separate prizes. Whoever earns 35 points gets the Umrah only, not both.",
+    readPolicy: "Read the full 2027 policy",
   },
   /** keyed by role key */
   roles: {
@@ -205,7 +221,7 @@ export const PARTNER_EN = {
     active: { label: "Active Marketing Officer", sub: "Minimum 5 points" },
     officer: { label: "Marketing Officer", sub: "1–4 points" },
   } as Record<string, { label: string; sub: string }>,
-  headline: { cashMin: "3,75,000", umrahValue: "1,50,000", totalValue: "5,25,000" },
+  headline: { cashMin: "7,00,000", umrahValue: "1,50,000", totalValue: "8,50,000" },
 };
 
 /* ── GALLERY ────────────────────────────────────────────────────────── */

@@ -25,6 +25,16 @@ export const CHANGELOG_FOOTER = {
 /** Newest first. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "2.9.5",
+    date: "2026-12-25",
+    title: "Website: the 2027 marketing policy",
+    changes: [
+      { kind: "new", text: "The blog's pinned post is now the 2027 marketing policy, in Bangla and English: commission with the extra paid at the deed or flat handover, the point rules, the 30 / 35 point prizes, the visitor award, the 200-point Hajj award, promotion and payment conditions. It replaces the 2026 post, and old links to that post open the new one." },
+      { kind: "changed", text: "Partner page: the 2026 rules are gone and the 2027 ones are in — commission cards, point list, prizes (foreign tour at 30 points, Umrah at 35, one or the other), the Hajj award, the calculator and the offer card at the top (35 customers, ৳7,00,000 commission + Umrah)." },
+      { kind: "changed", text: "The public leaderboard keeps the 2026 dates and prizes until 31 December 2026, then switches to 2027 by itself." },
+    ],
+  },
+  {
     version: "2.9.4",
     date: "2026-12-24",
     title: "The office attendance machine connects straight to the dashboard",

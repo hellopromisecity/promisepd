@@ -4,7 +4,7 @@ import LeaderboardView from "@/components/LeaderboardView";
 import { breadcrumbSchema } from "@/lib/schema";
 import { getSiteUrl, absoluteUrl } from "@/lib/site-url";
 import { LEADERBOARD_EN } from "@/lib/pages.en";
-import { getLeaderboardData } from "@/app/leaderboard/page";
+import { getLeaderboardData, getLeaderboardSeason } from "@/app/leaderboard/page";
 
 export const revalidate = 120;
 
@@ -52,12 +52,12 @@ export default async function EnLeaderboardPage() {
     { name: "Home", url: `${SITE_URL}/en` },
     { name: "Leaderboard", url: `${SITE_URL}/en/leaderboard` },
   ]);
-  const { officers, entries } = await getLeaderboardData();
+  const [{ officers, entries }, season] = await Promise.all([getLeaderboardData(), getLeaderboardSeason()]);
 
   return (
     <>
       <JsonLd data={breadcrumb} />
-      <LeaderboardView officers={officers} entries={entries} />
+      <LeaderboardView officers={officers} entries={entries} season={season} />
     </>
   );
 }

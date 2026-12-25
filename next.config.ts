@@ -50,6 +50,18 @@ const nextConfig: NextConfig = {
         destination: "/:slug",
         permanent: true,
       },
+      // The yearly marketing policy post moved to its 2027 address — the
+      // links already shared keep working (see BLOG_MOVED in src/lib/blog.ts).
+      {
+        source: "/blog/2026-marketing-rules-update",
+        destination: "/blog/2027-marketing-rules-update",
+        permanent: true,
+      },
+      {
+        source: "/en/blog/2026-marketing-rules-update",
+        destination: "/en/blog/2027-marketing-rules-update",
+        permanent: true,
+      },
       // The admin dashboard moved from /admin to /dashboard — keep old
       // bookmarks / links working.
       { source: "/admin", destination: "/dashboard", permanent: true },

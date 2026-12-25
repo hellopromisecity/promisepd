@@ -9,7 +9,7 @@ import Link from "next/link";
 import { Trophy, Crown, Medal, Award, Sparkles, ArrowRight, Plane, Wallet } from "lucide-react";
 import LeaderboardControls, { type Period, type RoleOption } from "./LeaderboardControls";
 import PropertyBackdrop from "./PropertyBackdrop";
-import { PARTNER_AWARDS, PARTNER_PERIOD } from "@/lib/partner";
+import type { PartnerSeason } from "@/lib/partner";
 import { LEADERBOARD_EN, PARTNER_EN } from "@/lib/pages.en";
 import { useLocale } from "./LocaleProvider";
 
@@ -76,17 +76,19 @@ function useCountUp(target: number, durationMs = 1700) {
 }
 
 export default function LeaderboardView({
-  officers = [], entries = [],
+  officers = [], entries = [], season,
 }: {
   officers?: LbOfficer[]; entries?: LbEntry[];
+  /** The policy year being counted — its dates and prizes. */
+  season: PartnerSeason;
 }) {
   const isEn = useLocale() === "en";
   const L = LEADERBOARD_EN;
   const lp = (href: string) => (isEn ? `/en${href}` : href);
   const num = (n: number) => (isEn ? String(n) : new Intl.NumberFormat("bn-BD").format(Math.round(n * 100) / 100));
 
-  const periodStart = isEn ? PARTNER_EN.periodStart : PARTNER_PERIOD.startBn;
-  const periodEnd = isEn ? PARTNER_EN.periodEnd : PARTNER_PERIOD.endBn;
+  const periodStart = isEn ? season.startEn : season.startBn;
+  const periodEnd = isEn ? season.endEn : season.endBn;
 
   const [query, setQuery] = useState("");
   const [role, setRole] = useState("all");
@@ -206,7 +208,7 @@ export default function LeaderboardView({
       <section className="relative pb-12">
         <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
           <div className="grid sm:grid-cols-2 gap-4">
-            {PARTNER_AWARDS.map((award) => {
+            {season.awards.map((award) => {
               const Icon = award.accent === "red" ? Sparkles : Plane;
               const en = PARTNER_EN.awards[award.threshold];
               const title = isEn ? en?.title ?? award.titleEn : award.titleBn;

@@ -2,11 +2,13 @@
  *  Bengali BLOG_POSTS (preserving order, dates, icons, category, cover)
  *  and overlay the English text from here when locale is "en". */
 
+import type { BlogSection } from "@/lib/blog";
+
 export type BlogEn = {
   title: string;
   excerpt: string;
   intro: string;
-  sections: { heading: string; body: string[] }[];
+  sections: BlogSection[];
   closing: string;
 };
 
@@ -39,20 +41,105 @@ export const BLOG_PROJECT_EN: Record<string, string> = {
 };
 
 export const BLOG_EN: Record<string, BlogEn> = {
-  "2026-marketing-rules-update": {
-    title: "2026 Marketing Rules Update — New Opportunities for Partners",
+  "2027-marketing-rules-update": {
+    title: "Marketing Policy 2027: Commission, Promotion and Rewards",
     excerpt:
-      "Effective from 1 January 2026 — a new commission structure, points system, and the chance to earn a free Umrah and overseas tour. A complete guide to what you need to do as a partner.",
+      "Effective from 1 January 2027. ৳20,000 commission on a Fuzala share and ৳5,000 more at the deed. A foreign tour at 30 points, Umrah at 35, and Hajj at 200 points in total by the end of 2029.",
     intro:
-      "An important announcement for the partners and marketing team of Promise Group — as of 1 January 2026, our entire marketing policy has been redesigned. All previous rules have been replaced with a more transparent and more rewarding framework, one in which every partner can set their own income goals.",
+      "Promise Group's new policy for Marketing Directors and Marketing Officers takes effect on 1 January 2027 and runs to 31 December 2027. All the rules on commission, points, promotion and rewards are set out below.",
     sections: [
-      { heading: "Why This Change", body: ["Promise Group's 15+ years of experience have taught us one thing: our marketing team is our greatest strength. That is why, in this new framework, we have made the path to career growth just as clear as the path to higher earnings for our partners.", "The old rules carried a great deal of complexity — commissions varied from project to project, and the points system was unclear. In the new framework, every line item is transparent, so any member can know at the very start of the month exactly what they will achieve by the end of the year."] },
-      { heading: "The New Commission Structure", body: ["Commissions have been set as follows: 20,000 Taka on a Fuzala Tower share, 15,000 Taka on a Fuzala Complex share, 10,000 Taka per decimal of land, and 50,000 Taka on an Ahbab Real Estate flat.", "Beyond this, there is 20,000 Taka for recruiting an active marketing officer, and recruiting 5 officers at once earns a 1 Lakh Taka bonus along with direct appointment to the position of Marketing Director. There are also separate commissions for booking Hajj and Umrah pilgrims."] },
-      { heading: "Points System and Rewards", body: ["Points will accumulate with every sale and recruitment — 1 point per Fuzala share, 5 points per Ahbab flat, and 2 points per officer recruited. At the end of the year, 20 points earn a free overseas tour at the company's expense, and 25 points earn a free Umrah.", "Even liking, commenting on, or sharing a Promise City page post within 72 hours will add 0.20 points each. Separate points will also be announced for arriving at meetings on time."] },
-      { heading: "What You Need to Do as a Partner", body: ["First, go to the Partner page, set your monthly or annual income goal in the calculator, and see how many sales from which project will get you to that goal. Then come to the marketing office to complete your training and onboarding.", "Marketing Directors are required to be present in the office at least one day a week (10:00 AM to 5:00 PM). Travel costs, mobile recharge, and lunch are all covered by the company — Alhamdulillah."] },
+      {
+        heading: "Sales Commission",
+        body: ["Commission on shares and land comes in two steps: once on the sale, and again when the deed is executed. For flat shares, the second step is at flat handover."],
+        table: {
+          head: ["Item", "On sale", "Extra"],
+          rows: [
+            ["Fuzala Complex, per share", "৳20,000", "৳5,000 (at the deed)"],
+            ["Fuzala Tower, per share", "৳20,000", "৳5,000 (at the deed)"],
+            ["Land, per decimal", "৳10,000", "৳5,000 (at the deed)"],
+            ["Ahbab Real Estate, per flat share", "৳50,000", "৳10,000 (at flat handover)"],
+            ["Umrah passenger, per person", "৳5,000", "—"],
+            ["Hajj passenger, per person", "৳10,000", "—"],
+          ],
+        },
+        note: "The Fuzala Tower commission applies to the remaining shares held by the company.",
+      },
+      {
+        heading: "How Points Are Earned",
+        body: ["From 1 January to 31 December 2027, points are counted as follows."],
+        table: {
+          head: ["Activity", "Points"],
+          rows: [
+            ["Each Fuzala Tower share sold", "1"],
+            ["Each Fuzala Complex share sold", "1"],
+            ["Each decimal of land sold", "1"],
+            ["Each Ahbab Real Estate flat share sold", "5"],
+            ["Each active marketing officer recruited", "2"],
+            ["Like, comment and share on a Facebook post (per post)", "0.2"],
+          ],
+        },
+      },
+      {
+        heading: "Points for Facebook Posts and Meetings",
+        body: [],
+        list: [
+          "The company's Facebook page will publish 5 posts a month, 60 in the year.",
+          "All three — like, comment and share — must be done on the same post within 72 hours of publishing. Completing all three earns 0.2 point for that post.",
+          "If any one of the three is missing, that post earns no points.",
+          "Attending company meetings on time earns extra points, as decided by the management.",
+        ],
+      },
+      {
+        heading: "Foreign Tour at 30 Points, Umrah at 35",
+        body: ["Earning 30 points in 2027 brings a foreign tour at the company's expense. Earning 35 points brings Umrah at the company's expense."],
+        note: "These are two separate prizes. Whoever earns 35 points gets the Umrah only, not the tour and the Umrah together.",
+      },
+      {
+        heading: "Award for Bringing the Most Visitors",
+        body: ["The three people who bring the most genuine, qualified visitors to the company's projects in 2027 will each receive ৳10,000 in cash and an extra 0.2 point."],
+      },
+      {
+        heading: "Hajj at 200 Points in Total",
+        body: ["This is a long-term award. Anyone who earns 200 points in total, from the company's founding to 31 December 2029, will perform Hajj free of cost under the company's own arrangement."],
+        list: [
+          "Valid points earned in earlier years are included in this count.",
+          "If several people reach 200 points, each of them gets the opportunity separately.",
+          "The company arranges everything needed for the Hajj.",
+          "The company's approved sales and marketing records are the final basis for verifying points.",
+          "The Hajj arrangement is subject to the relevant government rules, visa and approval.",
+        ],
+      },
+      {
+        heading: "Recruitment and Promotion",
+        body: [],
+        list: [
+          "A Marketing Officer who earns at least 5 points through sales is recognised as an Active Marketing Officer.",
+          "A Marketing Director earns ৳20,000 for every new active marketing officer recruited.",
+          "A Marketing Officer who recruits 5 active marketing officers on their own initiative earns ৳20,000 for each, ৳1,00,000 in total, and is appointed Marketing Director.",
+        ],
+      },
+      {
+        heading: "Office Attendance for Directors",
+        body: ["This rule is for Marketing Directors only. They must be in the office at least one day a week, from 10:00 AM to 5:00 PM. Travel costs, mobile recharge and lunch are provided by the company."],
+      },
+      {
+        heading: "Conditions for Receiving Commission",
+        body: ["The client's deposit in the relevant project must be at least 10 times the commission. For a ৳20,000 commission, for example, the client must have deposited at least ৳2,00,000."],
+        list: [
+          "Commission is paid once the client's money is deposited, the sale is confirmed and the accounts department has verified it.",
+          "The extra commission for the deed and flat handover is paid after that work is completed.",
+          "Points for sales, recruitment and all other activities are counted by the company's approved records.",
+          "Any attempt to earn commission or points through a fake sale or false information will cancel the commission and points concerned.",
+          "Any dispute is settled by the company's records and the decision of the management.",
+        ],
+      },
+      {
+        heading: "Earlier Policies Cancelled",
+        body: ["From 1 January 2027, all earlier policies on sales and commission are cancelled and this new policy applies. The management reserves the right to amend, add to or change it as the business and circumstances require."],
+        link: { href: "/partner#calculator", label: "Work out your commission and points on the Partner page" },
+      },
     ],
-    closing:
-      "This new framework is not merely a path to income — it is an opportunity to build a professional career. Join the Promise family: deliver the address of people's dreams to them, and earn the chance to see the House of Allah in your own lifetime.",
+    closing: "By approval of the management, Promise Group. We Build Your Trust.",
   },
   "fuzala-tower-flagship": {
     title: "Fuzala Tower — Why It Is Promise City's Flagship",

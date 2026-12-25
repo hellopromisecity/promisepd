@@ -6,6 +6,7 @@ import { getSiteUrl, absoluteUrl } from "@/lib/site-url";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { officerTypeLabel } from "@/lib/marketing";
 import { auditEntries, adjustTotals, adjustEntry } from "@/lib/marketing-balance";
+import { seasonAt, type PartnerSeason } from "@/lib/partner";
 
 const SITE_URL = getSiteUrl();
 const OG_IMAGE = absoluteUrl("/og-image.jpg");
@@ -33,6 +34,12 @@ export const metadata: Metadata = {
 // Re-rendered when points change (awardPoints calls revalidatePath), and
 // at most every couple of minutes otherwise — stays cached/fast.
 export const revalidate = 120;
+
+/** The policy year the board is counting now (re-read on every refresh, so
+ *  the new year's dates and prizes take over on 1 January by themselves). */
+export async function getLeaderboardSeason(): Promise<PartnerSeason> {
+  return seasonAt(new Date());
+}
 
 /** Marketing officers + their point entries for the live board. */
 export async function getLeaderboardData(): Promise<{ officers: LbOfficer[]; entries: LbEntry[] }> {
@@ -81,12 +88,12 @@ export default async function LeaderboardPage() {
     { name: "হোম", url: SITE_URL },
     { name: "লিডারবোর্ড", url: `${SITE_URL}/leaderboard` },
   ]);
-  const { officers, entries } = await getLeaderboardData();
+  const [{ officers, entries }, season] = await Promise.all([getLeaderboardData(), getLeaderboardSeason()]);
 
   return (
     <>
       <JsonLd data={breadcrumb} />
-      <LeaderboardView officers={officers} entries={entries} />
+      <LeaderboardView officers={officers} entries={entries} season={season} />
     </>
   );
 }

@@ -1,6 +1,7 @@
 /** Partner program data — commission rules, point system, awards.
- *  All numbers reflect the 2026 marketing-rules update issued by the
- *  Promise board, effective 1 January 2026 – 31 December 2026.
+ *  All numbers come from the 2027 marketing policy issued by Promise
+ *  Group's management ("২০২৭ সালের মার্কেটিং নীতিমালা, কমিশন, পদোন্নতি ও
+ *  পুরস্কার কাঠামো"), effective 1 January 2027 – 31 December 2027.
  *
  *  Pure data, no runtime imports, so the same module is consumable from
  *  Server Components and the interactive calculator (client). */
@@ -11,8 +12,10 @@ export type PartnerCommission = {
   nameEn: string;
   /** Bangla unit phrase shown next to the commission — e.g. "প্রতি শেয়ার". */
   unit: string;
-  /** Commission in BDT per single unit. */
+  /** Commission in BDT per single unit, paid on the sale. */
   commission: number;
+  /** Further commission per unit, paid later (deed / flat handover). */
+  extra?: { amount: number; when: string };
   /** Points awarded per single unit (0 for Hajj/Umrah passengers). */
   points: number;
   description: string;
@@ -22,25 +25,26 @@ export type PartnerCommission = {
 /** Every commission line item — drives the rules grid + calculator counters. */
 export const PARTNER_COMMISSIONS: PartnerCommission[] = [
   {
+    id: "fuzala-complex",
+    nameBn: "ফুজালা কমপ্লেক্স শেয়ার",
+    nameEn: "Fuzala Complex Share",
+    unit: "প্রতি শেয়ার",
+    commission: 20000,
+    extra: { amount: 5000, when: "দলিলের সময়" },
+    points: 1,
+    description: "ফুজালা কমপ্লেক্সের প্রতিটি শেয়ার বিক্রয়ে।",
+    accent: "blue",
+  },
+  {
     id: "fuzala-tower",
     nameBn: "ফুজালা টাওয়ার শেয়ার",
     nameEn: "Fuzala Tower Share",
     unit: "প্রতি শেয়ার",
     commission: 20000,
+    extra: { amount: 5000, when: "দলিলের সময়" },
     points: 1,
-    description:
-      "কোম্পানির হাতে সীমিত কিছু শেয়ার — প্রতিটি সেলস-এ সর্বোচ্চ কমিশন।",
+    description: "কোম্পানির হাতে থাকা অবশিষ্ট শেয়ার বিক্রয়ে।",
     accent: "red",
-  },
-  {
-    id: "fuzala-complex",
-    nameBn: "ফুজালা কমপ্লেক্স শেয়ার",
-    nameEn: "Fuzala Complex Share",
-    unit: "প্রতি শেয়ার",
-    commission: 15000,
-    points: 1,
-    description: "ফুজালা কমপ্লেক্সের শেয়ার সেলস-এ আকর্ষণীয় কমিশন।",
-    accent: "blue",
   },
   {
     id: "land",
@@ -48,18 +52,20 @@ export const PARTNER_COMMISSIONS: PartnerCommission[] = [
     nameEn: "Land",
     unit: "প্রতি শতাংশ",
     commission: 10000,
+    extra: { amount: 5000, when: "দলিলের সময়" },
     points: 1,
-    description: "প্রতি শতাংশ জমি সেলস-এ নিশ্চিত কমিশন।",
+    description: "প্রতি শতাংশ জমি বিক্রয়ে।",
     accent: "ash",
   },
   {
     id: "ahbab-flat",
-    nameBn: "আহবাব রিয়েল এস্টেট ফ্ল্যাট",
-    nameEn: "Ahbab Real Estate Flat",
-    unit: "প্রতি ফ্ল্যাট",
+    nameBn: "আহবাব রিয়েল এস্টেট ফ্ল্যাট শেয়ার",
+    nameEn: "Ahbab Real Estate Flat Share",
+    unit: "প্রতি ফ্ল্যাট শেয়ার",
     commission: 50000,
+    extra: { amount: 10000, when: "ফ্ল্যাট হস্তান্তরের সময়" },
     points: 5,
-    description: "একটি ফ্ল্যাট সেলস = এক মাসের চমৎকার আয়।",
+    description: "প্রতিটি ফ্ল্যাট শেয়ার বিক্রয়ে।",
     accent: "red",
   },
   {
@@ -69,8 +75,7 @@ export const PARTNER_COMMISSIONS: PartnerCommission[] = [
     unit: "প্রতি অফিসার",
     commission: 20000,
     points: 2,
-    description:
-      "মার্কেটিং ডিরেক্টর হিসেবে প্রতিটি অ্যাক্টিভ অফিসার নিয়োগে।",
+    description: "প্রত্যেক নতুন অ্যাক্টিভ মার্কেটিং অফিসার নিয়োগের বিপরীতে।",
     accent: "blue",
   },
   {
@@ -80,7 +85,7 @@ export const PARTNER_COMMISSIONS: PartnerCommission[] = [
     unit: "প্রতি যাত্রী",
     commission: 5000,
     points: 0,
-    description: "প্রতিটি উমরাহ যাত্রী বুকিং-এ অতিরিক্ত আয়।",
+    description: "প্রতি উমরাহ যাত্রী সংগ্রহে।",
     accent: "ash",
   },
   {
@@ -90,13 +95,14 @@ export const PARTNER_COMMISSIONS: PartnerCommission[] = [
     unit: "প্রতি যাত্রী",
     commission: 10000,
     points: 0,
-    description: "প্রতিটি হজ্জ যাত্রী বুকিং-এ আয়।",
+    description: "প্রতি হজ্জ যাত্রী সংগ্রহে।",
     accent: "red",
   },
 ];
 
 /** Standalone marketing rules — promotion thresholds, attendance perks, etc.
- *  These don't fit into the per-sale commission table above. */
+ *  These don't fit into the per-sale commission table above.
+ *  Index-aligned with PARTNER_EN.rules. */
 export const PARTNER_RULES: {
   tag: string;
   title: string;
@@ -104,65 +110,148 @@ export const PARTNER_RULES: {
 }[] = [
   {
     tag: "অফিস উপস্থিতি",
-    title: "ডিরেক্টরদের জন্য সাপ্তাহিক ১ দিন অফিস",
-    body: "শুধু মার্কেটিং ডিরেক্টরগণকে সপ্তাহে কমপক্ষে একদিন (সকাল ১০টা – বিকেল ৫টা) অফিস করতে হবে। অফিসের যাতায়াত খরচ, মোবাইল রিচার্জ ও লাঞ্চের ব্যবস্থা প্রমিসের পক্ষ থেকে — আলহামদুলিল্লাহ।",
+    title: "ডিরেক্টরদের জন্য সপ্তাহে ১ দিন অফিস",
+    body: "শুধু মার্কেটিং ডিরেক্টরদের সপ্তাহে কমপক্ষে একদিন সকাল ১০টা থেকে বিকেল ৫টা পর্যন্ত অফিসে উপস্থিত থাকতে হবে। যাতায়াত খরচ, মোবাইল রিচার্জ ও দুপুরের খাবারের ব্যবস্থা কোম্পানির পক্ষ থেকে।",
   },
   {
-    tag: "প্রমোশন",
-    title: "৫ জন অফিসার = ১ লক্ষ + ডিরেক্টর পদ",
-    body: "মার্কেটিং অফিসার কর্তৃক ৫ জন অ্যাকটিভ মার্কেটিং অফিসার নিয়োগে ১,০০,০০০ টাকা কমিশনসহ সরাসরি মার্কেটিং ডিরেক্টর পদে পদায়ন।",
+    tag: "পদোন্নতি",
+    title: "৫ জন অফিসার = ১ লক্ষ টাকা + ডিরেক্টর পদ",
+    body: "কোনো মার্কেটিং অফিসার নিজ উদ্যোগে ৫ জন অ্যাক্টিভ মার্কেটিং অফিসার নিয়োগ করলে প্রতি জনে ২০,০০০ করে মোট ১,০০,০০০ টাকা কমিশন পাবেন এবং মার্কেটিং ডিরেক্টর পদে পদায়ন হবেন।",
   },
   {
     tag: "অ্যাক্টিভ যোগ্যতা",
-    title: "নূন্যতম ৫ পয়েন্টে অ্যাক্টিভ অফিসার স্বীকৃতি",
-    body: "সেলসে নূন্যতম ৫ পয়েন্ট অর্জন করলে অ্যাকটিভ মার্কেটিং অফিসার হিসেবে গন্য হবেন।",
+    title: "ন্যূনতম ৫ পয়েন্টে অ্যাক্টিভ অফিসার",
+    body: "বিক্রয় কার্যক্রমের মাধ্যমে ন্যূনতম ৫ পয়েন্ট অর্জন করলে অ্যাক্টিভ মার্কেটিং অফিসার হিসেবে গণ্য হবেন।",
   },
   {
     tag: "জমার শর্ত",
-    title: "ক্লায়েন্টের জমা = কমিশনের কমপক্ষে ১০x",
-    body: "কমিশন পেতে অবশ্যই লক্ষণীয় — ক্লায়েন্টের উক্ত প্রজেক্টে জমা টাকার ১০% পরিমাণ-এর সমান বা তার কম কমিশন হতে হবে।",
+    title: "গ্রাহকের জমা = কমিশনের কমপক্ষে ১০ গুণ",
+    body: "সংশ্লিষ্ট প্রজেক্টে গ্রাহকের জমা টাকা কমিশনের কমপক্ষে ১০ গুণ হতে হবে। অর্থাৎ কমিশন গ্রাহকের জমা টাকার সর্বোচ্চ ১০ শতাংশের মধ্যে থাকবে।",
+  },
+  {
+    tag: "কমিশন প্রদান",
+    title: "যাচাই শেষ হলে কমিশন",
+    body: "গ্রাহকের টাকা জমা, বিক্রয় নিশ্চিতকরণ ও হিসাব বিভাগের যাচাই শেষ হলে কমিশন দেওয়া হবে। দলিল ও ফ্ল্যাট হস্তান্তরের অতিরিক্ত কমিশন ওই কাজ সম্পন্ন হওয়ার পর।",
+  },
+  {
+    tag: "সঠিক তথ্য",
+    title: "ভুয়া তথ্যে কমিশন ও পয়েন্ট বাতিল",
+    body: "ভুয়া বিক্রয়, ভুল বা অসত্য তথ্য দিলে সংশ্লিষ্ট কমিশন ও পয়েন্ট বাতিল হবে। কোনো বিরোধ দেখা দিলে কোম্পানির রেকর্ড ও পরিচালনা কর্তৃপক্ষের সিদ্ধান্ত অনুযায়ী নিষ্পত্তি হবে।",
   },
 ];
 
-/** Points table — both calculator-driving and informational rows. */
-export const POINT_RULES: { item: string; points: string }[] = [
-  { item: "ফুজালা টাওয়ার (প্রতি শেয়ার)", points: "১ পয়েন্ট" },
-  { item: "ফুজালা কমপ্লেক্স (প্রতি শেয়ার)", points: "১ পয়েন্ট" },
-  { item: "প্রতি শতাংশ জমি", points: "১ পয়েন্ট" },
-  { item: "অ্যাক্টিভ মার্কেটিং অফিসার নিয়োগ", points: "২ পয়েন্ট" },
-  { item: "আহবাব রিয়েল এস্টেট ফ্ল্যাট", points: "৫ পয়েন্ট" },
+/** "পয়েন্ট কীভাবে অর্জন করবেন" — the 2027 point rules, in the policy's own
+ *  order.  Index-aligned with PARTNER_EN.points. */
+export const POINT_RULES: { item: string; points: string; note?: string }[] = [
+  { item: "ফুজালা টাওয়ার (প্রতি শেয়ার বিক্রয়)", points: "১ পয়েন্ট" },
+  { item: "ফুজালা কমপ্লেক্স (প্রতি শেয়ার বিক্রয়)", points: "১ পয়েন্ট" },
+  { item: "জমি (প্রতি শতাংশ বিক্রয়)", points: "১ পয়েন্ট" },
+  { item: "আহবাব রিয়েল এস্টেট (প্রতি ফ্ল্যাট শেয়ার বিক্রয়)", points: "৫ পয়েন্ট" },
+  { item: "অ্যাক্টিভ মার্কেটিং অফিসার নিয়োগ (প্রতি জন)", points: "২ পয়েন্ট" },
   {
-    item: "প্রমিস সিটি পেইজ পোস্টে লাইক/কমেন্ট/শেয়ার (৭২ ঘণ্টার মধ্যে)",
-    points: ".২০ পয়েন্ট/পোস্ট",
+    item: "ফেসবুক পোস্টে লাইক, কমেন্ট ও শেয়ার (প্রতি পোস্ট)",
+    points: "০.২ পয়েন্ট",
+    note: "কোম্পানির পেইজে মাসে ৫টি, বছরে মোট ৬০টি পোস্ট হবে। পোস্ট প্রকাশের ৭২ ঘণ্টার মধ্যে একই পোস্টে লাইক, কমেন্ট ও শেয়ার তিনটিই করতে হবে। একটি বাকি থাকলে ওই পোস্টে পয়েন্ট নেই।",
   },
   {
-    item: "মিটিংয়ে সময়মতো উপস্থিতি (সময়ে-সময়ে ঘোষিত)",
-    points: "ঘোষণা অনুযায়ী",
+    item: "সর্বোচ্চ ভিজিটর সংগ্রহকারী সেরা ৩ জন",
+    points: "০.২ পয়েন্ট",
+    note: "২০২৭ সালে সবচেয়ে বেশি প্রকৃত ও যোগ্য ভিজিটর প্রজেক্টে আনা তিনজন। প্রত্যেকে সঙ্গে পাবেন নগদ ১০,০০০ টাকা।",
+  },
+  {
+    item: "মিটিংয়ে যথাসময়ে উপস্থিতি",
+    points: "অতিরিক্ত পয়েন্ট",
+    note: "কর্তৃপক্ষের সিদ্ধান্ত অনুযায়ী।",
   },
 ];
 
-/** Two annual rewards — used by hero hook + calculator progress bars. */
-export const PARTNER_AWARDS = [
-  {
-    threshold: 20,
-    titleBn: "ফ্রি বিদেশ ট্যুর",
-    titleEn: "Free Foreign Tour",
-    description: "২০ পয়েন্ট অর্জনে কোম্পানির খরচে আন্তর্জাতিক ট্যুর।",
-    accent: "blue" as const,
-  },
-  {
-    threshold: 25,
-    titleBn: "ফ্রি উমরাহ",
-    titleEn: "Free Umrah",
-    description: "২৫ পয়েন্ট অর্জনে আল্লাহর ঘরে ফ্রি যাত্রা।",
-    accent: "red" as const,
-  },
-];
+export type PartnerAward = {
+  threshold: number;
+  titleBn: string;
+  titleEn: string;
+  description: string;
+  accent: "red" | "blue";
+};
+
+/** One policy year: its dates and its two prizes (lowest threshold first).
+ *  The prizes are alternatives — whoever reaches the higher one gets that
+ *  one only. */
+export type PartnerSeason = {
+  startBn: string;
+  endBn: string;
+  startEn: string;
+  endEn: string;
+  awards: PartnerAward[];
+};
+
+const SEASON_2026: PartnerSeason = {
+  startBn: "১ জানুয়ারি ২০২৬",
+  endBn: "৩১ ডিসেম্বর ২০২৬",
+  startEn: "1 January 2026",
+  endEn: "31 December 2026",
+  awards: [
+    {
+      threshold: 20,
+      titleBn: "ফ্রি বিদেশ ট্যুর",
+      titleEn: "Free Foreign Tour",
+      description: "২০ পয়েন্ট অর্জনে কোম্পানির খরচে আন্তর্জাতিক ট্যুর।",
+      accent: "blue",
+    },
+    {
+      threshold: 25,
+      titleBn: "ফ্রি উমরাহ",
+      titleEn: "Free Umrah",
+      description: "২৫ পয়েন্ট অর্জনে আল্লাহর ঘরে ফ্রি যাত্রা।",
+      accent: "red",
+    },
+  ],
+};
+
+const SEASON_2027: PartnerSeason = {
+  startBn: "১ জানুয়ারি ২০২৭",
+  endBn: "৩১ ডিসেম্বর ২০২৭",
+  startEn: "1 January 2027",
+  endEn: "31 December 2027",
+  awards: [
+    {
+      threshold: 30,
+      titleBn: "ফ্রি বিদেশ ভ্রমণ",
+      titleEn: "Free Foreign Tour",
+      description: "৩০ পয়েন্ট অর্জনে কোম্পানির পক্ষ থেকে বিনা খরচে বিদেশ ভ্রমণ।",
+      accent: "blue",
+    },
+    {
+      threshold: 35,
+      titleBn: "ফ্রি উমরাহ",
+      titleEn: "Free Umrah",
+      description: "৩৫ পয়েন্ট অর্জনে কোম্পানির পক্ষ থেকে বিনা খরচে উমরাহ পালন।",
+      accent: "red",
+    },
+  ],
+};
+
+/** The year the leaderboard is counting right now.  The partner page already
+ *  announces 2027, but the 2026 race runs to the end of 31 December 2026
+ *  (Dhaka time), so the board keeps the 2026 dates and prizes until then. */
+export function seasonAt(now: Date): PartnerSeason {
+  return now.getTime() < Date.parse("2027-01-01T00:00:00+06:00") ? SEASON_2026 : SEASON_2027;
+}
+
+/** Two annual rewards — used by the points section + calculator bars. */
+export const PARTNER_AWARDS = SEASON_2027.awards;
 
 /** The annual point-accumulation window. */
 export const PARTNER_PERIOD = {
-  startBn: "১ জানুয়ারি ২০২৬",
-  endBn: "৩১ ডিসেম্বর ২০২৬",
+  startBn: SEASON_2027.startBn,
+  endBn: SEASON_2027.endBn,
+};
+
+/** Long-term Hajj award: lifetime points, not one year's. */
+export const PARTNER_HAJJ_AWARD = {
+  threshold: 200,
+  title: "হজ পালনের সুযোগ",
+  period: "প্রতিষ্ঠালগ্ন থেকে ৩১ ডিসেম্বর ২০২৯",
+  body: "কোম্পানির প্রতিষ্ঠালগ্ন থেকে ৩১ ডিসেম্বর ২০২৯ পর্যন্ত মোট ২০০ পয়েন্ট অর্জন করলে কোম্পানির নিজস্ব ব্যবস্থাপনায় বিনা খরচে হজ। আগের বছরগুলোর বৈধ পয়েন্টও ধরা হবে। একাধিক জন ২০০ পয়েন্ট অর্জন করলে প্রত্যেকেই আলাদাভাবে এই সুযোগ পাবেন।",
 };
 
 /** Partner role hierarchy — single source of truth for the
@@ -273,16 +362,15 @@ export const MARKETING_POLICY: { title: string; body: string }[] = [
   },
 ];
 
-/** Headline hook for the hero — the "matro 25 jonke refer" pitch.
- *  25 active officer recruits × 20,000 = 5,00,000 in cash + free Umrah
- *  (since 25 × 2 points = 50, well above the 25-point Umrah threshold).
- *  We frame the cash conservatively at 3,75,000 to be safe — the actual
- *  payout can be higher depending on Director-promotion timing. */
+/** Headline hook for the hero.  35 customers taking one Fuzala share each =
+ *  35 points (free Umrah) + 35 × 20,000 = 7,00,000 commission; the extra
+ *  5,000 per share at the deed is not counted in.  The basis is printed in
+ *  the card's footnote. */
 export const PARTNER_HEADLINE = {
-  referralsTarget: 25,
-  cashMinBn: "৩,৭৫,০০০",
+  referralsTarget: 35,
+  cashMinBn: "৭,০০,০০০",
   umrahValueBn: "১,৫০,০০০",
-  totalValueBn: "৫,২৫,০০০",
+  totalValueBn: "৮,৫০,০০০",
 };
 
 /** Bengali (bn-BD) digit + lakh/crore grouping formatter — used everywhere
