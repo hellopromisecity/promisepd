@@ -25,6 +25,14 @@ export const CHANGELOG_FOOTER = {
 /** Newest first. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "2.9.7",
+    date: "2026-12-25",
+    title: "2027 policy post: the visitor award is in the points table",
+    changes: [
+      { kind: "improved", text: "The points table in the 2027 policy post now has a row for the top three visitor-bringers (2 points each), in Bangla and English. The award's own section below stays." },
+    ],
+  },
+  {
     version: "2.9.6",
     date: "2026-12-25",
     title: "Website: the visitor award is 2 points",

@@ -76,6 +76,7 @@ export const BLOG_EN: Record<string, BlogEn> = {
             ["Each Ahbab Real Estate flat share sold", "5"],
             ["Each active marketing officer recruited", "2"],
             ["Like, comment and share on a Facebook post (per post)", "0.2"],
+            ["Top 3 visitor-bringers of the year (each)", "2"],
           ],
         },
       },
