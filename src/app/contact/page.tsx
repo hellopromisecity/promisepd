@@ -7,9 +7,9 @@ import { getSiteUrl, absoluteUrl } from "@/lib/site-url";
 const SITE_URL = getSiteUrl();
 const OG_IMAGE = absoluteUrl("/og-image.jpg");
 
-const PAGE_TITLE = "যোগাযোগ — PromisePD";
+const PAGE_TITLE = "যোগাযোগ | PromisePD";
 const PAGE_DESC =
-  "প্রমিস গ্রুপের সাথে সরাসরি যোগাযোগ করুন — ফোন, ইমেইল, অফিস ঠিকানা এবং বার্তা পাঠানোর ফর্ম। আমরা খুব শীঘ্রই আপনার সাথে যোগাযোগ করি।";
+  "প্রমিস গ্রুপের সাথে সরাসরি যোগাযোগ করুন: ফোন, ইমেইল, অফিস ঠিকানা এবং বার্তা পাঠানোর ফর্ম। আমরা খুব শীঘ্রই আপনার সাথে যোগাযোগ করি।";
 
 export const metadata: Metadata = {
   title: PAGE_TITLE,

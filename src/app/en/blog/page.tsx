@@ -13,9 +13,9 @@ const OG_IMAGE = absoluteUrl("/og-image.jpg");
 
 export const revalidate = 60;
 
-const PAGE_TITLE = "Promise Journal — real-estate guides, notices & resources";
+const PAGE_TITLE = "Promise Journal: real-estate guides, notices & resources";
 const PAGE_DESC =
-  "Promise Group's official blog — project guides, marketing notices, booking rules and complete flat & land buying resources, from the pen of Kamrul Hasan.";
+  "Promise Group's official blog: project guides, marketing notices, booking rules and complete flat & land buying resources, from the pen of Kamrul Hasan.";
 
 export const metadata: Metadata = {
   title: PAGE_TITLE,

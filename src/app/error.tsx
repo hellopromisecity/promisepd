@@ -36,7 +36,7 @@ export default function Error({
           </h1>
           <p className="mt-4 text-base sm:text-lg text-fg-muted leading-relaxed">
             পেজ লোড করতে গিয়ে অপ্রত্যাশিত ত্রুটি হয়েছে। আবার চেষ্টা করে
-            দেখুন — বা হোমপেজে ফিরে যান।
+            দেখুন, বা হোমপেজে ফিরে যান।
           </p>
 
           {error.digest && (

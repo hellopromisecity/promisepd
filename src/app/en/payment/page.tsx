@@ -5,9 +5,9 @@ import { breadcrumbSchema } from "@/lib/schema";
 import { getSiteUrl } from "@/lib/site-url";
 
 const SITE_URL = getSiteUrl();
-const PAGE_TITLE = "Payment Method — Promise Proper Development";
+const PAGE_TITLE = "Payment Method | Promise Proper Development";
 const PAGE_DESC =
-  "Our bank account details — Dutch-Bangla, Al-Arafah Islami, Sonali, Islami and Bank Asia. Send your payment safely to any account.";
+  "Our bank account details: Dutch-Bangla, Al-Arafah Islami, Sonali, Islami and Bank Asia. Send your payment safely to any account.";
 
 export const metadata: Metadata = {
   title: PAGE_TITLE,

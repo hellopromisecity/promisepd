@@ -281,7 +281,7 @@ export default function GalleryView() {
                       : g.videoEmpty
                     : vidError
                       ? "এই মুহূর্তে ভিডিও লোড করা যায়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।"
-                      : "শীঘ্রই নতুন ভিডিও যুক্ত হবে — আমাদের YouTube চ্যানেল ঘুরে আসুন।"}
+                      : "শীঘ্রই নতুন ভিডিও যুক্ত হবে। আমাদের YouTube চ্যানেল ঘুরে আসুন।"}
                 </p>
                 <a
                   href={YOUTUBE.channelUrl}

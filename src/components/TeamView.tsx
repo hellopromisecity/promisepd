@@ -35,7 +35,7 @@ export default function TeamView() {
           <p className="mt-5 text-base sm:text-lg text-fg-muted leading-relaxed max-w-2xl mx-auto">
             {isEn
               ? t.sub
-              : "প্রমিস গ্রুপের নেতৃত্ব ও অপারেশন টিম — প্রতিটি প্রকল্পের পেছনে দাঁড়িয়ে।"}
+              : "প্রমিস গ্রুপের নেতৃত্ব ও অপারেশন টিম। প্রতিটি প্রকল্পের পেছনে দাঁড়িয়ে।"}
           </p>
         </div>
       </section>
@@ -59,12 +59,12 @@ export default function TeamView() {
               <Sparkles className="h-7 w-7 text-brand-blue" />
             </div>
             <h2 className="mt-5 text-xl sm:text-2xl font-bold text-fg">
-              {isEn ? `${t.comingHeadPlain} ${t.comingHeadAccent}` : "আরও সদস্য — খুব শীঘ্রই"}
+              {isEn ? `${t.comingHeadPlain} ${t.comingHeadAccent}` : "আরও সদস্য খুব শীঘ্রই"}
             </h2>
             <p className="mt-2 text-sm sm:text-base text-fg-muted max-w-2xl mx-auto leading-relaxed">
               {isEn
                 ? t.comingBody
-                : "মার্কেটিং, প্রজেক্ট ম্যানেজমেন্ট, ইঞ্জিনিয়ারিং, কাস্টমার কেয়ার — প্রমিস পরিবারের পুরো টিমের পরিচিতি এখানে শীঘ্রই যুক্ত হবে।"}
+                : "মার্কেটিং, প্রজেক্ট ম্যানেজমেন্ট, ইঞ্জিনিয়ারিং, কাস্টমার কেয়ার, প্রমিস পরিবারের পুরো টিমের পরিচিতি এখানে শীঘ্রই যুক্ত হবে।"}
             </p>
           </div>
         </div>

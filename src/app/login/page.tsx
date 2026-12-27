@@ -8,9 +8,9 @@ import { getSiteUrl, absoluteUrl } from "@/lib/site-url";
 const SITE_URL = getSiteUrl();
 const OG_IMAGE = absoluteUrl("/og-image.jpg");
 
-const PAGE_TITLE = "লগইন — PromisePD";
+const PAGE_TITLE = "লগইন | PromisePD";
 const PAGE_DESC =
-  "আপনার PromisePD অ্যাকাউন্টে লগইন করুন — মোবাইল নম্বর ও পাসওয়ার্ড দিয়েই দ্রুত প্রবেশ।";
+  "আপনার PromisePD অ্যাকাউন্টে লগইন করুন। মোবাইল নম্বর ও পাসওয়ার্ড দিয়েই দ্রুত প্রবেশ।";
 
 export const metadata: Metadata = {
   title: PAGE_TITLE,

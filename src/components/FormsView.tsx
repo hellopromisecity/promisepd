@@ -40,7 +40,7 @@ export default function FormsView() {
           <p className="mt-5 text-base sm:text-lg text-fg-muted leading-relaxed max-w-2xl mx-auto">
             {isEn
               ? t.sub
-              : "পছন্দের ফরমটি বেছে নিন, তথ্য দিন — পূরণকৃত ফরমটি হুবহু অফিসিয়াল ডিজাইনে তৈরি হয়ে সরাসরি আমাদের অফিসে পৌঁছে যাবে।"}
+              : "পছন্দের ফরমটি বেছে নিন, তথ্য দিন। পূরণকৃত ফরমটি হুবহু অফিসিয়াল ডিজাইনে তৈরি হয়ে সরাসরি আমাদের অফিসে পৌঁছে যাবে।"}
           </p>
         </div>
       </section>

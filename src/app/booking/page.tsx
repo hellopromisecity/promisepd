@@ -5,9 +5,9 @@ import { breadcrumbSchema } from "@/lib/schema";
 import { getSiteUrl } from "@/lib/site-url";
 
 const SITE_URL = getSiteUrl();
-const PAGE_TITLE = "প্রজেক্ট ভিজিট বুক করুন — প্রমিস প্রপার ডেভেলপমেন্ট";
+const PAGE_TITLE = "প্রজেক্ট ভিজিট বুক করুন | প্রমিস প্রপার ডেভেলপমেন্ট";
 const PAGE_DESC =
-  "স্বপ্নের প্রজেক্ট নিজের চোখে দেখে আসুন। সকাল ১১টা – ১২টার মধ্যে সময় বেছে বুকিং করুন — গাড়িতে করে আমরা আপনাকে নিয়ে যাবো।";
+  "স্বপ্নের প্রজেক্ট নিজের চোখে দেখে আসুন। সকাল ১১টা থেকে ১২টার মধ্যে সময় বেছে বুকিং করুন। গাড়িতে করে আমরা আপনাকে নিয়ে যাবো।";
 
 export const metadata: Metadata = {
   title: PAGE_TITLE,

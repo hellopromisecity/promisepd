@@ -176,7 +176,7 @@ export default function LeaderboardView({
             <span className="font-semibold uppercase tracking-[0.18em] text-fg-muted">{isEn ? L.eyebrowPrefix : "পার্টনার লিডারবোর্ড"} · {periodStart}</span>
           </span>
           <h1 className="mt-6 text-4xl sm:text-5xl lg:text-6xl font-bold leading-[1.08]">
-            {isEn ? L.h1Plain : "শীর্ষে যাঁরা —"} <span className="text-grad">{isEn ? L.h1Accent : "তাঁদের পুরস্কার।"}</span>
+            {isEn ? L.h1Plain : "শীর্ষে যাঁরা,"} <span className="text-grad">{isEn ? L.h1Accent : "তাঁদের পুরস্কার।"}</span>
           </h1>
           <p className="mt-5 text-base sm:text-lg text-fg-muted leading-relaxed max-w-2xl mx-auto">
             {isEn ? L.sub.replace("{start}", periodStart).replace("{end}", periodEnd) : `${periodStart} থেকে ${periodEnd} পর্যন্ত সর্বোচ্চ পয়েন্ট অর্জনকারী পার্টনারদের লাইভ র‍্যাঙ্কিং। শীর্ষ পারফরমারদের জন্য ফ্রি উমরাহ ও আন্তর্জাতিক ট্যুর।`}
@@ -197,8 +197,8 @@ export default function LeaderboardView({
               </div>
               <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-fg-muted sm:text-base">
                 {isEn
-                  ? "Our partners are already earning lakhs — and your payment is on its way too. Still on the sidelines?"
-                  : "আমাদের পার্টনাররা ইতিমধ্যে লক্ষ টাকা আয় করছেন — আপনার পরিশোধও পথেই। আপনি কি এখনো অপেক্ষায়?"}
+                  ? "Our partners are already earning lakhs, and your payment is on its way too. Still on the sidelines?"
+                  : "আমাদের পার্টনাররা ইতিমধ্যে লক্ষ টাকা আয় করছেন, আপনার পরিশোধও পথেই। আপনি কি এখনো অপেক্ষায়?"}
               </p>
             </div>
           </div>
@@ -263,8 +263,8 @@ export default function LeaderboardView({
             <div className="mt-7 text-center">
               <p className="mx-auto max-w-2xl text-lg sm:text-xl font-bold leading-relaxed text-fg">
                 {isEn
-                  ? "We've joined this effort on the path to Baitullah — have you joined yet?"
-                  : "বাইতুল্লাহ’র পথে এই মেহনতে আমরা যুক্ত হয়েছি — আপনি যুক্ত হয়েছেন তো?"}
+                  ? "We've joined this effort on the path to Baitullah. Have you joined yet?"
+                  : "বাইতুল্লাহ’র পথে এই মেহনতে আমরা যুক্ত হয়েছি। আপনি যুক্ত হয়েছেন তো?"}
               </p>
               <Link
                 href={lp("/partner")}
@@ -356,7 +356,7 @@ export default function LeaderboardView({
               </Link>
             </div>
             {!hasData && (
-              <p className="mt-6 text-[11px] text-fg-faint">{isEn ? L.note : "* লাইভ র‍্যাঙ্কিং ডেটা শীঘ্রই সংযুক্ত হবে — পার্টনার প্রোগ্রাম সক্রিয় হলে।"}</p>
+              <p className="mt-6 text-[11px] text-fg-faint">{isEn ? L.note : "* লাইভ র‍্যাঙ্কিং ডেটা শীঘ্রই সংযুক্ত হবে, পার্টনার প্রোগ্রাম সক্রিয় হলে।"}</p>
             )}
           </div>
         </div>

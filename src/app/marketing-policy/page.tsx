@@ -7,9 +7,9 @@ import { getSiteUrl, absoluteUrl } from "@/lib/site-url";
 const SITE_URL = getSiteUrl();
 const OG_IMAGE = absoluteUrl("/og-image.jpg");
 
-const PAGE_TITLE = "মার্কেটিং পলিসি — PromisePD";
+const PAGE_TITLE = "মার্কেটিং পলিসি | PromisePD";
 const PAGE_DESC =
-  "প্রমিস সিটির মার্কেটার ও রিসেলারদের জন্য অফিসিয়াল মার্কেটিং নীতিমালা — কনটেন্ট ব্যবহার, মূল্য নির্ধারণ, রেফারেন্স, কমিশন ও ক্লায়েন্ট ভিজিটের নিয়মাবলী।";
+  "প্রমিস সিটির মার্কেটার ও রিসেলারদের জন্য অফিসিয়াল মার্কেটিং নীতিমালা: কনটেন্ট ব্যবহার, মূল্য নির্ধারণ, রেফারেন্স, কমিশন ও ক্লায়েন্ট ভিজিটের নিয়মাবলী।";
 
 export const metadata: Metadata = {
   title: PAGE_TITLE,

@@ -7,9 +7,9 @@ import { getSiteUrl, absoluteUrl } from "@/lib/site-url";
 const SITE_URL = getSiteUrl();
 const OG_IMAGE = absoluteUrl("/og-image.jpg");
 
-const PAGE_TITLE = "ফর্ম — PromisePD";
+const PAGE_TITLE = "ফর্ম | PromisePD";
 const PAGE_DESC =
-  "প্রমিস গ্রুপের সকল অফিসিয়াল ফরম অনলাইনেই পূরণ করুন — ফ্ল্যাট বরাদ্দ, বিনিয়োগ, প্রমিস সিটি, ফুজালা টাওয়ার ও কমপ্লেক্স, মার্কেটিং ডিরেক্টর। পূরণ করলেই সরাসরি অফিসে পৌঁছে যায়।";
+  "প্রমিস গ্রুপের সকল অফিসিয়াল ফরম অনলাইনেই পূরণ করুন: ফ্ল্যাট বরাদ্দ, বিনিয়োগ, প্রমিস সিটি, ফুজালা টাওয়ার ও কমপ্লেক্স, মার্কেটিং ডিরেক্টর। পূরণ করলেই সরাসরি অফিসে পৌঁছে যায়।";
 
 export const metadata: Metadata = {
   title: PAGE_TITLE,

@@ -319,7 +319,7 @@ function ProjectSheet({ selId, data, L, en, tk, pct, dOnly, onClose }: any) {
               <dl className="space-y-2.5">
                 {proj.address && <Detail icon={MapPin} k={en ? "Address" : "ঠিকানা"} v={proj.address} />}
                 {proj.share_price != null && <Detail icon={Wallet} k={L.sharePrice} v={tk(proj.share_price)} />}
-                {(proj.start_date || proj.end_date) && <Detail icon={CalendarDays} k={en ? "Period" : "সময়কাল"} v={`${dOnly(proj.start_date)} – ${dOnly(proj.end_date)}`} />}
+                {(proj.start_date || proj.end_date) && <Detail icon={CalendarDays} k={en ? "Period" : "সময়কাল"} v={`${dOnly(proj.start_date)} ${en ? "to" : "থেকে"} ${dOnly(proj.end_date)}`} />}
               </dl>
             </div>
           </motion.div>

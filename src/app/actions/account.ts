@@ -66,7 +66,7 @@ export async function updateMyProfile(input: { name: string; email: string; phon
 
   revalidatePath("/account");
   revalidatePath("/en/account");
-  return { ok: true, message: phoneChanged ? "Saved — next time, log in with your new number." : "Profile updated." };
+  return { ok: true, message: phoneChanged ? "Saved. Next time, log in with your new number." : "Profile updated." };
 }
 
 /** Change the member's own password (current password required to confirm). */

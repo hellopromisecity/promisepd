@@ -20,23 +20,23 @@ const SITE_URL = getSiteUrl();
 const OG_IMAGE = absoluteUrl("/og-image.jpg");
 
 export const metadata: Metadata = {
-  title: "PromisePD — Dhaka's trusted real-estate partner",
+  title: "PromisePD | Dhaka's trusted real-estate partner",
   description:
-    "Dhaka's trusted partner for residential, commercial and investment property. Five divisions under one roof — real estate, construction, savings, Hajj and design.",
+    "Dhaka's trusted partner for residential, commercial and investment property. Five divisions under one roof: real estate, construction, savings, Hajj and design.",
   alternates: { canonical: "/en", languages: { "bn-BD": "/", "en": "/en" } },
   openGraph: {
     type: "website",
     url: `${SITE_URL}/en`,
-    title: "PromisePD — Dhaka's trusted real-estate partner",
+    title: "PromisePD | Dhaka's trusted real-estate partner",
     description:
-      "Five divisions under one roof — real estate, construction, savings, Hajj and design.",
+      "Five divisions under one roof: real estate, construction, savings, Hajj and design.",
     siteName: "PromisePD",
     locale: "en",
     images: [{ url: OG_IMAGE, secureUrl: OG_IMAGE, type: "image/jpeg", width: 1200, height: 630, alt: "PromisePD" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "PromisePD — Dhaka's trusted real-estate partner",
+    title: "PromisePD | Dhaka's trusted real-estate partner",
     description: "Five divisions under one roof.",
     images: [{ url: OG_IMAGE, alt: "PromisePD" }],
   },

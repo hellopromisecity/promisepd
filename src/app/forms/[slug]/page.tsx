@@ -20,7 +20,7 @@ export async function generateMetadata(
   const { slug } = await props.params;
   const form = getForm(slug);
   if (!form) return { title: "ফরম পাওয়া যায়নি" };
-  const title = `${form.nameBn} — PromisePD`;
+  const title = `${form.nameBn} | PromisePD`;
   const image = absoluteUrl("/og-image.jpg");
   return {
     title,

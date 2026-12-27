@@ -24,7 +24,7 @@ export default function GlobalError({
   // Inline mailto so we don't have to import client components — at
   // this point even the layout has failed.
   const mailto = `mailto:${DEVELOPER.email}?subject=${encodeURIComponent(
-    "PromisePD — Critical Site Error",
+    "PromisePD | Critical Site Error",
   )}&body=${encodeURIComponent(
     `URL: ${typeof window !== "undefined" ? window.location.href : ""}\n` +
       `Error: ${error.message}\n` +
@@ -77,7 +77,7 @@ small{display:block;margin-top:1rem;color:#8a93a6;font-size:.75rem;font-family:u
             </a>
           </div>
           <div className="dev">
-            <div>ডেভেলপারকে জানান —</div>
+            <div>ডেভেলপারকে জানান:</div>
             <div style={{ marginTop: ".5rem" }}>
               <strong>{DEVELOPER.name}</strong> · {DEVELOPER.role}
             </div>

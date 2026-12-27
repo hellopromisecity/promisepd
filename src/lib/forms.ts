@@ -113,13 +113,13 @@ export const FORMS: FormDef[] = [
     nameBn: "ফ্ল্যাট বরাদ্দের আবেদন ফরম",
     shortBn: "ফ্ল্যাট বরাদ্দ",
     description:
-      "আহবাব রিয়েল এস্টেটের ফ্ল্যাট বুকিং ও বরাদ্দের জন্য আবেদন ফরম — আবেদনকারী, নমিনি ও অফিসিয়াল তথ্যসহ।",
+      "আহবাব রিয়েল এস্টেটের ফ্ল্যাট বুকিং ও বরাদ্দের জন্য আবেদন ফরম: আবেদনকারী, নমিনি ও অফিসিয়াল তথ্যসহ।",
     accent: "blue",
     pages: ["/forms/flat-allocation-p1.webp", "/forms/flat-allocation-p2.webp"],
     ready: true,
     fields: [
       // ── আবেদনকারীর তথ্য ──
-      { key: "file_no", label: "ফাইল নং", type: "text", group: "আবেদনকারীর তথ্য", placeholder: "অফিস পূরণ করবে — খালি রাখুন", pos: { page: 1, top: 18.5, left: 15.52, width: 11.32 } },
+      { key: "file_no", label: "ফাইল নং", type: "text", group: "আবেদনকারীর তথ্য", placeholder: "অফিস পূরণ করবে, খালি রাখুন", pos: { page: 1, top: 18.5, left: 15.52, width: 11.32 } },
       { key: "name", label: "নাম", type: "text", group: "আবেদনকারীর তথ্য", required: true, pos: { page: 1, top: 20.48, left: 11.15, width: 42.86 } },
       { key: "profession", label: "পেশা", type: "text", group: "আবেদনকারীর তথ্য", pos: { page: 1, top: 20.48, left: 61.34, width: 13 } },
       { key: "blood", label: "রক্তের গ্রুপ", type: "text", group: "আবেদনকারীর তথ্য", pos: { page: 1, top: 20.4, left: 86.44, width: 7.11 } },
@@ -185,7 +185,7 @@ export const FORMS: FormDef[] = [
     ready: true,
     fields: [
       // ── আবেদনকারীর তথ্য ──
-      { key: "file_no", label: "ফাইল নং", type: "text", group: "আবেদনকারীর তথ্য", placeholder: "অফিস পূরণ করবে — খালি রাখুন", pos: { page: 1, top: 19.76, left: 15.52, width: 17.93 } },
+      { key: "file_no", label: "ফাইল নং", type: "text", group: "আবেদনকারীর তথ্য", placeholder: "অফিস পূরণ করবে, খালি রাখুন", pos: { page: 1, top: 19.76, left: 15.52, width: 17.93 } },
       { key: "name", label: "নাম", type: "text", group: "আবেদনকারীর তথ্য", required: true, pos: { page: 1, top: 21.74, left: 11.2, width: 43.19 } },
       { key: "profession", label: "পেশা", type: "text", group: "আবেদনকারীর তথ্য", pos: { page: 1, top: 21.74, left: 60.28, width: 14.73 } },
       { key: "blood", label: "রক্তের গ্রুপ", type: "text", group: "আবেদনকারীর তথ্য", pos: { page: 1, top: 21.66, left: 87.34, width: 6.61 } },
@@ -242,7 +242,7 @@ export const FORMS: FormDef[] = [
     ready: true,
     fields: [
       // ── আবেদনকারীর তথ্য ──
-      { key: "file_no", label: "ফাইল নং", type: "text", group: "আবেদনকারীর তথ্য", placeholder: "অফিস পূরণ করবে — খালি রাখুন", pos: { page: 1, top: 20.08, left: 15.57, width: 13.89 } },
+      { key: "file_no", label: "ফাইল নং", type: "text", group: "আবেদনকারীর তথ্য", placeholder: "অফিস পূরণ করবে, খালি রাখুন", pos: { page: 1, top: 20.08, left: 15.57, width: 13.89 } },
       { key: "name", label: "নাম", type: "text", group: "আবেদনকারীর তথ্য", required: true, pos: { page: 1, top: 21.74, left: 12.61, width: 45.38 } },
       { key: "profession", label: "পেশা", type: "text", group: "আবেদনকারীর তথ্য", pos: { page: 1, top: 21.74, left: 64.2, width: 12.61 } },
       { key: "blood", label: "রক্তের গ্রুপ", type: "text", group: "আবেদনকারীর তথ্য", pos: { page: 1, top: 21.66, left: 88.4, width: 8.46 } },
@@ -304,7 +304,7 @@ export const FORMS: FormDef[] = [
     ready: true,
     fields: [
       // ── আবেদনকারীর তথ্য ──
-      { key: "file_no", label: "ফাইল নং", type: "text", group: "আবেদনকারীর তথ্য", placeholder: "অফিস পূরণ করবে — খালি রাখুন", pos: { page: 1, top: 21.86, left: 15.29, width: 30.03 } },
+      { key: "file_no", label: "ফাইল নং", type: "text", group: "আবেদনকারীর তথ্য", placeholder: "অফিস পূরণ করবে, খালি রাখুন", pos: { page: 1, top: 21.86, left: 15.29, width: 30.03 } },
       { key: "name", label: "নাম", type: "text", group: "আবেদনকারীর তথ্য", required: true, pos: { page: 1, top: 23.72, left: 11.15, width: 42.86 } },
       { key: "profession", label: "পেশা", type: "text", group: "আবেদনকারীর তথ্য", pos: { page: 1, top: 23.72, left: 61.34, width: 13 } },
       { key: "blood", label: "রক্তের গ্রুপ", type: "text", group: "আবেদনকারীর তথ্য", pos: { page: 1, top: 23.64, left: 86.44, width: 7.17 } },
@@ -367,7 +367,7 @@ export const FORMS: FormDef[] = [
     ready: true,
     fields: [
       // ── আবেদনকারীর তথ্য ──
-      { key: "file_no", label: "ফাইল নং", type: "text", group: "আবেদনকারীর তথ্য", placeholder: "অফিস পূরণ করবে — খালি রাখুন", pos: { page: 1, top: 20.83, left: 15.35, width: 10.59 } },
+      { key: "file_no", label: "ফাইল নং", type: "text", group: "আবেদনকারীর তথ্য", placeholder: "অফিস পূরণ করবে, খালি রাখুন", pos: { page: 1, top: 20.83, left: 15.35, width: 10.59 } },
       { key: "name", label: "নাম", type: "text", group: "আবেদনকারীর তথ্য", required: true, pos: { page: 1, top: 22.77, left: 11.26, width: 42.75 } },
       { key: "profession", label: "পেশা", type: "text", group: "আবেদনকারীর তথ্য", pos: { page: 1, top: 22.81, left: 61.46, width: 12.94 } },
       { key: "blood", label: "রক্তের গ্রুপ", type: "text", group: "আবেদনকারীর তথ্য", pos: { page: 1, top: 22.69, left: 86.55, width: 7.11 } },

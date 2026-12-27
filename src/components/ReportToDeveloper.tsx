@@ -40,7 +40,7 @@ const COPY = {
     email: "Email",
     cardEyebrow: "Report to the developer",
     cardBody:
-      "Spotted a bug, a broken link, or anything unusual on this page? Let us know any of the ways below — usually fixed within a few hours.",
+      "Spotted a bug, a broken link, or anything unusual on this page? Let us know any of the ways below. Usually fixed within a few hours.",
   },
 };
 
@@ -84,7 +84,7 @@ export default function ReportToDeveloper({
     if (errorDigest) lines.push(`Digest:     ${errorDigest}`);
     lines.push("", "What I was trying to do:", "", "<your note here>");
     return DEVELOPER.reportMailUrl(
-      `PromisePD — Site Issue (${ts.slice(0, 10)})`,
+      `PromisePD: Site Issue (${ts.slice(0, 10)})`,
       lines.join("\n"),
     );
   };

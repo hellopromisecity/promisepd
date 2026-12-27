@@ -36,7 +36,7 @@ export default function GalleryHeader() {
         <p className="mt-5 text-base sm:text-lg text-fg-muted leading-relaxed max-w-2xl mx-auto">
           {isEn
             ? g.sub
-            : "ফুজালা টাওয়ার, ফুজালা কমপ্লেক্স, আহবাব প্যালেস — আমাদের চলমান ও সম্পন্ন প্রকল্পের সর্বশেষ ছবি এবং YouTube চ্যানেলের নতুন ভিডিও, সব এক জায়গায়।"}
+            : "ফুজালা টাওয়ার, ফুজালা কমপ্লেক্স, আহবাব প্যালেস: আমাদের চলমান ও সম্পন্ন প্রকল্পের সর্বশেষ ছবি এবং YouTube চ্যানেলের নতুন ভিডিও, সব এক জায়গায়।"}
         </p>
       </div>
     </section>

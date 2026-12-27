@@ -36,7 +36,7 @@ const OG_IMAGE = absoluteUrl("/og-image.jpg");
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Promise Proper Development Ltd. — স্বপ্ন যেখানে বাস্তব",
+    default: "Promise Proper Development Ltd. | স্বপ্ন যেখানে বাস্তব",
     template: "%s · PromisePD",
   },
   description:
@@ -87,7 +87,7 @@ export const metadata: Metadata = {
     type: "website",
     locale: "bn_BD",
     url: SITE_URL,
-    title: "Promise Proper Development Ltd. — স্বপ্ন যেখানে বাস্তব",
+    title: "Promise Proper Development Ltd. | স্বপ্ন যেখানে বাস্তব",
     description:
       "ঢাকার বিশ্বস্ত আবাসন অংশীদার। ৫টি বিভাগে এক ছাদের নিচে সম্পূর্ণ সমাধান।",
     siteName: "PromisePD",
@@ -98,7 +98,7 @@ export const metadata: Metadata = {
         type: "image/jpeg",
         width: 1200,
         height: 630,
-        alt: "PromisePD — স্বপ্ন যেখানে বাস্তব",
+        alt: "PromisePD | স্বপ্ন যেখানে বাস্তব",
       },
     ],
   },

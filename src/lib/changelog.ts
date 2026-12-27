@@ -25,6 +25,17 @@ export const CHANGELOG_FOOTER = {
 /** Newest first. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "2.9.9",
+    date: "2026-12-27",
+    title: "Whole photos in the homepage hero, taller project cards, a Decimal filter on Promise City, website text without dashes",
+    changes: [
+      { kind: "new", text: "Projectify → Promise City: a Decimal filter beside Paying with 6, 9, 15 and Mixed (every other size). It works together with Paying, Due and the search, and Export and Due Push SMS follow the list it leaves." },
+      { kind: "improved", text: "Homepage hero: every background photo is shown whole, from roof to road, instead of being cut to fill the screen. A soft blur of the same photo fills the space beside it." },
+      { kind: "improved", text: "Homepage project cards: a much taller picture that keeps the whole building in view. Fuzala Tower and Fuzala Complex use the photo of each that fits a tall frame." },
+      { kind: "improved", text: "Website text, Bangla and English: the long dashes inside sentences and titles are gone. Commas, colons and full stops do their work now, on every page, in the forms, the blog articles written with the site, and the emails." },
+    ],
+  },
+  {
     version: "2.9.8",
     date: "2026-12-25",
     title: "Fuzala Complex commission: ৳20,000 per share from 1 January 2027",

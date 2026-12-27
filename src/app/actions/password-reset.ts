@@ -83,7 +83,7 @@ async function requestEmailResetByMobile(admin: Admin, typedEmail: string, rawMo
   if (!mobile) return { ok: false, error: "সঠিক মোবাইল নম্বর দিন।" };
   const { data: profs } = await admin.from("profiles").select("id, mobile, email").eq("mobile", mobile).limit(1);
   const prof = (profs ?? [])[0] as { id: string; mobile: string | null; email: string | null } | undefined;
-  if (!prof?.id) return { ok: false, error: "এই মোবাইল নম্বরে কোনো অ্যাকাউন্ট পাওয়া যায়নি — নম্বরটি মিলিয়ে দেখুন, অথবা অফিসে (+৮৮০ ১৯১০-০৬৫১৩৬) যোগাযোগ করুন।" };
+  if (!prof?.id) return { ok: false, error: "এই মোবাইল নম্বরে কোনো অ্যাকাউন্ট পাওয়া যায়নি। নম্বরটি মিলিয়ে দেখুন, অথবা অফিসে (+৮৮০ ১৯১০-০৬৫১৩৬) যোগাযোগ করুন।" };
 
   let existing = prof.email?.trim() || null;
   if (!existing) {
@@ -92,7 +92,7 @@ async function requestEmailResetByMobile(admin: Admin, typedEmail: string, rawMo
   }
   if (existing && existing.toLowerCase() !== email) {
     // never overwrite an already-set email — the owner must type THAT one
-    return { ok: false, error: "আপনার ইমেইল মিলছে না — এই অ্যাকাউন্টে আগে থেকে যে ইমেইলটি সেট করা আছে, সেটিই দিন।" };
+    return { ok: false, error: "আপনার ইমেইল মিলছে না। এই অ্যাকাউন্টে আগে থেকে যে ইমেইলটি সেট করা আছে, সেটিই দিন।" };
   }
 
   const { data: got } = await admin.auth.admin.getUserById(prof.id);
@@ -105,12 +105,12 @@ async function requestEmailResetByMobile(admin: Admin, typedEmail: string, rawMo
   const code = sixDigit();
   const { sent } = await sendResetCodeEmail(email, code);
   if (!sent) {
-    return { ok: false, error: "ইমেইল সিস্টেম এই মুহূর্তে চালু হচ্ছে — কিছুক্ষণ পরে আবার চেষ্টা করুন, অথবা অফিসে (+৮৮০ ১৯১০-০৬৫১৩৬) যোগাযোগ করুন।" };
+    return { ok: false, error: "ইমেইল সিস্টেম এই মুহূর্তে চালু হচ্ছে। কিছুক্ষণ পরে আবার চেষ্টা করুন, অথবা অফিসে (+৮৮০ ১৯১০-০৬৫১৩৬) যোগাযোগ করুন।" };
   }
   await admin.auth.admin.updateUserById(prof.id, {
     user_metadata: { ...meta, reset_code: sha(code), reset_exp: Date.now() + CODE_TTL_MS, reset_ch: "email", reset_tries: 0, reset_sent: Date.now(), reset_new_email: email },
   });
-  return { ok: true, message: "আপনার ইমেইলে একটি ৬-সংখ্যার কোড পাঠানো হয়েছে — কোডটি দিলেই ইমেইলটি অ্যাকাউন্টে যুক্ত হয়ে যাবে।" };
+  return { ok: true, message: "আপনার ইমেইলে একটি ৬-সংখ্যার কোড পাঠানো হয়েছে। কোডটি দিলেই ইমেইলটি অ্যাকাউন্টে যুক্ত হয়ে যাবে।" };
 }
 
 /** Step 1 — send a reset code over the chosen channel. */
@@ -129,7 +129,7 @@ export async function requestPasswordReset(input: { channel: Channel; identifier
       return requestEmailResetByMobile(admin, identifier, input.mobile.trim());
     }
     if (channel === "email") {
-      return { ok: false, need: "mobile", error: "এই ইমেইলে কোনো অ্যাকাউন্ট পাওয়া যায়নি — নিচে আপনার লগইন মোবাইল নম্বরটি দিন, কোড কনফার্ম করলেই এই ইমেইল অ্যাকাউন্টে যুক্ত হয়ে যাবে।" };
+      return { ok: false, need: "mobile", error: "এই ইমেইলে কোনো অ্যাকাউন্ট পাওয়া যায়নি। নিচে আপনার লগইন মোবাইল নম্বরটি দিন, কোড কনফার্ম করলেই এই ইমেইল অ্যাকাউন্টে যুক্ত হয়ে যাবে।" };
     }
     // phone channel: never leak whether the account exists
     return { ok: true, message: "যদি এই নম্বরে অ্যাকাউন্ট থাকে, একটি কোড পাঠানো হয়েছে।" };
@@ -157,7 +157,7 @@ export async function requestPasswordReset(input: { channel: Channel; identifier
   // the user can never receive.
   const { sent } = await sendResetCodeEmail(prof.email ?? identifier, code);
   if (!sent) {
-    return { ok: false, error: "ইমেইল সিস্টেম এই মুহূর্তে চালু হচ্ছে — কিছুক্ষণ পরে আবার চেষ্টা করুন, অথবা অফিসে (+৮৮০ ১৯১০-০৬৫১৩৬) যোগাযোগ করুন।" };
+    return { ok: false, error: "ইমেইল সিস্টেম এই মুহূর্তে চালু হচ্ছে। কিছুক্ষণ পরে আবার চেষ্টা করুন, অথবা অফিসে (+৮৮০ ১৯১০-০৬৫১৩৬) যোগাযোগ করুন।" };
   }
   await admin.auth.admin.updateUserById(prof.id, {
     user_metadata: { ...meta, reset_code: sha(code), reset_exp: Date.now() + CODE_TTL_MS, reset_ch: channel, reset_tries: 0, reset_sent: Date.now() },
@@ -200,8 +200,8 @@ export async function confirmPasswordReset(input: {
   const exp = typeof meta.reset_exp === "number" ? (meta.reset_exp as number) : 0;
   const tries = typeof meta.reset_tries === "number" ? (meta.reset_tries as number) : 0;
 
-  if (!storedHash || Date.now() > exp) return { ok: false, error: "কোডের মেয়াদ শেষ — আবার নতুন কোড নিন।" };
-  if (tries >= MAX_TRIES) return { ok: false, error: "অনেকবার ভুল চেষ্টা হয়েছে — আবার নতুন কোড নিন।" };
+  if (!storedHash || Date.now() > exp) return { ok: false, error: "কোডের মেয়াদ শেষ। আবার নতুন কোড নিন।" };
+  if (tries >= MAX_TRIES) return { ok: false, error: "অনেকবার ভুল চেষ্টা হয়েছে। আবার নতুন কোড নিন।" };
 
   if (sha(code) !== storedHash) {
     await admin.auth.admin.updateUserById(prof.id, { user_metadata: { ...meta, reset_tries: tries + 1 } });
@@ -213,7 +213,7 @@ export async function confirmPasswordReset(input: {
     password: input.newPassword,
     user_metadata: { ...meta, reset_code: null, reset_exp: null, reset_ch: null, reset_tries: null, reset_sent: null, reset_new_email: null, legacy_pw: null, ...(pendingEmail ? { email: pendingEmail } : {}) },
   });
-  if (error) return { ok: false, error: "পাসওয়ার্ড পরিবর্তন করা যায়নি — আবার চেষ্টা করুন।" };
+  if (error) return { ok: false, error: "পাসওয়ার্ড পরিবর্তন করা যায়নি। আবার চেষ্টা করুন।" };
 
   // The code confirmed ownership of the new inbox → NOW attach it to the
   // account (profile + any of their investor accounts without an email).

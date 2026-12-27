@@ -8,9 +8,9 @@ import { getSiteUrl, absoluteUrl } from "@/lib/site-url";
 const SITE_URL = getSiteUrl();
 const OG_IMAGE = absoluteUrl("/og-image.jpg");
 
-const PAGE_TITLE = "অ্যাকাউন্ট তৈরি করুন — PromisePD";
+const PAGE_TITLE = "অ্যাকাউন্ট তৈরি করুন | PromisePD";
 const PAGE_DESC =
-  "PromisePD-এ নতুন অ্যাকাউন্ট তৈরি করুন। নাম ও মোবাইল নম্বর — শুধু এই দুটো দিয়েই শুরু।";
+  "PromisePD-এ নতুন অ্যাকাউন্ট তৈরি করুন। নাম ও মোবাইল নম্বর, শুধু এই দুটো দিয়েই শুরু।";
 
 export const metadata: Metadata = {
   title: PAGE_TITLE,
@@ -49,7 +49,7 @@ export default function SignupPage() {
               আপনার <span className="text-grad">যাত্রা শুরু</span> করুন।
             </h1>
             <p className="mt-3 text-sm sm:text-base text-fg-muted">
-              শুধু নাম + মোবাইল + পাসওয়ার্ড — এক মিনিটেই অ্যাকাউন্ট তৈরি।
+              শুধু নাম + মোবাইল + পাসওয়ার্ড, এক মিনিটেই অ্যাকাউন্ট তৈরি।
             </p>
           </div>
 

@@ -11,7 +11,7 @@ import { seasonAt, type PartnerSeason } from "@/lib/partner";
 const SITE_URL = getSiteUrl();
 const OG_IMAGE = absoluteUrl("/og-image.jpg");
 
-const PAGE_TITLE = "লিডারবোর্ড — প্রমিস পার্টনার র‍্যাঙ্কিং";
+const PAGE_TITLE = "লিডারবোর্ড | প্রমিস পার্টনার র‍্যাঙ্কিং";
 const PAGE_DESC =
   "প্রমিস গ্রুপের পার্টনার প্রোগ্রামের শীর্ষ সেলস পারফরমার র‍্যাঙ্কিং। সর্বোচ্চ পয়েন্ট অর্জনকারীদের জন্য ফ্রি উমরাহ ও বিদেশ ট্যুর পুরস্কার।";
 

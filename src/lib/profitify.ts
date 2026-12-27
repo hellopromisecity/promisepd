@@ -30,7 +30,7 @@ export type ProfitPaymentRow = {
 export type SchemeSummary = {
   key: string;
   name: string;
-  /** e.g. "প্রতি বছর — জুলাই মাসে" */
+  /** e.g. "প্রতি বছর জুলাই মাসে" */
   cycleText: string;
   cycleYears: number;
   lifetime: number;
@@ -60,7 +60,7 @@ const START_YEAR = 2026;
  *  Special = every July · General A = every 2 years (2026 paid → 2028) ·
  *  General B = every 2 years, offset (next 2027) · Monthly = every 5 years. */
 const CYCLES: Record<string, { years: number; text: string; fallbackNext: number | null }> = {
-  "special-deposit": { years: 1, text: "প্রতি বছর — জুলাই মাসে", fallbackNext: 2027 },
+  "special-deposit": { years: 1, text: "প্রতি বছর জুলাই মাসে", fallbackNext: 2027 },
   "general-deposit-a": { years: 2, text: "প্রতি ২ বছর পরপর", fallbackNext: 2028 },
   "general-deposit-b": { years: 2, text: "প্রতি ২ বছর পরপর", fallbackNext: 2027 },
   "monthly-deposit": { years: 5, text: "প্রতি ৫ বছর পরপর", fallbackNext: null },

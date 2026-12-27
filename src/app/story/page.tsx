@@ -7,9 +7,9 @@ import { getSiteUrl, absoluteUrl } from "@/lib/site-url";
 const SITE_URL = getSiteUrl();
 const OG_IMAGE = absoluteUrl("/og-image.jpg");
 
-const PAGE_TITLE = "পেছনের গল্প — PromisePD";
+const PAGE_TITLE = "পেছনের গল্প | PromisePD";
 const PAGE_DESC =
-  "যাঁর স্বপ্নে আজ হাজারো পরিবারের ঠিকানা — হাফেজ মাওলানা মুফতি কামরুল হাসানের জীবনযাত্রা। গ্রামের সাধারণ ছেলে থেকে প্রমিস গ্রুপের কর্ণধার, মাইলফলকে গাঁথা এক স্বপ্নযাত্রা।";
+  "যাঁর স্বপ্নে আজ হাজারো পরিবারের ঠিকানা: হাফেজ মাওলানা মুফতি কামরুল হাসানের জীবনযাত্রা। গ্রামের সাধারণ ছেলে থেকে প্রমিস গ্রুপের কর্ণধার, মাইলফলকে গাঁথা এক স্বপ্নযাত্রা।";
 
 export const metadata: Metadata = {
   title: PAGE_TITLE,

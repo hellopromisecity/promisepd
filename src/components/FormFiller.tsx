@@ -266,7 +266,7 @@ export default function FormFiller({ form }: { form: FormDef }) {
     } catch (e) {
       console.error(e);
       setStatus("error");
-      setErrorMsg("ফরম তৈরিতে সমস্যা হয়েছে — আবার চেষ্টা করুন।");
+      setErrorMsg("ফরম তৈরিতে সমস্যা হয়েছে। আবার চেষ্টা করুন।");
     }
   }
 
@@ -279,7 +279,7 @@ export default function FormFiller({ form }: { form: FormDef }) {
         <h2 className="mt-6 text-2xl font-bold">আপনার আবেদন জমা হয়েছে!</h2>
         <p className="mt-3 text-fg-muted leading-relaxed">
           সম্পূর্ণ পূরণকৃত <b>{form.nameBn}</b> আমাদের অফিসে পৌঁছে গেছে। আমরা খুব
-          শীঘ্রই আপনার সাথে যোগাযোগ করব — ইন শা আল্লাহ।
+          শীঘ্রই আপনার সাথে যোগাযোগ করব, ইন শা আল্লাহ।
         </p>
         <button
           onClick={() => {
@@ -470,7 +470,7 @@ export default function FormFiller({ form }: { form: FormDef }) {
           {form.pages.map((src, pi) => (
             <div key={src} className="relative w-full">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={src} alt={`${form.nameBn} — পৃষ্ঠা ${pi + 1}`} className="block w-full" />
+              <img src={src} alt={`${form.nameBn}, পৃষ্ঠা ${pi + 1}`} className="block w-full" />
 
               {/* Photos */}
               {(form.photos ?? [])

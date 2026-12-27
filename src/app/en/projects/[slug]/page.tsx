@@ -35,7 +35,7 @@ export async function generateMetadata(
   if (!found) return { title: "Project not found" };
   const { project, en } = found;
   const px = en.px;
-  const title = `${px?.name ?? project.name} — PromisePD project`;
+  const title = `${px?.name ?? project.name} | PromisePD project`;
   const description = px?.description ?? project.description;
   const image = absoluteUrl(project.cover);
   return {

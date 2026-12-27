@@ -386,7 +386,7 @@ export default function PartnerCalculator() {
                   {goalHit ? (
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-red-tint px-3 py-1 text-xs font-bold text-brand-red">
                       <Trophy className="h-3.5 w-3.5" />
-                      {isEn ? u.goalHit : "লক্ষ্য পূর্ণ — মাশাআল্লাহ!"}
+                      {isEn ? u.goalHit : "লক্ষ্য পূর্ণ, মাশাআল্লাহ!"}
                     </span>
                   ) : (
                     <span className="text-fg-muted">
@@ -453,7 +453,7 @@ export default function PartnerCalculator() {
                       </div>
                       {won && (
                         <div className="mt-1 text-[11px] font-bold text-brand-red">
-                          {isEn ? u.achievedNote : "✓ অর্জন হয়েছে — আলহামদুলিল্লাহ"}
+                          {isEn ? u.achievedNote : "✓ অর্জন হয়েছে, আলহামদুলিল্লাহ"}
                         </div>
                       )}
                       {replaced && (
@@ -469,7 +469,7 @@ export default function PartnerCalculator() {
               <p className="mt-5 text-[11px] leading-relaxed text-fg-faint">
                 {isEn
                   ? u.calcFootnote
-                  : "* কমিশন পেতে অবশ্যই ক্লায়েন্টের জমা টাকার ১০% হারে কমিশন হতে হবে। গণনা ইনডিকেটিভ — চূড়ান্ত হিসাব মার্কেটিং অফিসের সাথে।"}
+                  : "* কমিশন পেতে অবশ্যই ক্লায়েন্টের জমা টাকার ১০% হারে কমিশন হতে হবে। গণনা ইনডিকেটিভ, চূড়ান্ত হিসাব মার্কেটিং অফিসের সাথে।"}
               </p>
             </div>
           </motion.aside>

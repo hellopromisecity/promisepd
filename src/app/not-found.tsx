@@ -22,7 +22,7 @@ import {
 import ReportToDeveloper from "@/components/ReportToDeveloper";
 
 export const metadata: Metadata = {
-  title: "পেজ পাওয়া যায়নি — 404",
+  title: "পেজ পাওয়া যায়নি | 404",
   description: "এই পেজটি খুঁজে পাওয়া যায়নি।",
   robots: { index: false, follow: false },
 };
@@ -116,7 +116,7 @@ export default function NotFound() {
           <p className="mt-4 text-base sm:text-lg text-fg-muted leading-relaxed max-w-2xl mx-auto">
             আপনি যে পেজটি খুঁজছেন সেটি সরিয়ে নেওয়া হয়েছে, নাম বদলেছে,
             অথবা কখনোই ছিল না। নিচ থেকে যেখানে যেতে চান সেখানে চলে
-            যান — অথবা ডেভেলপারকে রিপোর্ট করুন।
+            যান, অথবা ডেভেলপারকে রিপোর্ট করুন।
           </p>
 
           {/* Two primary CTAs — Home (filled brand-blue) + Login
@@ -176,10 +176,10 @@ export default function NotFound() {
         <div className="mt-12 flex items-center justify-center gap-2 text-xs text-fg-muted mb-4">
           <Wrench className="h-3.5 w-3.5 text-brand-blue" />
           <span>
-            এই লিঙ্কটা থাকার কথা ছিল? ডেভেলপারকে জানান —
+            এই লিঙ্কটা থাকার কথা ছিল? ডেভেলপারকে জানান:
           </span>
         </div>
-        <ReportToDeveloper errorMessage="404 — Page not found" />
+        <ReportToDeveloper errorMessage="404 | Page not found" />
       </div>
     </section>
   );

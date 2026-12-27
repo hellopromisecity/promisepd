@@ -353,7 +353,7 @@ export async function signup(payload: SignupPayload): Promise<AuthResult> {
       .eq("username", username)
       .maybeSingle();
     if (byUser) {
-      return { ok: false, error: "এই ইউজারনেমটি ইতিমধ্যে নেওয়া হয়েছে — অন্যটি দিন।" };
+      return { ok: false, error: "এই ইউজারনেমটি ইতিমধ্যে নেওয়া হয়েছে। অন্যটি দিন।" };
     }
   }
 
@@ -372,7 +372,7 @@ export async function signup(payload: SignupPayload): Promise<AuthResult> {
       return { ok: false, error: "এই মোবাইল নম্বর দিয়ে আগেই অ্যাকাউন্ট আছে। লগইন করুন।" };
     }
     console.error("[auth/signup]", createErr.message);
-    return { ok: false, error: "অ্যাকাউন্ট তৈরি করা যায়নি — আবার চেষ্টা করুন।" };
+    return { ok: false, error: "অ্যাকাউন্ট তৈরি করা যায়নি। আবার চেষ্টা করুন।" };
   }
 
   // Seed a zero-balance investor account so the new member shows up in the

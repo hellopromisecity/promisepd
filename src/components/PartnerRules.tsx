@@ -58,7 +58,7 @@ export default function PartnerRules() {
           <p className="mt-4 text-base sm:text-lg text-fg-muted leading-relaxed">
             {isEn
               ? u.rulesSub.replace("{start}", periodStart)
-              : `${periodStart} থেকে কার্যকর — পূর্বের সব নীতিমালা বাতিল। স্বচ্ছ, সরাসরি, কোনো লুকানো শর্ত নেই।`}
+              : `${periodStart} থেকে কার্যকর। পূর্বের সব নীতিমালা বাতিল। স্বচ্ছ, সরাসরি, কোনো লুকানো শর্ত নেই।`}
           </p>
         </motion.div>
 

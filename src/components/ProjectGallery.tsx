@@ -53,7 +53,7 @@ export default function ProjectGallery({
           >
             <Image
               src={src}
-              alt={`${name} — ${isEn ? "photo" : "ছবি"} ${i + 1}`}
+              alt={`${name}: ${isEn ? "photo" : "ছবি"} ${i + 1}`}
               fill
               sizes="(min-width:1024px) 33vw, 50vw"
               className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"

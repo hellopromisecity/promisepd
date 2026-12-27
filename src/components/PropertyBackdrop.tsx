@@ -16,6 +16,10 @@
  *   2. Top-to-bottom white gradient   — keeps content readable.
  *   3. Optional CSS blur on the photo — premium bokeh feel.
  *
+ *  `photos` instead of `src` shows every photo WHOLE (the homepage hero):
+ *  the picture is fitted under the site header without cutting any side, and
+ *  the room left beside it is filled with a soft blur of the same picture.
+ *
  *  Respects `prefers-reduced-motion`: if the visitor opted out of
  *  animations, the slideshow stays on its first frame. */
 
@@ -27,10 +31,16 @@ import {
   useReducedMotion,
 } from "framer-motion";
 
+/** A photo with its real pixel size — the size is what lets it be fitted whole. */
+export type BackdropPhoto = { src: string; w: number; h: number };
+
 export type PropertyBackdropProps = {
   /** Path under /public — always a .webp from the optimiser.
-   *  Pass an array to enable the slideshow. */
-  src: string | string[];
+   *  Pass an array to enable the slideshow. The photo fills the section, so
+   *  its edges are cut; use `photos` where the whole picture must show. */
+  src?: string | string[];
+  /** Same slideshow, each photo shown whole. Takes the place of `src`. */
+  photos?: BackdropPhoto[];
   /** Slideshow tick in milliseconds.  Default 7000 (matches the
    *  hero's rotating division cadence). */
   intervalMs?: number;
@@ -61,8 +71,14 @@ const BLUE_WASH = {
     "bg-[linear-gradient(135deg,rgba(24,71,161,0.55)_0%,rgba(24,71,161,0.25)_50%,rgba(225,25,36,0.15)_100%)]",
 } as const;
 
+/** Feathered edges, so a whole photo melts into the blur around it. The top
+ *  stays sharp: that is where the roofs are, right under the header. */
+const FADE_SIDES = "linear-gradient(to right, transparent, #000 5%, #000 95%, transparent)";
+const FADE_BOTTOM = "linear-gradient(to bottom, #000 88%, transparent)";
+
 export default function PropertyBackdrop({
-  src,
+  src = [],
+  photos,
   intervalMs = 7000,
   alt = "",
   intensity = 34,
@@ -71,7 +87,7 @@ export default function PropertyBackdrop({
   bluewash = "soft",
   quality = 55,
 }: PropertyBackdropProps) {
-  const sources = Array.isArray(src) ? src : [src];
+  const sources = photos ? photos.map((p) => p.src) : Array.isArray(src) ? src : [src];
   const reduce = useReducedMotion();
   const [idx, setIdx] = useState(0);
 
@@ -86,6 +102,7 @@ export default function PropertyBackdrop({
   }, [sources.length, intervalMs, reduce]);
 
   const currentSrc = sources[idx];
+  const whole = photos?.[idx];
   const targetOpacity = Math.max(0, Math.min(100, intensity)) / 100;
 
   return (
@@ -109,18 +126,57 @@ export default function PropertyBackdrop({
           transition={{ duration: 1.4, ease: [0.16, 1, 0.3, 1] }}
           className="absolute inset-0"
         >
-          <Image
-            src={currentSrc}
-            alt={alt}
-            fill
-            // Only the first frame is LCP — later ones load while
-            // the hero is already painted.
-            priority={idx === 0}
-            quality={quality}
-            sizes="100vw"
-            className={`object-cover scale-105 ${blur ? "blur-[2px]" : ""}`}
-            style={{ objectPosition: position }}
-          />
+          {whole ? (
+            <>
+              {/* the blur is a thumbnail-sized copy: a few KB */}
+              <Image
+                src={whole.src}
+                alt=""
+                fill
+                loading="eager"
+                quality={quality}
+                sizes="64px"
+                className="object-cover scale-125 blur-2xl"
+              />
+              <div className="absolute inset-x-0 bottom-0 top-[60px] sm:top-[68px] [container-type:size]">
+                <div
+                  // a tall photo steps left of the hero's showcase card, which
+                  // would otherwise stand in front of half the building
+                  className={`relative mx-auto ${whole.w < whole.h ? "lg:-translate-x-[30%]" : ""}`}
+                  style={{
+                    aspectRatio: `${whole.w} / ${whole.h}`,
+                    width: `min(100cqw, calc(100cqh * ${whole.w / whole.h}))`,
+                    maskImage: FADE_SIDES,
+                    WebkitMaskImage: FADE_SIDES,
+                  }}
+                >
+                  <Image
+                    src={whole.src}
+                    alt={alt}
+                    fill
+                    priority={idx === 0}
+                    quality={quality}
+                    sizes="100vw"
+                    className="object-contain"
+                    style={{ maskImage: FADE_BOTTOM, WebkitMaskImage: FADE_BOTTOM }}
+                  />
+                </div>
+              </div>
+            </>
+          ) : (
+            <Image
+              src={currentSrc}
+              alt={alt}
+              fill
+              // Only the first frame is LCP — later ones load while
+              // the hero is already painted.
+              priority={idx === 0}
+              quality={quality}
+              sizes="100vw"
+              className={`object-cover scale-105 ${blur ? "blur-[2px]" : ""}`}
+              style={{ objectPosition: position }}
+            />
+          )}
         </motion.div>
       </AnimatePresence>
 
@@ -131,7 +187,7 @@ export default function PropertyBackdrop({
 
       {/* Bottom-half white fade — guarantees readable text
           regardless of how busy the photo is at that area. */}
-      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-white/30 to-white" />
+      <div className={`absolute inset-0 bg-gradient-to-b from-transparent ${photos ? "via-white/15 via-60% to-white" : "via-white/30 to-white"}`} />
     </div>
   );
 }

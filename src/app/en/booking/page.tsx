@@ -5,9 +5,9 @@ import { breadcrumbSchema } from "@/lib/schema";
 import { getSiteUrl } from "@/lib/site-url";
 
 const SITE_URL = getSiteUrl();
-const PAGE_TITLE = "Book a Project Visit — Promise Proper Development";
+const PAGE_TITLE = "Book a Project Visit | Promise Proper Development";
 const PAGE_DESC =
-  "See your dream project with your own eyes. Pick a slot between 11 AM – 12 PM and book — we'll drive you there.";
+  "See your dream project with your own eyes. Pick a slot between 11 AM and 12 PM and book. We'll drive you there.";
 
 export const metadata: Metadata = {
   title: PAGE_TITLE,

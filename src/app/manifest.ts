@@ -3,10 +3,10 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/?source=pwa",
-    name: "Promise Proper Development Ltd. — স্বপ্ন যেখানে বাস্তব",
+    name: "Promise Proper Development Ltd. | স্বপ্ন যেখানে বাস্তব",
     short_name: "PromisePD",
     description:
-      "ঢাকার বিশ্বস্ত আবাসন অংশীদার। ৫টি বিভাগে এক ছাদের নিচে — রিয়েল এস্টেট, নির্মাণ, সঞ্চয়, হজ্জ ও ৩ডি ডিজাইন।",
+      "ঢাকার বিশ্বস্ত আবাসন অংশীদার। ৫টি বিভাগে এক ছাদের নিচে: রিয়েল এস্টেট, নির্মাণ, সঞ্চয়, হজ্জ ও ৩ডি ডিজাইন।",
     // Installed PWA opens straight to the login page (the app entry point
     // for members). `id` stays "/?source=pwa" so existing installs update
     // in place rather than registering as a new app.
@@ -43,7 +43,7 @@ export default function manifest(): MetadataRoute.Manifest {
         sizes: "1280x720",
         type: "image/png",
         form_factor: "wide",
-        label: "PromisePD — Dhaka's trusted real-estate partner",
+        label: "PromisePD | Dhaka's trusted real-estate partner",
       },
       {
         // Square so it fills Chrome's (roughly square) mobile install-dialog
@@ -53,7 +53,7 @@ export default function manifest(): MetadataRoute.Manifest {
         sizes: "1280x1280",
         type: "image/png",
         form_factor: "narrow",
-        label: "PromisePD — five business divisions",
+        label: "PromisePD: five business divisions",
       },
     ],
     shortcuts: [

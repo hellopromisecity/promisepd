@@ -24,7 +24,7 @@ export async function generateMetadata(
   const division = DIVISIONS.find((d) => d.slug === slug);
   if (!division) return { title: "বিভাগ পাওয়া যায়নি" };
   const url = `${SITE_URL}/${division.slug}`;
-  const title = `${division.nameBn} — ${division.tagline}`;
+  const title = `${division.nameBn} | ${division.tagline}`;
   return {
     title,
     description: division.description,

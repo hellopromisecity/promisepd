@@ -30,7 +30,7 @@ export async function submitForm(
   input: SubmitFormInput,
 ): Promise<SubmitFormResult> {
   if (!input.pdfBase64 || input.pdfBase64.length < 1000) {
-    return { ok: false, error: "ফরমের PDF তৈরি হয়নি — আবার চেষ্টা করুন।" };
+    return { ok: false, error: "ফরমের PDF তৈরি হয়নি। আবার চেষ্টা করুন।" };
   }
 
   // 1) Save the lead FIRST — visible in Dashboard → Messages even if every
@@ -44,7 +44,7 @@ export async function submitForm(
         email: input.applicantEmail?.trim().toLowerCase() || "no-email@form.promisepd.com",
         phone: input.applicantPhone?.trim() || null,
         interest: input.formName,
-        message: `ফর্ম জমা — ${input.formName}। পূরণকৃত PDF অফিস ইমেইলে পাঠানো হয়েছে (${input.fileName})।`,
+        message: `ফর্ম জমা: ${input.formName}। পূরণকৃত PDF অফিস ইমেইলে পাঠানো হয়েছে (${input.fileName})।`,
         source: "form",
       });
       saved = !error;
@@ -57,7 +57,7 @@ export async function submitForm(
   // 2) Email the office — all inboxes (falls back to the deliverable one
   //    until the domain is verified). Best-effort: the save above is the net.
   const mail = await sendTeamEmail({
-    subject: `নতুন আবেদন — ${input.formName} · ${input.applicantName || "আবেদনকারী"}`,
+    subject: `নতুন আবেদন: ${input.formName} · ${input.applicantName || "আবেদনকারী"}`,
     replyTo: input.applicantEmail || undefined,
     html: `
       <div style="font-family:Arial,Helvetica,sans-serif;color:#0b1220">
@@ -71,5 +71,5 @@ export async function submitForm(
   });
 
   if (saved || mail.sent) return { ok: true };
-  return { ok: false, error: "জমা রাখা যায়নি — আবার চেষ্টা করুন বা সরাসরি কল করুন।" };
+  return { ok: false, error: "জমা রাখা যায়নি। আবার চেষ্টা করুন বা সরাসরি কল করুন।" };
 }

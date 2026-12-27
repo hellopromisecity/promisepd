@@ -35,7 +35,7 @@ export async function generateMetadata(
   const project = await projectFor(slug);
   if (!project) return { title: "প্রকল্প পাওয়া যায়নি" };
   const url = `${SITE_URL}/projects/${project.slug}`;
-  const title = `${project.name} — প্রমিস সিটি প্রকল্প`;
+  const title = `${project.name} | প্রমিস সিটি প্রকল্প`;
   const image = absoluteUrl(project.cover);
   return {
     title,

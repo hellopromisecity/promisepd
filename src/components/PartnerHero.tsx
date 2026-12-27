@@ -84,7 +84,7 @@ export default function PartnerHero() {
                 <>
                   মানুষের কাছে{" "}
                   <span className="font-bold text-brand-red">প্রমিস সিটি</span>{" "}
-                  পৌঁছে দিন — কারণ প্রমিস সিটি মানেই{" "}
+                  পৌঁছে দিন, কারণ প্রমিস সিটি মানেই{" "}
                   <span className="font-bold text-brand-blue">
                     আপনার স্বপ্ন যেখানে বাস্তব।
                   </span>
@@ -95,7 +95,7 @@ export default function PartnerHero() {
             <p className="mt-3 text-base text-fg-muted leading-relaxed max-w-2xl">
               {isEn
                 ? u.heroSub
-                : "ক্যালকুলেটরে আয়ের লক্ষ্য সেট করুন, প্ল্যান বানান — কোন প্রকল্প থেকে কত সেলস করলে সেই লক্ষ্যে পৌঁছাবেন, লাইভ দেখুন।"}
+                : "ক্যালকুলেটরে আয়ের লক্ষ্য সেট করুন, প্ল্যান বানান। কোন প্রকল্প থেকে কত সেলস করলে সেই লক্ষ্যে পৌঁছাবেন, লাইভ দেখুন।"}
             </p>
 
             <div className="mt-8 flex flex-col sm:flex-row gap-3">
@@ -238,7 +238,7 @@ export default function PartnerHero() {
                     ? u.heroFootnote
                         .replace("{start}", periodStart)
                         .replace("{end}", periodEnd)
-                    : `* হিসাব: ${target} জন গ্রাহক, প্রত্যেকে একটি ফুজালা শেয়ার (শেয়ারপ্রতি ২০,০০০ টাকা কমিশন ও ১ পয়েন্ট)। বছরে ৩০ পয়েন্টে বিদেশ ভ্রমণ, ৩৫ পয়েন্টে উমরাহ, দুটি একসঙ্গে নয়। মেয়াদ ${periodStart} – ${periodEnd}।`}
+                    : `* হিসাব: ${target} জন গ্রাহক, প্রত্যেকে একটি ফুজালা শেয়ার (শেয়ারপ্রতি ২০,০০০ টাকা কমিশন ও ১ পয়েন্ট)। বছরে ৩০ পয়েন্টে বিদেশ ভ্রমণ, ৩৫ পয়েন্টে উমরাহ, দুটি একসঙ্গে নয়। মেয়াদ ${periodStart} থেকে ${periodEnd}।`}
                 </p>
               </div>
             </div>

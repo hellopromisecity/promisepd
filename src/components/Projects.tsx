@@ -17,6 +17,17 @@ const STATUS_DOT: Record<string, string> = {
   ash: "bg-brand-ash-dark",
 };
 
+/** The cards show a TALL picture, so a project whose cover is a wide shot uses
+ *  the photo of it that keeps the whole building in a tall frame. The cover
+ *  itself (project page, sharing) stays as it is. `at` = object-position. */
+const CARD_PHOTO: Record<string, { src?: string; at?: string }> = {
+  "promise-city": { at: "34% 50%" }, // the signboard
+  "fuzala-tower": { src: "/ftpics/fuzala-2-0.webp" },
+  "fuzala-complex": { src: "/fcpics/fc3.webp" },
+  "ahbab-palace-01": { at: "50% 40%" },
+  "ahbab-palace-02": { at: "50% 0%" }, // the roof garden touches the top edge
+};
+
 /** Tab filter over the book status (চলমান / আসন্ন / সম্পন্ন). */
 type Tab = "all" | "running" | "upcoming" | "completed";
 const STATUS_TAB: Record<string, Tab> = { "চলমান": "running", "আসন্ন": "upcoming", "সম্পন্ন": "completed" };
@@ -128,17 +139,18 @@ export default function Projects({ projects = PROJECTS, en = PROJECT_EN }: { pro
                   name + status read clearly on any image. */}
               <Link
                 href={localizedPath(`/projects/${project.slug}`, locale)}
-                className="relative block h-48 overflow-hidden"
+                className="relative block aspect-[4/5] overflow-hidden"
                 aria-label={isEn ? en[project.slug].name : project.name}
               >
                 <Image
-                  src={project.cover}
+                  src={CARD_PHOTO[project.slug]?.src ?? project.cover}
                   alt={project.name}
                   fill
                   sizes="(min-width:1024px) 33vw, (min-width:640px) 50vw, 100vw"
                   className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                  style={{ objectPosition: CARD_PHOTO[project.slug]?.at }}
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-fg/85 via-fg/25 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-fg/85 via-fg/10 via-45% to-transparent" />
 
                 <div className="absolute top-4 left-4">
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-white/95 backdrop-blur-md px-3 py-1 text-[11px] font-semibold tracking-wide text-fg shadow-sm">

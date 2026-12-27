@@ -4,7 +4,7 @@ import { KeyRound } from "lucide-react";
 import ForgotPassword from "@/components/ForgotPassword";
 
 export const metadata: Metadata = {
-  title: "Reset password — PromisePD",
+  title: "Reset password | PromisePD",
   description: "Reset your PromisePD password with a 6-digit code sent to your email.",
   alternates: { canonical: "/en/forgot-password" },
   robots: { index: false, follow: true },

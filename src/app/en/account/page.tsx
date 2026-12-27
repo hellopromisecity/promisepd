@@ -4,7 +4,7 @@ import AccountView from "@/components/AccountView";
 import { getCurrentUser, isStaff } from "@/lib/auth";
 import { investorPortalData } from "@/lib/investments";
 
-const PAGE_TITLE = "My account — PromisePD";
+const PAGE_TITLE = "My account | PromisePD";
 
 export const metadata: Metadata = {
   title: PAGE_TITLE,

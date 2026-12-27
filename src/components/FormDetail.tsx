@@ -42,7 +42,7 @@ export default function FormDetail({ form }: { form: FormDef }) {
           <p className="mt-3 text-fg-muted leading-relaxed max-w-xl mx-auto">
             {isEn
               ? t.notReadyBody
-              : "এই ফরমটি অনলাইনে পূরণের সুবিধা খুব শীঘ্রই যুক্ত হচ্ছে — ইন শা আল্লাহ। এখনই আবেদন করতে আমাদের অফিসে যোগাযোগ করুন।"}
+              : "এই ফরমটি অনলাইনে পূরণের সুবিধা খুব শীঘ্রই যুক্ত হচ্ছে, ইন শা আল্লাহ। এখনই আবেদন করতে আমাদের অফিসে যোগাযোগ করুন।"}
           </p>
           <a
             href={`tel:${SITE.phone}`}

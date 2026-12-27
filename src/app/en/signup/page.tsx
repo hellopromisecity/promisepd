@@ -10,7 +10,7 @@ const SITE_URL = getSiteUrl();
 const a = DICT.en.auth;
 
 export const metadata: Metadata = {
-  title: "Create account — PromisePD",
+  title: "Create account | PromisePD",
   description:
     "Create a new PromisePD account. Just your name and mobile number to get started.",
   alternates: { canonical: "/en/signup", languages: { "bn-BD": "/signup", en: "/en/signup" } },

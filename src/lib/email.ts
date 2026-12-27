@@ -101,7 +101,7 @@ export async function sendResetCodeEmail(
     const { error } = await resend.emails.send({
       from: RESET_FROM(),
       to: email,
-      subject: "PromisePD — পাসওয়ার্ড রিসেট কোড",
+      subject: "PromisePD: পাসওয়ার্ড রিসেট কোড",
       html: `<div style="font-family:system-ui,Segoe UI,Roboto,sans-serif;max-width:480px;margin:0 auto;padding:24px">
         <h2 style="color:#1847A1;margin:0 0 8px">PromisePD পাসওয়ার্ড রিসেট</h2>
         <p style="color:#475569;font-size:14px;margin:0 0 16px">আপনার পাসওয়ার্ড রিসেট কোড:</p>
@@ -125,7 +125,7 @@ export async function sendContactNotification(
 ): Promise<{ sent: boolean }> {
   // Team can hit "Reply" and write straight back to the lead.
   const r = await sendTeamEmail({
-    subject: `নতুন যোগাযোগ — ${payload.name}`,
+    subject: `নতুন যোগাযোগ: ${payload.name}`,
     html: buildContactEmailHtml(payload),
     replyTo: payload.email,
   });
@@ -151,7 +151,7 @@ export async function sendNewsletterWelcome(
     const { error } = await resend.emails.send({
       from: FROM,
       to: email,
-      subject: "স্বাগতম — PromisePD নিউজলেটারে যুক্ত হয়েছেন 🎉",
+      subject: "স্বাগতম, PromisePD নিউজলেটারে যুক্ত হয়েছেন 🎉",
       html: buildWelcomeEmailHtml(),
     });
     if (error) {
@@ -222,7 +222,7 @@ function buildContactEmailHtml(p: ContactEmailPayload): string {
                 ${esc(p.name)} আপনার সাথে যোগাযোগ করতে চান
               </h1>
               <p style="margin:0;font-size:14px;color:#5a6478;line-height:1.6;">
-                ওয়েবসাইটের যোগাযোগ ফর্ম থেকে একটি নতুন বার্তা এসেছে। বিস্তারিত নিচে —
+                ওয়েবসাইটের যোগাযোগ ফর্ম থেকে একটি নতুন বার্তা এসেছে। বিস্তারিত নিচে:
               </p>
             </td>
           </tr>
@@ -250,7 +250,7 @@ function buildContactEmailHtml(p: ContactEmailPayload): string {
           <!-- Reply CTA -->
           <tr>
             <td style="padding:22px 32px 8px;">
-              <a href="mailto:${esc(p.email)}?subject=${encodeURIComponent("Re: আপনার বার্তা — PromisePD")}"
+              <a href="mailto:${esc(p.email)}?subject=${encodeURIComponent("Re: আপনার বার্তা | PromisePD")}"
                  style="display:inline-block;background:#1847a1;color:#ffffff;text-decoration:none;font-size:15px;font-weight:700;padding:13px 28px;border-radius:14px;">
                 ↩&nbsp; সরাসরি উত্তর দিন
               </a>
@@ -265,7 +265,7 @@ function buildContactEmailHtml(p: ContactEmailPayload): string {
               </p>
               <p style="margin:0;font-size:12px;color:#8a93a6;line-height:1.6;">
                 Promise Proper Development Ltd. · ১২৩/১/২ কাজী টাওয়ার, দক্ষিণ যাত্রাবাড়ী, ঢাকা-১২০৪<br/>
-                এই মেইলটি স্বয়ংক্রিয়ভাবে পাঠানো হয়েছে — সরাসরি Reply করলে গ্রাহকের কাছে পৌঁছাবে।
+                এই মেইলটি স্বয়ংক্রিয়ভাবে পাঠানো হয়েছে। সরাসরি Reply করলে গ্রাহকের কাছে পৌঁছাবে।
               </p>
             </td>
           </tr>
@@ -306,7 +306,7 @@ function buildWelcomeEmailHtml(): string {
               <p style="margin:0;font-size:15px;color:#5a6478;line-height:1.7;">
                 আপনি সফলভাবে আমাদের নিউজলেটারে যুক্ত হয়েছেন। এখন থেকে নতুন
                 প্রকল্প, কিস্তি অফার ও প্রি-লঞ্চ সুবিধার খবর সবার আগে আপনার
-                ইনবক্সে পৌঁছে দেবো — কোনো স্প্যাম নেই।
+                ইনবক্সে পৌঁছে দেবো, কোনো স্প্যাম নেই।
               </p>
             </td>
           </tr>
@@ -316,10 +316,10 @@ function buildWelcomeEmailHtml(): string {
               <div style="background:#f7f9ff;border:1px solid #eef2ff;border-radius:14px;padding:18px 20px;">
                 <div style="font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:#8a93a6;font-weight:700;margin-bottom:10px;">যা যা পাবেন</div>
                 <div style="font-size:14px;color:#1f2a44;line-height:2;">
-                  🏢 প্রমিস সিটি — নতুন ফ্ল্যাট ও প্লট<br/>
-                  🔨 আহবাব রিয়েল এস্টেট — নির্মাণ আপডেট<br/>
-                  💰 প্রমিস ইন্টারন্যাশনাল — সঞ্চয় সুবিধা<br/>
-                  🕋 আহবাব ট্রাভেলস — হজ্জ ও উমরাহ প্যাকেজ<br/>
+                  🏢 প্রমিস সিটি: নতুন ফ্ল্যাট ও প্লট<br/>
+                  🔨 আহবাব রিয়েল এস্টেট: নির্মাণ আপডেট<br/>
+                  💰 প্রমিস ইন্টারন্যাশনাল: সঞ্চয় সুবিধা<br/>
+                  🕋 আহবাব ট্রাভেলস: হজ্জ ও উমরাহ প্যাকেজ<br/>
                   🎨 ইন্টেরিয়র ও 3D ডিজাইন
                 </div>
               </div>

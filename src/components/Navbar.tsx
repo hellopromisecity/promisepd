@@ -149,7 +149,7 @@ export default function Navbar() {
         : isTeam
           ? { title: "আমাদের টিম", tagline: "যাঁদের কাজ আপনার স্বপ্ন গড়ে" }
           : isLeaderboard
-            ? { title: "লিডারবোর্ড", tagline: "শীর্ষে যাঁরা — তাঁদের পুরস্কার" }
+            ? { title: "লিডারবোর্ড", tagline: "শীর্ষে যাঁরা, তাঁদের পুরস্কার" }
             : isGallery
               ? { title: "গ্যালারি", tagline: "ছবি ও ভিডিওতে আমাদের কাজ" }
               : isContact

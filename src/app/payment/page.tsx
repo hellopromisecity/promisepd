@@ -5,9 +5,9 @@ import { breadcrumbSchema } from "@/lib/schema";
 import { getSiteUrl } from "@/lib/site-url";
 
 const SITE_URL = getSiteUrl();
-const PAGE_TITLE = "পেমেন্ট মেথড — প্রমিস প্রপার ডেভেলপমেন্ট";
+const PAGE_TITLE = "পেমেন্ট মেথড | প্রমিস প্রপার ডেভেলপমেন্ট";
 const PAGE_DESC =
-  "আমাদের ব্যাংক অ্যাকাউন্টের বিস্তারিত — Dutch-Bangla, Al-Arafah Islami, Sonali, Islami ও Bank Asia। যেকোনো অ্যাকাউন্টে নিরাপদে পেমেন্ট পাঠান।";
+  "আমাদের ব্যাংক অ্যাকাউন্টের বিস্তারিত: Dutch-Bangla, Al-Arafah Islami, Sonali, Islami ও Bank Asia। যেকোনো অ্যাকাউন্টে নিরাপদে পেমেন্ট পাঠান।";
 
 export const metadata: Metadata = {
   title: PAGE_TITLE,

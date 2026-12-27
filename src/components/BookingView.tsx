@@ -11,9 +11,9 @@ const COPY = {
   bn: {
     eyebrow: "প্রজেক্ট ভিজিট বুকিং",
     title: "নিজের চোখে দেখে আসুন আপনার ভবিষ্যতের ঠিকানা",
-    sub: "স্বপ্নের ফ্ল্যাট, প্লট কিংবা প্রজেক্ট — নিজে গিয়ে দেখলে সিদ্ধান্ত সহজ হয়। নিচে আপনার সুবিধামতো সময় বেছে বুক করুন, বাকিটা আমাদের উপর ছেড়ে দিন।",
+    sub: "স্বপ্নের ফ্ল্যাট, প্লট কিংবা প্রজেক্ট, নিজে গিয়ে দেখলে সিদ্ধান্ত সহজ হয়। নিচে আপনার সুবিধামতো সময় বেছে বুক করুন, বাকিটা আমাদের উপর ছেড়ে দিন।",
     points: [
-      { icon: Clock, text: "সকাল ১১টা – ১২টা" },
+      { icon: Clock, text: "সকাল ১১টা থেকে ১২টা" },
       { icon: Car, text: "গাড়িতে করে নিয়ে যাবো" },
       { icon: MapPin, text: "সব প্রজেক্ট এক ভিজিটে" },
     ],
@@ -27,9 +27,9 @@ const COPY = {
   en: {
     eyebrow: "Project Visit Booking",
     title: "See your future address with your own eyes",
-    sub: "Your dream flat, plot or project — seeing it in person makes the decision easy. Pick a time below and book; leave the rest to us.",
+    sub: "Your dream flat, plot or project: seeing it in person makes the decision easy. Pick a time below and book; leave the rest to us.",
     points: [
-      { icon: Clock, text: "11 AM – 12 PM" },
+      { icon: Clock, text: "11 AM to 12 PM" },
       { icon: Car, text: "We'll drive you there" },
       { icon: MapPin, text: "All projects in one visit" },
     ],

@@ -23,9 +23,9 @@ const T = {
     back: "ফিরে যান",
     show: "দেখান", hide: "লুকান",
     doneTitle: "হয়ে গেছে!", toLogin: "লগইন করুন",
-    sentTo: "কোড পাঠানো হয়েছে —",
-    newEmailFor: "নতুন ইমেইল —",
-    noEmailHint: "ইমেইল আগে সেট করা না থাকলেও সমস্যা নেই — ইমেইল লিখে এগোন, আপনার লগইন মোবাইল নম্বর দিলে কোড কনফার্মের সাথে সাথেই ইমেইলটি অ্যাকাউন্টে যুক্ত হয়ে যাবে।",
+    sentTo: "কোড পাঠানো হয়েছে:",
+    newEmailFor: "নতুন ইমেইল:",
+    noEmailHint: "ইমেইল আগে সেট করা না থাকলেও সমস্যা নেই। ইমেইল লিখে এগোন, আপনার লগইন মোবাইল নম্বর দিলে কোড কনফার্মের সাথে সাথেই ইমেইলটি অ্যাকাউন্টে যুক্ত হয়ে যাবে।",
   },
   en: {
     emailLabel: "Email address", emailPh: "you@example.com",
@@ -37,9 +37,9 @@ const T = {
     back: "Back",
     show: "Show", hide: "Hide",
     doneTitle: "All done!", toLogin: "Log in",
-    sentTo: "Code sent to —",
-    newEmailFor: "New email —",
-    noEmailHint: "No email on your account yet? No problem — enter the email you want, then your login mobile number; the moment the code confirms, that email is attached to your account.",
+    sentTo: "Code sent to",
+    newEmailFor: "New email:",
+    noEmailHint: "No email on your account yet? No problem. Enter the email you want, then your login mobile number; the moment the code confirms, that email is attached to your account.",
   },
 } as const;
 

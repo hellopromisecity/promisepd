@@ -94,7 +94,7 @@ export default function ShareAvailability({
                   <a
                     key={n}
                     href={`tel:${phone}`}
-                    title={`#${num(n)} — ${t.openLabel}`}
+                    title={`#${num(n)}: ${t.openLabel}`}
                     className="group relative inline-flex flex-col items-center justify-center rounded-lg border-2 border-brand-blue/50 bg-gradient-to-b from-brand-blue/12 to-brand-blue/5 py-1.5 text-brand-blue shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:scale-110 hover:border-brand-blue hover:bg-brand-blue hover:text-white hover:shadow-[var(--shadow-brand)]"
                   >
                     <span className="absolute -top-1 -right-1 flex h-2.5 w-2.5">

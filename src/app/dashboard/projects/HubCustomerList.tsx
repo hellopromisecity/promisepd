@@ -69,6 +69,14 @@ const decOf = (c: HubCustomer): number | null => {
   const n = parseFloat(String(v ?? ""));
   return Number.isFinite(n) ? n : null;
 };
+/** Promise City's Decimal filter (the owner's ask, 2026-12-27): the three plot
+ *  sizes sold as standard, and Mixed for every other size. A file with no
+ *  decimal written is in none of them, so it is listed on its own. */
+const PLOT_SIZES = ["6", "9", "15"];
+const decGroup = (c: HubCustomer): string => {
+  const d = decOf(c);
+  return d == null ? "none" : PLOT_SIZES.includes(String(d)) ? String(d) : "mixed";
+};
 const fmtDec = (n: number) => (Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100));
 
 export default function HubCustomerList({ customers, project, projects, profits, filterNote, initialQ }: {
@@ -106,7 +114,11 @@ export default function HubCustomerList({ customers, project, projects, profits,
       ...(n.unpaid ? [{ value: "unpaid", label: "No payment yet", count: n.unpaid }] : []),
     ];
   }, [customers]);
-  // ── Due filter (real estate only) — combines with the status filter above ──
+  // ── Decimal filter (Promise City only) — combines with the status filter above ──
+  const isLand = project.key === "promise-city"; // plots: a Decimal column after T. Due
+  const [plot, setPlot] = useState("all");
+  const plotF = isLand ? plot : "all";
+  // ── Due filter (real estate only) — combines with both of them ──
   const [due, setDue] = useState<DueFilter>("none");
   const dueF: DueFilter = isDeposit ? "none" : due;
   const showSchedule = dueF === "till" || dueF === "m3" || dueF === "m6";
@@ -116,8 +128,20 @@ export default function HubCustomerList({ customers, project, projects, profits,
   // which due a WhatsApp / SMS talks about: the chosen Due filter, or the total due when none is chosen
   const msgKind: DueKind = dueF === "none" ? "total" : dueF;
   const msgAmount = (c: HubCustomer) => dueKindAmount(msgKind, c, dueOf(c));
-  // the files of the chosen status — what the Due choices count, and are checked against
-  const inStatus = useMemo(() => (st === "all" ? customers : customers.filter((c) => fileStatus(c) === st)), [customers, st]);
+  const ofStatus = useMemo(() => (st === "all" ? customers : customers.filter((c) => fileStatus(c) === st)), [customers, st]);
+  const plotOptions = useMemo(() => {
+    const n: Record<string, number> = {};
+    for (const c of ofStatus) { const g = decGroup(c); n[g] = (n[g] ?? 0) + 1; }
+    return [
+      { value: "all", label: "All decimals", count: ofStatus.length },
+      ...PLOT_SIZES.map((s) => ({ value: s, label: `${s} decimal`, count: n[s] ?? 0 })),
+      { value: "mixed", label: "Mixed", count: n.mixed ?? 0, sub: "Every other size" },
+      // listed only when there are any (or it is the one chosen), so the groups always add up
+      ...(n.none || plotF === "none" ? [{ value: "none", label: "No decimal written", count: n.none ?? 0 }] : []),
+    ];
+  }, [ofStatus, plotF]);
+  // the files of the chosen status and decimal — what the Due choices count, and are checked against
+  const inStatus = useMemo(() => (plotF === "all" ? ofStatus : ofStatus.filter((c) => decGroup(c) === plotF)), [ofStatus, plotF]);
   const dueOptions = useMemo(() => {
     const opt = (value: DueFilter) => {
       let count = 0, sum = 0;
@@ -136,13 +160,13 @@ export default function HubCustomerList({ customers, project, projects, profits,
     setAsc(false);
     setSortKey(f === "booking" ? "bookingdue" : f === "till" || f === "m3" || f === "m6" ? "duenow" : "remaining");
   };
-  const isLand = project.key === "promise-city"; // plots: a Decimal column after T. Due
 
   const rows = useMemo(() => {
     const term = q.trim().toLowerCase();
     let r = customers.filter((c) => !term || `${c.name} ${c.file_no ?? ""} ${c.mobile ?? ""} ${c.district ?? ""} ${c.reference ?? ""} ${c.project_name}`.toLowerCase().includes(term));
     if (isAll && projFilter !== "all") r = r.filter((c) => c.project_key === projFilter);
     if (st !== "all") r = r.filter((c) => fileStatus(c) === st);
+    if (plotF !== "all") r = r.filter((c) => decGroup(c) === plotF);
     if (dueF !== "none") r = r.filter((c) => dueMatch(c, dueF, dues.get(c.id) ?? NO_DUE));
     return [...r].sort((a, b) => {
       let d = 0;
@@ -159,7 +183,7 @@ export default function HubCustomerList({ customers, project, projects, profits,
       else if (sortKey === "bookingdue") d = (dues.get(a.id)?.bookingDue ?? 0) - (dues.get(b.id)?.bookingDue ?? 0);
       return asc ? d : -d;
     });
-  }, [customers, q, sortKey, asc, isAll, projFilter, profits, st, dueF, dues, isDeposit]);
+  }, [customers, q, sortKey, asc, isAll, projFilter, profits, st, plotF, dueF, dues, isDeposit]);
 
   const setSort = (k: SortKey) => { if (sortKey === k) setAsc((v) => !v); else { setSortKey(k); setAsc(false); } };
   // a plain render helper, not a component: it holds no state, and a component
@@ -199,6 +223,9 @@ export default function HubCustomerList({ customers, project, projects, profits,
             <option value="all">All projects</option>
             {projects.map((p) => <option key={p.key} value={p.key}>{p.name}</option>)}
           </select>
+        )}
+        {isLand && (
+          <FilterDropdown value={plotF} label={plotF === "all" ? "Decimal" : undefined} onChange={setPlot} options={plotOptions} title="Filter by plot size" />
         )}
         {!isDeposit && (
           <FilterDropdown value={st} onChange={(v) => (filterNote ? setMonthStatus : setStatus)(v as "all" | FileStatus)} options={statusOptions} title="Filter customers" />
@@ -280,7 +307,7 @@ export default function HubCustomerList({ customers, project, projects, profits,
           </thead>
           <tbody>
             {rows.length === 0 ? (
-              <tr><td colSpan={(isAll ? 1 : 0) + 7 + (isLand ? 1 : 0) + (showSchedule ? 2 : 0) + (dueF === "booking" ? 1 : 0)} className="px-4 py-10 text-center text-fg-muted">{dueF !== "none" ? "No customer in this list matches the due filter." : st !== "all" && customers.length ? "No customers match — try All customers in the filter." : "No customers match."}</td></tr>
+              <tr><td colSpan={(isAll ? 1 : 0) + 7 + (isLand ? 1 : 0) + (showSchedule ? 2 : 0) + (dueF === "booking" ? 1 : 0)} className="px-4 py-10 text-center text-fg-muted">{dueF !== "none" ? "No customer in this list matches the due filter." : plotF !== "all" ? "No customer in this list has this plot size." : st !== "all" && customers.length ? "No customers match — try All customers in the filter." : "No customers match."}</td></tr>
             ) : rows.map((c, i) => (
               <tr key={c.id} className="align-top transition-colors hover:bg-bg-soft">
                 <td className={`${tdCls} pt-4 text-fg-faint`}>{i + 1}</td>

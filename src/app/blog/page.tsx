@@ -13,9 +13,9 @@ const OG_IMAGE = absoluteUrl("/og-image.jpg");
 // Refresh published DB posts into the public list a minute after they go live.
 export const revalidate = 60;
 
-const PAGE_TITLE = "প্রমিস জার্নাল — রিয়েল এস্টেট গাইড, নোটিশ ও রিসোর্স";
+const PAGE_TITLE = "প্রমিস জার্নাল: রিয়েল এস্টেট গাইড, নোটিশ ও রিসোর্স";
 const PAGE_DESC =
-  "প্রমিস গ্রুপের অফিসিয়াল ব্লগ — প্রকল্প পরিচিতি, মার্কেটিং নোটিশ, বুকিং নিয়মাবলী এবং ফ্ল্যাট/জমি কেনার সম্পূর্ণ রিসোর্স গাইড। সব Bangla-তে, কামরুল হাসান-এর কলম থেকে।";
+  "প্রমিস গ্রুপের অফিসিয়াল ব্লগ: প্রকল্প পরিচিতি, মার্কেটিং নোটিশ, বুকিং নিয়মাবলী এবং ফ্ল্যাট/জমি কেনার সম্পূর্ণ রিসোর্স গাইড। সব Bangla-তে, কামরুল হাসান-এর কলম থেকে।";
 
 export const metadata: Metadata = {
   title: PAGE_TITLE,

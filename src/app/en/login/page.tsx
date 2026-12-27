@@ -10,9 +10,9 @@ const SITE_URL = getSiteUrl();
 const a = DICT.en.auth;
 
 export const metadata: Metadata = {
-  title: "Login — PromisePD",
+  title: "Login | PromisePD",
   description:
-    "Log in to your PromisePD account — quick access with your mobile number and password.",
+    "Log in to your PromisePD account. Quick access with your mobile number and password.",
   alternates: { canonical: "/en/login", languages: { "bn-BD": "/login", en: "/en/login" } },
   robots: { index: false, follow: true },
 };

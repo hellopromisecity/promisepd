@@ -51,7 +51,7 @@ export default function PartnerView() {
             <p className="mt-4 text-base sm:text-lg text-fg-muted max-w-2xl mx-auto">
               {isEn
                 ? PARTNER_EN.ctaBody
-                : "ক্যালকুলেটরে দেখা প্ল্যান নিয়ে সরাসরি আমাদের মার্কেটিং টিমের সাথে কথা বলুন — অনবোর্ডিং, ট্রেনিং ও কমিশন স্ট্রাকচার বিস্তারিত বুঝে নিন।"}
+                : "ক্যালকুলেটরে দেখা প্ল্যান নিয়ে সরাসরি আমাদের মার্কেটিং টিমের সাথে কথা বলুন। অনবোর্ডিং, ট্রেনিং ও কমিশন স্ট্রাকচার বিস্তারিত বুঝে নিন।"}
             </p>
             <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
               <a

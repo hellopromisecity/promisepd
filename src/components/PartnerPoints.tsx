@@ -68,7 +68,7 @@ export default function PartnerPoints() {
             </span>
           </div>
           <h2 className="mt-5 text-3xl sm:text-4xl lg:text-5xl font-bold leading-[1.15]">
-            {isEn ? u.pointsH1A : "পয়েন্ট জমান —"}{" "}
+            {isEn ? u.pointsH1A : "পয়েন্ট জমান,"}{" "}
             <span className="text-grad">
               {isEn ? u.pointsH1Grad : "পুরস্কার আনুন।"}
             </span>
@@ -76,7 +76,7 @@ export default function PartnerPoints() {
           <p className="mt-4 text-base sm:text-lg text-fg-muted leading-relaxed">
             {isEn
               ? u.pointsSub.replace("{start}", periodStart).replace("{end}", periodEnd)
-              : `${periodStart} – ${periodEnd} পর্যন্ত পয়েন্ট অর্জন করুন। নির্দিষ্ট থ্রেশহোল্ডে পৌঁছালে কোম্পানির খরচে ফ্রি পুরস্কার।`}
+              : `${periodStart} থেকে ${periodEnd} পর্যন্ত পয়েন্ট অর্জন করুন। নির্দিষ্ট থ্রেশহোল্ডে পৌঁছালে কোম্পানির খরচে ফ্রি পুরস্কার।`}
           </p>
         </motion.div>
 

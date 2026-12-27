@@ -151,22 +151,21 @@ export default function Hero() {
       ref={ref}
       className="relative isolate min-h-[100svh] overflow-hidden pt-24 sm:pt-28 pb-12 flex flex-col"
     >
-      {/* Architectural backdrop — slideshow of three Fuzala Tower
-          angles.  Auto-rotates every 7 s with a 1.4 s crossfade.
+      {/* Architectural backdrop — slideshow of the projects, every photo
+          shown whole (the owner's ask, 2026-12-27).  Auto-rotates every 7 s with a 1.4 s crossfade.
           Sits at -z-30, behind the mesh-bg + blobs, so the brand
           colours still ride on top.  Respects reduced-motion. */}
       <PropertyBackdrop
-        src={[
-          "/ftpics/ftt1.webp", // ফুজালা টাওয়ার
-          "/ahbab2pics/ahbab2pics.jpeg", // আহবাব প্যালেস ০২
-          "/ftpics/ft.webp", // ফুজালা টাওয়ার
-          "/ftpics/fuzala-2-0.webp", // ফুজালা টাওয়ার
-          "/ahbab1pics/ahbab1pics.webp", // আহবাব প্যালেস ০১
-          "/fcpics/fc1.webp", // ফুজালা কমপ্লেক্স
+        photos={[
+          { src: "/ftpics/ftt1.webp", w: 1920, h: 1080 }, // ফুজালা টাওয়ার
+          { src: "/ahbab2pics/ahbab2pics.jpeg", w: 873, h: 1280 }, // আহবাব প্যালেস ০২
+          { src: "/ftpics/ft.webp", w: 1920, h: 1080 }, // ফুজালা টাওয়ার
+          { src: "/ftpics/fuzala-2-0.webp", w: 1920, h: 1080 }, // ফুজালা টাওয়ার
+          { src: "/ahbab1pics/ahbab1pics.webp", w: 1086, h: 1448 }, // আহবাব প্যালেস ০১
+          { src: "/fcpics/fc1.webp", w: 1920, h: 1175 }, // ফুজালা কমপ্লেক্স
         ]}
         alt={isEn ? "PromisePD projects" : "প্রমিস পিপিডি-র প্রকল্পসমূহ"}
         intensity={38}
-        position="center"
         bluewash="soft"
         intervalMs={7000}
       />

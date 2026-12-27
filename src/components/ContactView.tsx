@@ -102,7 +102,7 @@ export default function ContactView() {
           <p className="mt-5 text-base sm:text-lg text-fg-muted leading-relaxed max-w-2xl mx-auto">
             {isEn
               ? c.sub
-              : "ফোন, ইমেইল, অফিস ভিজিট বা বার্তা — যেভাবে স্বাচ্ছন্দ্য বোধ করেন, আমাদের জানান। আমরা খুব শীঘ্রই আপনার সাথে যোগাযোগ করি।"}
+              : "ফোন, ইমেইল, অফিস ভিজিট বা বার্তা, যেভাবে স্বাচ্ছন্দ্য বোধ করেন, আমাদের জানান। আমরা খুব শীঘ্রই আপনার সাথে যোগাযোগ করি।"}
           </p>
         </div>
       </section>
@@ -229,7 +229,7 @@ export default function ContactView() {
           <div className="relative rounded-3xl overflow-hidden shadow-xl ring-1 ring-border bg-bg-soft">
             <div className="relative aspect-[4/5] sm:aspect-[16/9]">
               <iframe
-                title="PromisePD office location — Kazi Tower, South Jatrabari, Dhaka"
+                title="PromisePD office location, Kazi Tower, South Jatrabari, Dhaka"
                 src="https://maps.google.com/maps?q=Kazi+Tower+South+Jatrabari+Dhaka&t=&z=16&ie=UTF8&iwloc=&output=embed"
                 className="absolute inset-0 w-full h-full border-0"
                 loading="lazy"

@@ -24,7 +24,7 @@ export async function generateMetadata(
   const en = FORMS_EN.names[slug];
   const name = en?.name ?? form.nameBn;
   const description = en?.description ?? form.description;
-  const title = `${name} — PromisePD`;
+  const title = `${name} | PromisePD`;
   const image = absoluteUrl("/og-image.jpg");
   return {
     title,

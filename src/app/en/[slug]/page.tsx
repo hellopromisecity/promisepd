@@ -23,7 +23,7 @@ export async function generateMetadata(
   const division = DIVISIONS.find((d) => d.slug === slug);
   if (!division) return { title: "Division not found" };
   const dx = DIVISION_EN[slug];
-  const title = `${dx?.name ?? division.nameBn} — ${dx?.tagline ?? division.tagline}`;
+  const title = `${dx?.name ?? division.nameBn} | ${dx?.tagline ?? division.tagline}`;
   const description = dx?.description ?? division.description;
   return {
     title,
