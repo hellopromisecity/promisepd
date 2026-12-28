@@ -295,10 +295,10 @@ export const FORMS: FormDef[] = [
   },
   {
     slug: "fuzala-tower",
-    nameBn: "ফুজালা টাওয়ার ফরম",
-    shortBn: "ফুজালা টাওয়ার",
+    nameBn: "ফুযালা টাওয়ার ফরম",
+    shortBn: "ফুযালা টাওয়ার",
     description:
-      "ফুজালা টাওয়ারে ফ্ল্যাট/শেয়ার বুকিংয়ের আবেদন ফরম।",
+      "ফুযালা টাওয়ারে ফ্ল্যাট/শেয়ার বুকিংয়ের আবেদন ফরম।",
     accent: "red",
     pages: ["/forms/fuzala-tower-p1.webp", "/forms/fuzala-tower-p2.webp"],
     ready: true,
@@ -358,10 +358,10 @@ export const FORMS: FormDef[] = [
   },
   {
     slug: "fuzala-complex",
-    nameBn: "ফুজালা কমপ্লেক্স ফরম",
-    shortBn: "ফুজালা কমপ্লেক্স",
+    nameBn: "ফুযালা কমপ্লেক্স ফরম",
+    shortBn: "ফুযালা কমপ্লেক্স",
     description:
-      "ফুজালা কমপ্লেক্সে ফ্ল্যাট বুকিংয়ের আবেদন ফরম।",
+      "ফুযালা কমপ্লেক্সে ফ্ল্যাট বুকিংয়ের আবেদন ফরম।",
     accent: "blue",
     pages: ["/forms/fuzala-complex-p1.webp", "/forms/fuzala-complex-p2.webp"],
     ready: true,

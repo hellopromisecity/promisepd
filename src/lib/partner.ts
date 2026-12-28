@@ -26,18 +26,18 @@ export type PartnerCommission = {
 export const PARTNER_COMMISSIONS: PartnerCommission[] = [
   {
     id: "fuzala-complex",
-    nameBn: "ফুজালা কমপ্লেক্স শেয়ার",
+    nameBn: "ফুযালা কমপ্লেক্স শেয়ার",
     nameEn: "Fuzala Complex Share",
     unit: "প্রতি শেয়ার",
     commission: 20000,
     extra: { amount: 5000, when: "দলিলের সময়" },
     points: 1,
-    description: "ফুজালা কমপ্লেক্সের প্রতিটি শেয়ার বিক্রয়ে।",
+    description: "ফুযালা কমপ্লেক্সের প্রতিটি শেয়ার বিক্রয়ে।",
     accent: "blue",
   },
   {
     id: "fuzala-tower",
-    nameBn: "ফুজালা টাওয়ার শেয়ার",
+    nameBn: "ফুযালা টাওয়ার শেয়ার",
     nameEn: "Fuzala Tower Share",
     unit: "প্রতি শেয়ার",
     commission: 20000,
@@ -143,8 +143,8 @@ export const PARTNER_RULES: {
 /** "পয়েন্ট কীভাবে অর্জন করবেন" — the 2027 point rules, in the policy's own
  *  order.  Index-aligned with PARTNER_EN.points. */
 export const POINT_RULES: { item: string; points: string; note?: string }[] = [
-  { item: "ফুজালা টাওয়ার (প্রতি শেয়ার বিক্রয়)", points: "১ পয়েন্ট" },
-  { item: "ফুজালা কমপ্লেক্স (প্রতি শেয়ার বিক্রয়)", points: "১ পয়েন্ট" },
+  { item: "ফুযালা টাওয়ার (প্রতি শেয়ার বিক্রয়)", points: "১ পয়েন্ট" },
+  { item: "ফুযালা কমপ্লেক্স (প্রতি শেয়ার বিক্রয়)", points: "১ পয়েন্ট" },
   { item: "জমি (প্রতি শতাংশ বিক্রয়)", points: "১ পয়েন্ট" },
   { item: "আহবাব রিয়েল এস্টেট (প্রতি ফ্ল্যাট শেয়ার বিক্রয়)", points: "৫ পয়েন্ট" },
   { item: "অ্যাক্টিভ মার্কেটিং অফিসার নিয়োগ (প্রতি জন)", points: "২ পয়েন্ট" },

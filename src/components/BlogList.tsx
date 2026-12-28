@@ -102,18 +102,20 @@ export default function BlogList({
   // Filter semantics:
   //  - category and project are independent ANDs.
   //  - project only meaningfully narrows the "projects" category, but
-  //    we still apply it independently so picking "ফুজালা টাওয়ার"
+  //    we still apply it independently so picking "ফুযালা টাওয়ার"
   //    works even if category is "All categories".
   const filtered = useMemo(() => {
     const pool = allSorted.filter((p) => p.slug !== featuredPost?.slug);
-    const q = query.trim().toLowerCase();
+    // readers type the name both ways: ফুযালা (ours) and ফুজালা
+    const fold = (s: string) => s.toLowerCase().replaceAll("ফুজালা", "ফুযালা");
+    const q = fold(query.trim());
     return pool.filter((p) => {
       if (category !== "all" && !postCats(p).includes(category)) return false;
       if (project !== "all" && !postProjs(p).includes(project)) return false;
       if (!q) return true;
       const en = isEn ? BLOG_EN[p.slug] : null;
-      const title = (en?.title ?? p.title).toLowerCase();
-      const excerpt = (en?.excerpt ?? p.excerpt).toLowerCase();
+      const title = fold(en?.title ?? p.title);
+      const excerpt = fold(en?.excerpt ?? p.excerpt);
       const catLabel = (
         isEn ? CATEGORY_EN[p.category] ?? "" : CATEGORY_META[p.category].bn
       ).toLowerCase();

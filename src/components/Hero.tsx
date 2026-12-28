@@ -157,12 +157,12 @@ export default function Hero() {
           colours still ride on top.  Respects reduced-motion. */}
       <PropertyBackdrop
         photos={[
-          { src: "/ftpics/ftt1.webp", w: 1920, h: 1080 }, // ফুজালা টাওয়ার
+          { src: "/ftpics/ftt1.webp", w: 1920, h: 1080 }, // ফুযালা টাওয়ার
           { src: "/ahbab2pics/ahbab2pics.jpeg", w: 873, h: 1280 }, // আহবাব প্যালেস ০২
-          { src: "/ftpics/ft.webp", w: 1920, h: 1080 }, // ফুজালা টাওয়ার
-          { src: "/ftpics/fuzala-2-0.webp", w: 1920, h: 1080 }, // ফুজালা টাওয়ার
+          { src: "/ftpics/ft.webp", w: 1920, h: 1080 }, // ফুযালা টাওয়ার
+          { src: "/ftpics/fuzala-2-0.webp", w: 1920, h: 1080 }, // ফুযালা টাওয়ার
           { src: "/ahbab1pics/ahbab1pics.webp", w: 1086, h: 1448 }, // আহবাব প্যালেস ০১
-          { src: "/fcpics/fc1.webp", w: 1920, h: 1175 }, // ফুজালা কমপ্লেক্স
+          { src: "/fcpics/fc1.webp", w: 1920, h: 1175 }, // ফুযালা কমপ্লেক্স
         ]}
         alt={isEn ? "PromisePD projects" : "প্রমিস পিপিডি-র প্রকল্পসমূহ"}
         intensity={38}

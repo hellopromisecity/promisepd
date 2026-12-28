@@ -93,8 +93,8 @@ const PROFIT_TYPES = new Set(["profit", "profit_share"]);
  *  (জমি / FB / attendance / recruitment) → no deposit figure shown. */
 function itemProjectKeyword(label: string | null): string | null {
   if (!label) return null;
-  if (/ফুজালা কমপ্লেক্স|fuzala complex/i.test(label)) return "fuzala complex";
-  if (/ফুজালা টাওয়ার|fuzala tower/i.test(label)) return "fuzala tower";
+  if (/ফু[জয]ালা কমপ্লেক্স|fuzala complex/i.test(label)) return "fuzala complex";
+  if (/ফু[জয]ালা টাওয়ার|fuzala tower/i.test(label)) return "fuzala tower";
   if (/আহবাব|ahbab|প্যালেস|palace/i.test(label)) return "ahbab";
   if (/প্রমিস সিটি|promise city/i.test(label)) return "promise city";
   return null;

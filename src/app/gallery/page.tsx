@@ -10,7 +10,7 @@ const OG_IMAGE = absoluteUrl("/og-image.jpg");
 
 const PAGE_TITLE = "গ্যালারি | PromisePD";
 const PAGE_DESC =
-  "আমাদের প্রকল্পের সর্বশেষ ছবি ও ভিডিও: ফুজালা টাওয়ার, ফুজালা কমপ্লেক্স, আহবাব প্যালেসসহ সকল কাজের একটি ঝলক।";
+  "আমাদের প্রকল্পের সর্বশেষ ছবি ও ভিডিও: ফুযালা টাওয়ার, ফুযালা কমপ্লেক্স, আহবাব প্যালেসসহ সকল কাজের একটি ঝলক।";
 
 export const metadata: Metadata = {
   title: PAGE_TITLE,

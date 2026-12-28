@@ -25,6 +25,15 @@ export const CHANGELOG_FOOTER = {
 /** Newest first. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "2.9.10",
+    date: "2026-12-28",
+    title: "Website: the name is spelled ফুযালা everywhere",
+    changes: [
+      { kind: "fixed", text: "Website, Bangla: Fuzala Tower and Fuzala Complex are written ফুযালা on every page, in the project cards, menus, gallery, forms, partner page and blog articles. Before, many places still said ফুজালা." },
+      { kind: "improved", text: "Blog search finds the articles whichever way the name is typed." },
+    ],
+  },
+  {
     version: "2.9.9",
     date: "2026-12-27",
     title: "Whole photos in the homepage hero, taller project cards, a Decimal filter on Promise City, website text without dashes",

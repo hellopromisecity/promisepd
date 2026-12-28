@@ -12,6 +12,8 @@
 
 import { bdDay } from "@/components/admin/flow";
 
+// The website writes ফুযালা; this one must stay as the label saved in
+// marketing_point_items and marketing_point_entries.
 export const FUZALA_COMPLEX_ITEM = "ফুজালা কমপ্লেক্স শেয়ার (প্রতি শেয়ার)";
 
 export type RateChange = {

@@ -45,6 +45,8 @@ const PROJ_BY_NAME: Record<string, BlogProjectKey> = {};
 for (const p of BLOG_PROJECTS) {
   PROJ_BY_NAME[p.bn.toLowerCase()] = p.key;
   PROJ_BY_NAME[p.key] = p.key;
+  // posts tagged before the spelling changed to ফুযালা
+  PROJ_BY_NAME[p.bn.replace("ফুযালা", "ফুজালা").toLowerCase()] = p.key;
 }
 
 function resolveCategory(name: string | null): BlogCategoryKey {
