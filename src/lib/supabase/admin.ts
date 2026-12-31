@@ -9,6 +9,7 @@
 
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./types";
+import { serverFetch } from "./private-route";
 
 /** Lazily-instantiated singleton.  Returns null if env vars aren't
  *  set so dev/preview deploys without Supabase configured still build
@@ -28,6 +29,8 @@ export function createAdminClient() {
       persistSession: false,
       detectSessionInUrl: false,
     },
+    // same server: take the private network when it is there (v3.0.3)
+    global: { fetch: serverFetch },
   });
   return cached;
 }

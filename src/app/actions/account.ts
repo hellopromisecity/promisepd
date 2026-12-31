@@ -6,6 +6,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@supabase/supabase-js";
+import { serverFetch } from "@/lib/supabase/private-route";
 import { getCurrentUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -80,7 +81,7 @@ export async function changeMyPassword(input: { currentPassword: string; newPass
   // Confirm the current password by attempting a sign-in (never persisted).
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !anon) return { ok: false, error: "সার্ভিস এখন সচল নেই।" };
-  const anonClient = createClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false } });
+  const anonClient = createClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: serverFetch } });
   const { error: signErr } = await anonClient.auth.signInWithPassword({ email: syntheticEmail(me.mobile), password: input.currentPassword });
   if (signErr) return { ok: false, error: "বর্তমান পাসওয়ার্ড ঠিক নয়।" };
 

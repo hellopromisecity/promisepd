@@ -14,6 +14,7 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import type { Database } from "./types";
 import { AUTH_COOKIE_NAME } from "./cookie";
+import { serverFetch } from "./private-route";
 
 export async function createClient() {
   const cookieStore = await cookies();
@@ -23,6 +24,8 @@ export async function createClient() {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
       cookieOptions: { name: AUTH_COOKIE_NAME },
+      // same server: take the private network when it is there (v3.0.3)
+      global: { fetch: serverFetch },
       cookies: {
         getAll() {
           return cookieStore.getAll();

@@ -14,6 +14,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { AUTH_COOKIE_NAME } from "@/lib/supabase/cookie";
+import { serverFetch } from "@/lib/supabase/private-route";
 
 export async function middleware(request: NextRequest) {
   // Expose the pathname to server components — the dashboard layout uses it to
@@ -28,6 +29,8 @@ export async function middleware(request: NextRequest) {
 
   const supabase = createServerClient(url, key, {
     cookieOptions: { name: AUTH_COOKIE_NAME },
+    // same server: take the private network when it is there (v3.0.3)
+    global: { fetch: serverFetch },
     cookies: {
       getAll() {
         return request.cookies.getAll();

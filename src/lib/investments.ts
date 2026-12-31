@@ -117,20 +117,30 @@ export function fmtDate(d: string | null | undefined): string {
 // ── Readers ────────────────────────────────────────────────────────
 type Admin = NonNullable<ReturnType<typeof getAdmin>>;
 
-export async function listInvestors(admin: Admin): Promise<InvestorAccount[]> {
+// The four list readers below are read ONCE per page render (v3.0.3): the
+// dashboard home asks for each list itself and again through the All-Customers
+// directory, so every list used to be fetched twice. Each caller still gets
+// its own array, so sorting or filtering one list never touches another's.
+const investorsOnce = cache(async (admin: Admin): Promise<InvestorAccount[]> => {
   const { data } = await admin
     .from("investor_accounts")
     .select("*")
     .order("created_at", { ascending: true });
   return (data ?? []) as InvestorAccount[];
+});
+export async function listInvestors(admin: Admin): Promise<InvestorAccount[]> {
+  return [...(await investorsOnce(admin))];
 }
 
-export async function listProjects(admin: Admin): Promise<InvestmentProject[]> {
+const projectsOnce = cache(async (admin: Admin): Promise<InvestmentProject[]> => {
   const { data } = await admin
     .from("investment_projects")
     .select("*")
     .order("created_at", { ascending: true });
   return (data ?? []) as InvestmentProject[];
+});
+export async function listProjects(admin: Admin): Promise<InvestmentProject[]> {
+  return [...(await projectsOnce(admin))];
 }
 
 /** Normalise a project name for cross-system matching (drops "(1200sft)" etc.
@@ -156,15 +166,21 @@ export function matchHubProject(projects: InvestmentProject[], hubName: string):
   return projects.find((p) => appProjectHubKey(p) === want || normProjectName(p.project_name) === want) ?? null;
 }
 
-export async function listTypes(admin: Admin): Promise<InvestmentType[]> {
+const typesOnce = cache(async (admin: Admin): Promise<InvestmentType[]> => {
   const { data } = await admin
     .from("investment_types")
     .select("*")
     .order("sort_order", { ascending: true });
   return (data ?? []) as InvestmentType[];
+});
+export async function listTypes(admin: Admin): Promise<InvestmentType[]> {
+  return [...(await typesOnce(admin))];
 }
 
 export async function listTransactions(admin: Admin, limit?: number): Promise<InvestorTransaction[]> {
+  return [...(await transactionsOnce(admin, limit ?? 0))];
+}
+const transactionsOnce = cache(async (admin: Admin, limit: number): Promise<InvestorTransaction[]> => {
   if (limit) {
     const { data } = await admin
       .from("investor_transactions")
@@ -187,7 +203,7 @@ export async function listTransactions(admin: Admin, limit?: number): Promise<In
     if (data.length < 1000) break;
   }
   return out;
-}
+});
 
 export async function listUnsubscribe(admin: Admin): Promise<UnsubscribeRequest[]> {
   const { data } = await admin

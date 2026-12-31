@@ -25,6 +25,15 @@ export const CHANGELOG_FOOTER = {
 /** Newest first. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "3.0.3",
+    date: "2026-12-31",
+    title: "Faster dashboard: a private road to the database, every list read once per page",
+    changes: [
+      { kind: "improved", text: "Speed: the site and its database sit on the same server, and the site now reaches the database over the server's private network. Before, every read went out to the public address and came back in. If the private road is ever closed, the site goes back to the public address by itself." },
+      { kind: "improved", text: "Speed: Dashboard, Projectify and All Customers read each big list once per page. Before, the customer file list was fetched two or three times for one page, and the account and transaction lists twice. Same figures, less waiting." },
+    ],
+  },
+  {
     version: "3.0.2",
     date: "2026-12-31",
     title: "Safer accounts and server, running projects only in the app, Final balance on Projectify",

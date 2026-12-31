@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { getAdmin } from "@/lib/admin-guard";
 
 /** Project Hub — the imported per-project customer ledger (hub_customers +
@@ -59,19 +60,28 @@ export type HubPayment = {
 
 const n = (v: unknown) => Number(v) || 0;
 
-/** Per-project rollup for the hub grid + top KPIs. */
-export async function hubProjectSummaries(): Promise<HubProjectSummary[]> {
+/** Every row of hub_customers, highest paid first, read ONCE per page render
+ *  (v3.0.3). The table is over 1 MB, and the dashboard home, Projectify and
+ *  All Customers each need both the list and the per-project rollup: before,
+ *  each of the two read the whole table for itself. */
+const allHubRows = cache(async (): Promise<Record<string, unknown>[]> => {
   const admin = getAdmin();
   if (!admin) return [];
   const rows: Record<string, unknown>[] = [];
   for (let from = 0; ; from += 1000) {
     // select * (not named columns) so this still works before migration 0030
     // adds deleted_at — absent column simply reads as undefined.
-    const { data } = await admin.from("hub_customers").select("*").range(from, from + 999);
+    const { data } = await admin.from("hub_customers").select("*").order("total_paid", { ascending: false }).range(from, from + 999);
     const r = (data ?? []) as Record<string, unknown>[];
-    rows.push(...r.filter((c) => !c.deleted_at));
+    rows.push(...r);
     if (r.length < 1000) break;
   }
+  return rows;
+});
+
+/** Per-project rollup for the hub grid + top KPIs. */
+export async function hubProjectSummaries(): Promise<HubProjectSummary[]> {
+  const rows = (await allHubRows()).filter((c) => !c.deleted_at);
   const m = new Map<string, HubProjectSummary>();
   for (const c of rows) {
     const k = c.project_key as string;
@@ -88,16 +98,7 @@ export async function hubProjectSummaries(): Promise<HubProjectSummary[]> {
 
 /** Every customer across all projects (the All-Customer view). */
 export async function hubAllCustomers(): Promise<HubCustomer[]> {
-  const admin = getAdmin();
-  if (!admin) return [];
-  const rows: Record<string, unknown>[] = [];
-  for (let from = 0; ; from += 1000) {
-    const { data } = await admin.from("hub_customers").select("*").order("total_paid", { ascending: false }).range(from, from + 999);
-    const r = (data ?? []) as Record<string, unknown>[];
-    rows.push(...r);
-    if (r.length < 1000) break;
-  }
-  return rows.map(mapCustomer);
+  return (await allHubRows()).map(mapCustomer);
 }
 
 /** All customers of one project, richest payers first. */
