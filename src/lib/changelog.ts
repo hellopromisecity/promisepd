@@ -25,6 +25,18 @@ export const CHANGELOG_FOOTER = {
 /** Newest first. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "3.1.0",
+    date: "2026-12-31",
+    title: "The mobile app reads divisions, the blog and the marketing board",
+    changes: [
+      { kind: "new", text: "Mobile app: the Divisions and Blog screens read from the website. A change made here shows in the app without an app update." },
+      { kind: "new", text: "Mobile app, marketing officers: a card with their own points and position, and a board of every officer's position and points for a period (last 30 days, this year, last year, lifetime or a custom range), with search by name, mobile or officer code. About other officers the app receives a name, a position and points only. Income, sales, mobile and officer code stay on the server." },
+      { kind: "new", text: "Mobile app, marketing officers: their own history with totals (referrals, total selling, income, points). These are the same entries and totals as the History window on the Marketing page." },
+      { kind: "changed", text: "The app recognises an officer by the mobile number of the login: it must match exactly one officer's mobile number. Each officer should open their account with their own number." },
+      { kind: "improved", text: "Marketing page: the History window now reads through a piece of code shared with the app. What it shows is unchanged." },
+    ],
+  },
+  {
     version: "3.0.10",
     date: "2026-12-31",
     title: "The mobile app can open accounts",
