@@ -25,6 +25,16 @@ export const CHANGELOG_FOOTER = {
 /** Newest first. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "3.1.2",
+    date: "2026-12-31",
+    title: "Price, paid and due for the mobile app, from the dashboard",
+    changes: [
+      { kind: "new", text: "Mobile app: each real-estate project of a member now comes with the dashboard's own three figures for their file: selling price, paid and due. They are the figures the project page shows for that file. The app also receives the three totals for the home screen. Deposit schemes are savings and carry no price or due. Checked on every account before release: all 692 running projects matched the dashboard." },
+      { kind: "new", text: "Mobile app: every transaction now carries its project, so the app can open one project with its own transactions." },
+      { kind: "fixed", text: "Customer page and My Projects: the target of a project is now the selling price of the member's file in the dashboard. On 10 files the page showed a different, older target (for example 67,00,000 where the dashboard says 52,10,000). The progress bar follows the new target." },
+    ],
+  },
+  {
     version: "3.1.1",
     date: "2026-12-31",
     title: "The mobile app shows the website's own figures",

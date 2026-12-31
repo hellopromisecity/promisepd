@@ -68,6 +68,7 @@ export async function appPortal(admin: Admin, userId: string): Promise<AppPortal
     is_active: portal.is_active,
     is_verified: portal.is_verified,
     balance: portal.balance,
+    totals: portal.totals,
     myProjects: portal.myProjects,
     allProjects: portal.allProjects.map((p) => ({
       project_id: p.project_id,

@@ -176,6 +176,14 @@ export async function hubProjectMeta(key: string): Promise<{ name: string; type:
   return d ? { name: d.project_name as string, type: d.project_type as string, sort: n(d.sort_order) } : null;
 }
 
+/** What is still to pay on a file that has a selling price: price − paid +
+ *  refunds (a ledger-backed refund re-opens dues). The ONE formula behind
+ *  every "T. Due": the project pages, All Customers, the Dashboard, and the
+ *  customer's own page and app (buildPortal). */
+export function liveRemaining(price: number, paid: number, withdrawn: number): number {
+  return Math.round((price - paid + withdrawn) * 100) / 100;
+}
+
 function mapCustomer(c: Record<string, unknown>): HubCustomer {
   return {
     id: c.id as string,
@@ -195,7 +203,7 @@ function mapCustomer(c: Record<string, unknown>): HubCustomer {
     // re-opens dues). The stored column went stale whenever a payment arrived
     // through the app-side mirror (Feroz Kabir: 4L price, 4L paid, still
     // "3L remaining"), so never trust it while a price is set.
-    total_remaining: n(c.total_price) > 0 ? Math.round((n(c.total_price) - n(c.total_paid) + n(c.withdrawn)) * 100) / 100 : n(c.total_remaining),
+    total_remaining: n(c.total_price) > 0 ? liveRemaining(n(c.total_price), n(c.total_paid), n(c.withdrawn)) : n(c.total_remaining),
     dividend: n(c.dividend),
     withdrawn: n(c.withdrawn),
     balance: n(c.balance),

@@ -10,11 +10,15 @@ import { appPortal } from "@/lib/app-portal";
  *    → 200 { ok: true, portal: null }      the login has no customer account
  *    → 200 { ok: true, portal: { uid, fid, full_name, is_active, is_verified,
  *            balance: { total_balance, total_investment, total_profit, total_withdrawn },
+ *            totals: { price, paid, due },     real-estate holdings only; price and due
+ *                                              null when no holding has a selling price
  *            myProjects: [{ project_id, project_name, status, invested, profit, withdrawn,
- *                           balance, is_deposit, goal, progress, start_date, end_date, own_dates }],
+ *                           balance, is_deposit, goal, progress, start_date, end_date, own_dates,
+ *                           price, paid, due }],     the dashboard's figures for the file;
+ *                                                    price and due null when there is none
  *            allProjects: [{ project_id, project_name, status, address, details,
  *                            share_price, progress, start_date, end_date }],
- *            transactions: [{ transaction_id, type, operator, amount, date,
+ *            transactions: [{ transaction_id, type, operator, amount, date, project_id,
  *                             project_name, rashid_number, description }] } }
  *    → 401 { ok: false, code: "unauthorized" }
  *    → 500 { ok: false, code: "failed" }    a read failed: show "try again",

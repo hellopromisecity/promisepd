@@ -7,6 +7,7 @@
 import { cache } from "react";
 import { getAdmin } from "@/lib/admin-guard";
 import { getProfitConfig, profitByCustomer } from "@/lib/deposit-profit";
+import { liveRemaining } from "@/lib/hub";
 
 export type InvestorBalance = {
   total_investment: number;
@@ -343,8 +344,20 @@ export type PortalMyProject = {
    *  − withdrawn (past credited dividends count here, not in `profit`). */
   balance: number;
   is_deposit: boolean; // profit is only a concept on deposit schemes
-  goal: number; // per-investor target (custom share price, else project share)
+  /** The target to pay: the file's selling price when the dashboard has one
+   *  (the same figure as `price`), else the custom share price, else the
+   *  project's share price. */
+  goal: number;
   progress: number; // 0–100
+  /** The dashboard's own three figures for the member's file in this project,
+   *  as the project page lists them: selling price (T.S.P), paid, and what is
+   *  still to pay (T. Due = price − paid + refunds, never below 0).
+   *  `price` and `due` are null when there is nothing to measure against: a
+   *  deposit scheme, no file in the project, or no price set on the file.
+   *  `paid` then is what the member paid in (the same figure as `invested`). */
+  price: number | null;
+  paid: number;
+  due: number | null;
   /** With a file in the project's khata (`own_dates`): that file's joining
    *  date and last date to pay, the same two the dashboard shows. Without
    *  one: the membership's dates, else the project's period. */
@@ -371,6 +384,7 @@ export type PortalTxn = {
   operator: string; // "+" | "-"
   amount: number;
   date: string; // ISO (with time)
+  project_id: string | null; // matches PortalMyProject.project_id
   project_name: string | null;
   rashid_number: string | null;
   description: string | null;
@@ -382,6 +396,12 @@ export type InvestorPortal = {
   is_active: boolean;
   is_verified: boolean;
   balance: InvestorBalance;
+  /** Price, paid and due over the member's running REAL-ESTATE holdings, the
+   *  member's own share of the Dashboard's Total sale, Total collected and
+   *  Total due cards (deposit schemes are savings: no price, no due, and
+   *  their money is not in `paid` here). `price` and `due` are null when no
+   *  running holding has a selling price. */
+  totals: { price: number | null; paid: number; due: number | null };
   /** Only the holdings the member still has money in (see isRunningHolding). */
   myProjects: PortalMyProject[];
   allProjects: PortalProject[];
@@ -649,16 +669,22 @@ async function buildPortal(admin: Admin, acc: InvestorAcc): Promise<InvestorPort
   const bookOpenByFold = new Map<string, number>();
   const bookDivByFold = new Map<string, number>(); // recorded dividend (balance component only)
   const memberFiles: MemberFileDates[] = []; // this member's live files, for the dates on each holding
+  // ...and the money of their live real-estate files, as the dashboard counts it
+  const memberMoney: { id: string; project_name: string; price: number; paid: number; due: number | null }[] = [];
   {
     const hubRes = await admin
       .from("hub_customers")
-      .select("id, project_key, project_name, project_type, dividend, deleted_at, joining_date, bio")
+      .select("id, project_key, project_name, project_type, dividend, deleted_at, joining_date, bio, total_price, total_paid, withdrawn")
       .eq("investor_uid", uid);
     need(hubRes);
     const hubRows = hubRes.data;
     type HubDep = { id: string; project_key: string; project_name: string; project_type: string; dividend: number | null; deleted_at: string | null };
-    for (const r of (hubRows ?? []) as (HubDep & { joining_date: string | null; bio: Record<string, unknown> | null })[]) {
-      if (!r.deleted_at) memberFiles.push({ project_name: r.project_name, joining: fileDay(r.joining_date), last: fileDay(r.bio?.expiry_date) });
+    for (const r of (hubRows ?? []) as (HubDep & { joining_date: string | null; bio: Record<string, unknown> | null; total_price: number | null; total_paid: number | null; withdrawn: number | null })[]) {
+      if (r.deleted_at) continue;
+      memberFiles.push({ project_name: r.project_name, joining: fileDay(r.joining_date), last: fileDay(r.bio?.expiry_date) });
+      if (r.project_type === "deposit") continue;
+      const price = Number(r.total_price) || 0, paid = Number(r.total_paid) || 0;
+      memberMoney.push({ id: r.id, project_name: r.project_name, price, paid, due: price > 0 ? Math.max(0, liveRemaining(price, paid, Number(r.withdrawn) || 0)) : null });
     }
     const deps = ((hubRows ?? []) as HubDep[]).filter((r) => r.project_type === "deposit" && !r.deleted_at);
     for (const r of deps) {
@@ -709,12 +735,44 @@ async function buildPortal(admin: Admin, acc: InvestorAcc): Promise<InvestorPort
       is_deposit: isDep,
       goal,
       progress,
+      price: null,
+      paid: invested,
+      due: null,
       ...holdingDates(name, memberFiles, {
         start: (v.user_specific_start_date as string | null) ?? proj?.start_date ?? null,
         end: (v.user_specific_end_date as string | null) ?? proj?.end_date ?? null,
       }),
     };
   });
+
+  // Price, paid and due of each real-estate holding: the dashboard's own
+  // figures from the member's file in that project. A file is counted on one
+  // holding only (two app projects can share one dashboard project), and a
+  // running holding takes it before one the member has left.
+  const claimed = new Set<string>();
+  for (const p of [...allMine].sort((a, b) => Number(isRunningHolding(b)) - Number(isRunningHolding(a)))) {
+    if (p.is_deposit) continue;
+    const keys = [normProjectName(appProjToHubName(p.project_name)), normProjectName(p.project_name)];
+    const mine = memberMoney.filter((f) => !claimed.has(f.id) && keys.includes(normProjectName(f.project_name)));
+    if (mine.length === 0) continue;
+    for (const f of mine) claimed.add(f.id);
+    p.paid = mine.reduce((s, f) => s + f.paid, 0);
+    const priced = mine.filter((f) => f.price > 0);
+    if (priced.length === 0) continue;
+    p.price = priced.reduce((s, f) => s + f.price, 0);
+    p.due = priced.reduce((s, f) => s + (f.due ?? 0), 0);
+    // the target IS the selling price once the dashboard has one
+    p.goal = p.price;
+    p.progress = Math.min(100, Math.round((p.invested / p.goal) * 100));
+  }
+  const running = allMine.filter(isRunningHolding);
+  const estate = running.filter((p) => !p.is_deposit);
+  const pricedEstate = estate.filter((p) => p.price != null);
+  const totals = {
+    price: pricedEstate.length ? pricedEstate.reduce((s, p) => s + (p.price ?? 0), 0) : null,
+    paid: estate.reduce((s, p) => s + p.paid, 0),
+    due: pricedEstate.length ? pricedEstate.reduce((s, p) => s + (p.due ?? 0), 0) : null,
+  };
 
   // Header totals — summed from the ledger + the deposit profits above, NOT
   // the stored `balance` JSON (a stale import that carried phantom profit,
@@ -754,6 +812,7 @@ async function buildPortal(admin: Admin, acc: InvestorAcc): Promise<InvestorPort
     operator: op.get(String(t.type)) ?? "+",
     amount: Number(t.amount) || 0,
     date: String(t.date),
+    project_id: t.project_id ? String(t.project_id) : null,
     project_name: t.project_id ? byId.get(String(t.project_id))?.project_name ?? null : null,
     rashid_number: (t.rashid_number as string | null) ?? null,
     description: (t.description as string | null) ?? null,
@@ -766,7 +825,8 @@ async function buildPortal(admin: Admin, acc: InvestorAcc): Promise<InvestorPort
     is_active: acc.is_active,
     is_verified: acc.is_verified,
     balance: ledgerBalance,
-    myProjects: allMine.filter(isRunningHolding),
+    totals,
+    myProjects: running,
     allProjects,
     transactions,
   };
