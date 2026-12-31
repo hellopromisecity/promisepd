@@ -347,7 +347,12 @@ function ProjectSheet({ selId, data, L, en, tk, pct, dOnly, onClose }: any) {
               )}
               <dl className="space-y-2.5">
                 {proj.address && <Detail icon={MapPin} k={en ? "Address" : "ঠিকানা"} v={proj.address} />}
-                {proj.share_price != null && <Detail icon={Wallet} k={L.sharePrice} v={tk(proj.share_price)} />}
+                {/* The project's standard share price is catalogue information. In the
+                    window of a project the member HOLDS it is left out: their own price
+                    is the one the office set on their file (it can cover several shares
+                    and differ from today's standard), and two prices side by side read
+                    as a contradiction (owner, 2027-01-01). */}
+                {proj.share_price != null && !mine && <Detail icon={Wallet} k={L.sharePrice} v={tk(proj.share_price)} />}
                 {mine?.own_dates ? (
                   <>
                     {mine.start_date && <Detail icon={CalendarDays} k={L.joined} v={dOnly(mine.start_date)} />}

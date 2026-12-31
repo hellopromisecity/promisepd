@@ -25,6 +25,14 @@ export const CHANGELOG_FOOTER = {
 /** Newest first. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "3.1.5",
+    date: "2027-01-01",
+    title: "Customer page: one price in the window of a member's own project",
+    changes: [
+      { kind: "changed", text: "Customer page: the window of a project the member holds no longer lists the project's standard share price. It shows the member's own total price, paid and due from their file. The standard price could differ from the member's own (several shares, or a price agreed at another time), and two prices side by side looked like a mistake. Projects the member does not hold still show the standard share price." },
+    ],
+  },
+  {
     version: "3.1.4",
     date: "2027-01-01",
     title: "Customer page: deposits show the current balance, real estate shows price, paid and due",
