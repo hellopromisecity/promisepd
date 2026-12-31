@@ -25,6 +25,15 @@ export const CHANGELOG_FOOTER = {
 /** Newest first. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "3.1.3",
+    date: "2027-01-01",
+    title: "Mobile app: paid is what the member has in the file today",
+    changes: [
+      { kind: "fixed", text: "Mobile app: on a real-estate project, paid now means what the member has in the file today. It is the same figure as T. Paid on the project page: money paid in minus anything returned. Before, on 12 files where money had been returned, the app received everything ever paid in (for example 11,33,000 where the dashboard shows 8,00,000)." },
+      { kind: "changed", text: "Mobile app: a deposit scheme no longer carries a price, a paid or a due figure. A deposit is savings: it has no price and owes nothing, and what counts is its current balance. The three totals at the top cover real-estate projects only." },
+    ],
+  },
+  {
     version: "3.1.2",
     date: "2026-12-31",
     title: "Price, paid and due for the mobile app, from the dashboard",

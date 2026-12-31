@@ -350,13 +350,15 @@ export type PortalMyProject = {
   goal: number;
   progress: number; // 0–100
   /** The dashboard's own three figures for the member's file in this project,
-   *  as the project page lists them: selling price (T.S.P), paid, and what is
-   *  still to pay (T. Due = price − paid + refunds, never below 0).
-   *  `price` and `due` are null when there is nothing to measure against: a
-   *  deposit scheme, no file in the project, or no price set on the file.
-   *  `paid` then is what the member paid in (the same figure as `invested`). */
+   *  as the project page lists them: T. Selling Price (the total price the
+   *  office typed on the file, for all its shares), T. Paid (paid in minus
+   *  anything returned) and T. Due (price − T. Paid, never below 0).
+   *  A deposit scheme carries none of the three (all null): it is savings,
+   *  it has no price and owes nothing, and its money shows as the balance.
+   *  On a real-estate holding `price` and `due` are null when the file has
+   *  no price yet or the member has no file in the project. */
   price: number | null;
-  paid: number;
+  paid: number | null;
   due: number | null;
   /** With a file in the project's khata (`own_dates`): that file's joining
    *  date and last date to pay, the same two the dashboard shows. Without
@@ -396,10 +398,10 @@ export type InvestorPortal = {
   is_active: boolean;
   is_verified: boolean;
   balance: InvestorBalance;
-  /** Price, paid and due over the member's running REAL-ESTATE holdings, the
-   *  member's own share of the Dashboard's Total sale, Total collected and
-   *  Total due cards (deposit schemes are savings: no price, no due, and
-   *  their money is not in `paid` here). `price` and `due` are null when no
+  /** Price, paid and due over the member's running REAL-ESTATE holdings
+   *  (deposit schemes are savings: no price, no due, and their money is not
+   *  in `paid` here; the owner's rule, 2026-12-31). `paid` is net of returned
+   *  money, as on the project pages. `price` and `due` are null when no
    *  running holding has a selling price. */
   totals: { price: number | null; paid: number; due: number | null };
   /** Only the holdings the member still has money in (see isRunningHolding). */
@@ -684,7 +686,9 @@ async function buildPortal(admin: Admin, acc: InvestorAcc): Promise<InvestorPort
       memberFiles.push({ project_name: r.project_name, joining: fileDay(r.joining_date), last: fileDay(r.bio?.expiry_date) });
       if (r.project_type === "deposit") continue;
       const price = Number(r.total_price) || 0, paid = Number(r.total_paid) || 0;
-      memberMoney.push({ id: r.id, project_name: r.project_name, price, paid, due: price > 0 ? Math.max(0, liveRemaining(price, paid, Number(r.withdrawn) || 0)) : null });
+      const back = Number(r.withdrawn) || 0; // returned to the member on this file
+      // paid: the project page's T. Paid, what the member has in the file now
+      memberMoney.push({ id: r.id, project_name: r.project_name, price, paid: paid - back, due: price > 0 ? Math.max(0, liveRemaining(price, paid, back)) : null });
     }
     const deps = ((hubRows ?? []) as HubDep[]).filter((r) => r.project_type === "deposit" && !r.deleted_at);
     for (const r of deps) {
@@ -736,7 +740,7 @@ async function buildPortal(admin: Admin, acc: InvestorAcc): Promise<InvestorPort
       goal,
       progress,
       price: null,
-      paid: invested,
+      paid: isDep ? null : invested - withdrawn,
       due: null,
       ...holdingDates(name, memberFiles, {
         start: (v.user_specific_start_date as string | null) ?? proj?.start_date ?? null,
@@ -770,7 +774,7 @@ async function buildPortal(admin: Admin, acc: InvestorAcc): Promise<InvestorPort
   const pricedEstate = estate.filter((p) => p.price != null);
   const totals = {
     price: pricedEstate.length ? pricedEstate.reduce((s, p) => s + (p.price ?? 0), 0) : null,
-    paid: estate.reduce((s, p) => s + p.paid, 0),
+    paid: estate.reduce((s, p) => s + (p.paid ?? 0), 0),
     due: pricedEstate.length ? pricedEstate.reduce((s, p) => s + (p.due ?? 0), 0) : null,
   };
 

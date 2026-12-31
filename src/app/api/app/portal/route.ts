@@ -14,8 +14,10 @@ import { appPortal } from "@/lib/app-portal";
  *                                              null when no holding has a selling price
  *            myProjects: [{ project_id, project_name, status, invested, profit, withdrawn,
  *                           balance, is_deposit, goal, progress, start_date, end_date, own_dates,
- *                           price, paid, due }],     the dashboard's figures for the file;
- *                                                    price and due null when there is none
+ *                           price, paid, due }],     the project page's T. Selling Price,
+ *                                                    T. Paid (net of returned money) and
+ *                                                    T. Due; all three null on a deposit
+ *                                                    scheme, which shows its balance
  *            allProjects: [{ project_id, project_name, status, address, details,
  *                            share_price, progress, start_date, end_date }],
  *            transactions: [{ transaction_id, type, operator, amount, date, project_id,
