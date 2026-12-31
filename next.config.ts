@@ -24,6 +24,12 @@ const nextConfig: NextConfig = {
         hostname: "*.supabase.co",
         pathname: "/storage/v1/object/public/**",
       },
+      // The same storage on the company's own server.
+      {
+        protocol: "https",
+        hostname: "db.promisepd.com",
+        pathname: "/storage/v1/object/public/**",
+      },
     ],
   },
 

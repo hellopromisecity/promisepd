@@ -13,6 +13,7 @@
 
 import { type NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import { AUTH_COOKIE_NAME } from "@/lib/supabase/cookie";
 
 export async function middleware(request: NextRequest) {
   // Expose the pathname to server components — the dashboard layout uses it to
@@ -26,6 +27,7 @@ export async function middleware(request: NextRequest) {
   if (!url || !key) return response;
 
   const supabase = createServerClient(url, key, {
+    cookieOptions: { name: AUTH_COOKIE_NAME },
     cookies: {
       getAll() {
         return request.cookies.getAll();
@@ -40,9 +42,18 @@ export async function middleware(request: NextRequest) {
     },
   });
 
-  const {
+  let {
     data: { user },
   } = await supabase.auth.getUser();
+
+  // A member whose access token was not issued by this server (the site moved
+  // to its own server at the end of 2026, and an access token lives for an
+  // hour): the refresh token in the same cookie is still good, so trade it for
+  // a fresh session once instead of sending the member to the login page.
+  if (!user && request.cookies.getAll().some((c) => c.name.startsWith(AUTH_COOKIE_NAME))) {
+    const { data } = await supabase.auth.refreshSession();
+    user = data.user ?? null;
+  }
 
   const path = request.nextUrl.pathname;
   const isEn = path === "/en" || path.startsWith("/en/");

@@ -25,6 +25,15 @@ export const CHANGELOG_FOOTER = {
 /** Newest first. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "2.10.0",
+    date: "2026-12-31",
+    title: "Ready for our own server: everyone stays signed in when the site moves",
+    changes: [
+      { kind: "improved", text: "The website, dashboard and customer app can now run on the company's own server instead of Vercel and Supabase's cloud. Members and staff stay signed in across the move: the sign-in cookie keeps its name, and a session issued before the move is renewed quietly on the first visit." },
+      { kind: "improved", text: "Pictures uploaded from the dashboard (blog covers, profile photos) are also served from the new storage address." },
+    ],
+  },
+  {
     version: "2.9.10",
     date: "2026-12-28",
     title: "Website: the name is spelled ফুযালা everywhere",
