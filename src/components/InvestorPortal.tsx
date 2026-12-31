@@ -11,7 +11,6 @@ import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Wallet,
-  TrendingUp,
   Coins,
   Settings,
   LogOut,
@@ -70,15 +69,16 @@ export default function InvestorPortal({ data, member, greeting, subtitle }: { d
 
   const L = {
     balance: en ? "Total Balance" : "মোট ব্যালেন্স",
-    investment: en ? "Total Investment" : "মোট বিনিয়োগ",
     profit: en ? "Total Profit" : "মোট মুনাফা",
     my: en ? "My Projects" : "আমার প্রকল্প",
     all: en ? "All Projects" : "সব প্রকল্প",
     txn: en ? "Transactions" : "লেনদেন",
-    invested: en ? "Invested" : "বিনিয়োগ",
+    // the same words the mobile app uses for these figures
+    curBal: en ? "Current Balance" : "বর্তমান ব্যালেন্স",
+    price: en ? "Total Price" : "মোট মূল্য",
+    paid: en ? "Paid" : "পরিশোধ",
+    due: en ? "Due" : "বাকি",
     profitShort: en ? "Profit" : "মুনাফা",
-    balShort: en ? "Balance" : "ব্যালেন্স",
-    goal: en ? "Goal" : "লক্ষ্য",
     sharePrice: en ? "Share Price" : "শেয়ার মূল্য",
     start: en ? "Start" : "শুরু",
     end: en ? "End" : "শেষ",
@@ -152,15 +152,12 @@ export default function InvestorPortal({ data, member, greeting, subtitle }: { d
           <Wallet className="h-5 w-5 text-brand-blue/70" />
         </div>
         <p className="mt-1 text-3xl font-extrabold tabular-nums text-fg sm:text-4xl">{tk(data.balance.total_balance)}</p>
-        <div className="mt-4 grid grid-cols-2 gap-4 border-t border-border/70 pt-4">
-          <div>
-            <p className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-fg-faint"><TrendingUp className="h-3.5 w-3.5" /> {L.investment}</p>
-            <p className="mt-0.5 text-lg font-extrabold tabular-nums text-fg">{tk(data.balance.total_investment)}</p>
-          </div>
-          <div>
+        {/* Under the balance: profit only. The "Total Investment" line is gone
+            (owner, 2027-01-01): it summed everything ever paid in, also money
+            a member had long taken back out of a deposit. */}
+        <div className="mt-4 border-t border-border/70 pt-4">
             <p className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-fg-faint"><Coins className="h-3.5 w-3.5" /> {L.profit}</p>
             <p className="mt-0.5 text-lg font-extrabold tabular-nums text-emerald-600">{tk(data.balance.total_profit)}</p>
-          </div>
         </div>
       </motion.div>
 
@@ -219,36 +216,49 @@ function MyProjects({ data, L, tk, pct, dOnly, onOpen }: any) {
               )}
             </div>
           )}
-          <div className="mt-3 flex items-end justify-between gap-2">
-            <div>
-              <p className="text-[10px] uppercase tracking-wide text-fg-faint">{L.invested}</p>
-              <p className="font-extrabold tabular-nums text-fg">{tk(p.invested)}</p>
+          {p.is_deposit ? (
+            /* Deposit scheme: what the member has there NOW, with this cycle's
+               profit in small letters. Never what was paid in: money goes into
+               a deposit and comes back out (owner, 2027-01-01). */
+            <div className="mt-3">
+              <p className="text-[10px] uppercase tracking-wide text-fg-faint">{L.curBal}</p>
+              <p className="text-lg font-extrabold tabular-nums text-brand-blue">{tk(p.balance)}</p>
+              {p.profit > 0 && (
+                <p className="mt-0.5 text-[11px] text-fg-muted">{L.profitShort}: <span className="font-semibold tabular-nums text-emerald-600">{tk(p.profit)}</span></p>
+              )}
             </div>
-            {/* profit + FINAL balance exist only on deposit schemes — a
-                withdrawal (principal or profit) lowers the balance live */}
-            {p.is_deposit && (
-              <>
-                <div className="text-center">
-                  <p className="text-[10px] uppercase tracking-wide text-fg-faint">{L.profitShort}</p>
-                  <p className="font-extrabold tabular-nums text-emerald-600">{tk(p.profit)}</p>
+          ) : (
+            /* Real estate: the dashboard's own three figures for the member's
+               file (T. Selling Price, T. Paid, T. Due). A file the office has
+               not priced yet shows what is paid and nothing else. */
+            <>
+              <div className="mt-3 flex items-end justify-between gap-2">
+                {p.price != null && (
+                  <div>
+                    <p className="text-[10px] uppercase tracking-wide text-fg-faint">{L.price}</p>
+                    <p className="font-extrabold tabular-nums text-fg">{tk(p.price)}</p>
+                  </div>
+                )}
+                <div className={p.price != null ? "text-center" : ""}>
+                  <p className="text-[10px] uppercase tracking-wide text-fg-faint">{L.paid}</p>
+                  <p className="font-extrabold tabular-nums text-emerald-600">{tk(p.paid ?? 0)}</p>
                 </div>
-                <div className="text-right">
-                  <p className="text-[10px] uppercase tracking-wide text-fg-faint">{L.balShort}</p>
-                  <p className="font-extrabold tabular-nums text-brand-blue">{tk(p.balance)}</p>
+                {p.due != null && (
+                  <div className="text-right">
+                    <p className="text-[10px] uppercase tracking-wide text-fg-faint">{L.due}</p>
+                    <p className="font-extrabold tabular-nums text-brand-red-dark">{tk(p.due)}</p>
+                  </div>
+                )}
+              </div>
+              {p.price != null && (
+                <div className="mt-2.5">
+                  <div className="h-2 overflow-hidden rounded-full bg-bg-soft">
+                    <div className="h-full rounded-full bg-gradient-to-r from-brand-blue to-emerald-500 transition-all" style={{ width: `${p.progress}%` }} />
+                  </div>
+                  <p className="mt-1 text-right text-[11px] font-semibold text-fg-muted">{pct(p.progress)}</p>
                 </div>
-              </>
-            )}
-          </div>
-          {p.goal > 0 && (
-            <div className="mt-2.5">
-              <div className="h-2 overflow-hidden rounded-full bg-bg-soft">
-                <div className="h-full rounded-full bg-gradient-to-r from-brand-blue to-emerald-500 transition-all" style={{ width: `${p.progress}%` }} />
-              </div>
-              <div className="mt-1 flex justify-between text-[11px] text-fg-muted">
-                <span>{L.goal}: {tk(p.goal)}</span>
-                <span className="font-semibold">{pct(p.progress)}</span>
-              </div>
-            </div>
+              )}
+            </>
           )}
         </button>
       ))}
@@ -312,21 +322,27 @@ function ProjectSheet({ selId, data, L, en, tk, pct, dOnly, onClose }: any) {
             <div className="space-y-4 p-5">
               <div className="flex items-center gap-2"><StatusPill status={proj.status} /><span className="font-mono text-[11px] text-fg-faint">{proj.project_id}</span></div>
               {proj.details && <p className="whitespace-pre-line text-sm leading-relaxed text-fg-muted">{proj.details}</p>}
-              {mine && (
-                <div className={`grid gap-3 rounded-2xl bg-gradient-to-br from-brand-blue-tint/60 to-bg p-3 ${mine.is_deposit ? "grid-cols-3" : "grid-cols-2"}`}>
-                  <div><p className="text-[10px] uppercase tracking-wide text-fg-faint">{L.invested}</p><p className="font-extrabold tabular-nums text-fg">{tk(mine.invested)}</p></div>
-                  {mine.is_deposit && (
-                    <>
-                      <div className="text-center"><p className="text-[10px] uppercase tracking-wide text-fg-faint">{L.profitShort}</p><p className="font-extrabold tabular-nums text-emerald-600">{tk(mine.profit)}</p></div>
-                      <div className="text-right"><p className="text-[10px] uppercase tracking-wide text-fg-faint">{L.balShort}</p><p className="font-extrabold tabular-nums text-brand-blue">{tk(mine.balance)}</p></div>
-                    </>
-                  )}
+              {mine && (mine.is_deposit ? (
+                // deposit scheme: the current balance, profit in small letters (see the card)
+                <div className="rounded-2xl bg-gradient-to-br from-brand-blue-tint/60 to-bg p-3">
+                  <p className="text-[10px] uppercase tracking-wide text-fg-faint">{L.curBal}</p>
+                  <p className="text-lg font-extrabold tabular-nums text-brand-blue">{tk(mine.balance)}</p>
+                  {mine.profit > 0 && <p className="mt-0.5 text-[11px] text-fg-muted">{L.profitShort}: <span className="font-semibold tabular-nums text-emerald-600">{tk(mine.profit)}</span></p>}
                 </div>
-              )}
-              {(mine?.goal > 0 || proj.progress > 0) && (
+              ) : (
+                // real estate: the dashboard's price, paid and due for the member's file
+                <div className={`grid gap-3 rounded-2xl bg-gradient-to-br from-brand-blue-tint/60 to-bg p-3 ${mine.price != null ? "grid-cols-3" : "grid-cols-1"}`}>
+                  {mine.price != null && <div><p className="text-[10px] uppercase tracking-wide text-fg-faint">{L.price}</p><p className="font-extrabold tabular-nums text-fg">{tk(mine.price)}</p></div>}
+                  <div className={mine.price != null ? "text-center" : ""}><p className="text-[10px] uppercase tracking-wide text-fg-faint">{L.paid}</p><p className="font-extrabold tabular-nums text-emerald-600">{tk(mine.paid ?? 0)}</p></div>
+                  {mine.due != null && <div className="text-right"><p className="text-[10px] uppercase tracking-wide text-fg-faint">{L.due}</p><p className="font-extrabold tabular-nums text-brand-red-dark">{tk(mine.due)}</p></div>}
+                </div>
+              ))}
+              {/* the bar: the member's own payment progress when their file has a price;
+                  for a project the member is not in, the project's own progress */}
+              {(mine ? !mine.is_deposit && mine.price != null : proj.progress > 0) && (
                 <div>
-                  <div className="h-2 overflow-hidden rounded-full bg-bg-soft"><div className="h-full rounded-full bg-gradient-to-r from-brand-blue to-emerald-500" style={{ width: `${mine?.progress ?? proj.progress}%` }} /></div>
-                  <p className="mt-1 text-right text-[11px] font-semibold text-fg-muted">{pct(mine?.progress ?? proj.progress)}</p>
+                  <div className="h-2 overflow-hidden rounded-full bg-bg-soft"><div className="h-full rounded-full bg-gradient-to-r from-brand-blue to-emerald-500" style={{ width: `${mine ? mine.progress : proj.progress}%` }} /></div>
+                  <p className="mt-1 text-right text-[11px] font-semibold text-fg-muted">{pct(mine ? mine.progress : proj.progress)}</p>
                 </div>
               )}
               <dl className="space-y-2.5">

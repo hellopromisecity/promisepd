@@ -765,9 +765,11 @@ async function buildPortal(admin: Admin, acc: InvestorAcc): Promise<InvestorPort
     if (priced.length === 0) continue;
     p.price = priced.reduce((s, f) => s + f.price, 0);
     p.due = priced.reduce((s, f) => s + (f.due ?? 0), 0);
-    // the target IS the selling price once the dashboard has one
+    // the target IS the selling price once the dashboard has one, and the
+    // progress is counted on the money still in the file (returned money
+    // does not fill the bar)
     p.goal = p.price;
-    p.progress = Math.min(100, Math.round((p.invested / p.goal) * 100));
+    p.progress = Math.max(0, Math.min(100, Math.round((p.paid / p.goal) * 100)));
   }
   const running = allMine.filter(isRunningHolding);
   const estate = running.filter((p) => !p.is_deposit);

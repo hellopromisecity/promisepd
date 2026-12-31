@@ -25,6 +25,19 @@ export const CHANGELOG_FOOTER = {
 /** Newest first. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "3.1.4",
+    date: "2027-01-01",
+    title: "Customer page: deposits show the current balance, real estate shows price, paid and due",
+    changes: [
+      { kind: "changed", text: "Customer page, a deposit project: the card and the project window now show the current balance, with this cycle's profit in small letters under it. The paid-in amount is no longer shown. Money goes into a deposit and comes back out, so that figure said nothing about what the member has with the company today." },
+      { kind: "changed", text: "Customer page, a real-estate project: the card and the project window now show the dashboard's own three figures for the member's file: total price, paid and due. They are the figures of the project page (T. Selling Price, T. Paid, T. Due)." },
+      { kind: "fixed", text: "On 12 files where money had been returned to the member, the customer page showed everything ever paid in (for example 11,33,000 where the dashboard shows 8,00,000). It now shows what the member has in the file today." },
+      { kind: "fixed", text: "The progress bar of a real-estate project is counted on the money still in the file. On 3 files with returned money it stood at 100% while a due remained. The mobile app receives the same figure." },
+      { kind: "changed", text: "Customer page: the Total Investment line under the balance is removed. It added up everything ever paid in, also money a member had taken back. Total Balance and Total Profit stay." },
+      { kind: "changed", text: "A real-estate file that has no price in the dashboard shows what is paid, and no price, due or bar, until the office sets the price on the file (8 files today). Before, the card showed the project's standard price as the goal." },
+    ],
+  },
+  {
     version: "3.1.3",
     date: "2027-01-01",
     title: "Mobile app: paid is what the member has in the file today",
