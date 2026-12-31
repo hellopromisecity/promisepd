@@ -9,6 +9,7 @@ import { toast } from "@/components/ui/Toast";
 import PaymentMethodPicker from "@/components/admin/PaymentMethodPicker";
 import FilterDropdown from "@/components/admin/FilterDropdown";
 import { fileDue, todayBD, NO_DUE, type FileDue } from "@/lib/dues";
+import { typesAtoZ } from "@/lib/type-order";
 import { DUE_TEMPLATES, DUE_PLACEHOLDERS, dueKindAmount, fillDueTemplate, smsSegments, hasBdMobile, waNumber, waLink, type DueKind } from "@/lib/due-message";
 import WhatsAppIcon from "@/components/admin/WhatsAppIcon";
 import {
@@ -604,6 +605,8 @@ export function TransactionModal({ customer, project, onClose }: { customer: Hub
     const base = types.length ? types : [{ name: "deposit", operator: "+", classification: "" }];
     return base.some((t) => /^(dividend|লভ্যাংশ)$/i.test(t.name)) ? base : [...base, { name: "dividend", operator: "+", classification: "" }];
   }, [types]);
+  // the dropdown lists A to Z; startEdit keeps reading txnOptions in its stored order
+  const txnOptionsAz = useMemo(() => typesAtoZ(txnOptions), [txnOptions]);
 
   const reload = () => getHubCustomerDetail(customer.id).then((d) => setPayments(d?.payments ?? []));
   useEffect(() => { let a = true; getHubCustomerDetail(customer.id).then((d) => { if (a) setPayments(d?.payments ?? []); }); listTxnTypes().then((t) => { if (a && t.length) setTypes(t); }); return () => { a = false; }; }, [customer.id]);
@@ -677,7 +680,7 @@ export function TransactionModal({ customer, project, onClose }: { customer: Hub
           <div className="space-y-2.5">
             <div><label className={labelCls}>Type</label>
               <select className={inputCls} value={type} onChange={(e) => setType(e.target.value)}>
-                {txnOptions.map((t) => <option key={t.name} value={t.name}>{t.name} ({t.operator})</option>)}
+                {txnOptionsAz.map((t) => <option key={t.name} value={t.name}>{t.name} ({t.operator})</option>)}
               </select>
             </div>
             <div><label className={labelCls}>Amount ৳</label><input type="number" className={inputCls} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" /></div>

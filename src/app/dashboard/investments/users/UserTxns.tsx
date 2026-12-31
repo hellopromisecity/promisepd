@@ -7,6 +7,7 @@ import { saveInvestorTransaction, deleteInvestorTransaction, type TxnInput } fro
 import { toast } from "@/components/ui/Toast";
 import PaymentMethodPicker from "@/components/admin/PaymentMethodPicker";
 import { taka, fmtDate, dateInput, initial, avatarTint, type AppUser, type TypeOpt, type ProjectOpt, type UserTxn } from "./shared";
+import { typesAtoZ } from "@/lib/type-order";
 
 const inputCls = "w-full rounded-xl border border-border bg-bg-soft px-3 py-2.5 text-sm outline-none transition-colors focus:border-brand-blue/50";
 const labelCls = "mb-1 block text-xs font-semibold text-fg-muted";
@@ -35,6 +36,7 @@ export default function UserTxns({ user, types, projects, projectId, initialOpen
   // the Type dropdown is controlled (reset on add / cancel / after a save);
   // types themselves are managed from the All Customers toolbar (v2.7.2)
   const [typeVal, setTypeVal] = useState("");
+  const typesAz = useMemo(() => typesAtoZ(types), [types]); // the dropdown lists A to Z
   const [error, setError] = useState<string | null>(null);
   const [confirmDel, setConfirmDel] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -138,7 +140,7 @@ export default function UserTxns({ user, types, projects, projectId, initialOpen
                     <label className={labelCls}>Type</label>
                     <select name="type" required value={typeVal} onChange={(e) => setTypeVal(e.target.value)} className={inputCls}>
                       <option value="" disabled>— Select —</option>
-                      {types.map((t) => <option key={t.name} value={t.name}>{t.name} ({t.operator})</option>)}
+                      {typesAz.map((t) => <option key={t.name} value={t.name}>{t.name} ({t.operator})</option>)}
                     </select>
                   </div>
                   <div>

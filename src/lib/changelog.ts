@@ -25,6 +25,14 @@ export const CHANGELOG_FOOTER = {
 /** Newest first. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "3.0.5",
+    date: "2026-12-31",
+    title: "Transaction types listed A to Z",
+    changes: [
+      { kind: "changed", text: "The Type list in every transaction form is now in A to Z order: the project book's Add transaction, the customer account's transactions, and Transactionify's Edit. Manage types and the Transaction Types page follow the same order. Before, types appeared in the order they were created. Nothing about a saved transaction changes, and a form still opens on the same type as before." },
+    ],
+  },
+  {
     version: "3.0.4",
     date: "2026-12-31",
     title: "Pages open in about half the time, one filter fewer on All Customers",

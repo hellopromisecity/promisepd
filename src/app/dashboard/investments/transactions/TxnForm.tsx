@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, X, Loader2, Pencil } from "lucide-react";
 import { saveInvestorTransaction, type TxnInput } from "@/app/actions/admin-investments";
 import PaymentMethodPicker from "@/components/admin/PaymentMethodPicker";
 import { toast } from "@/components/ui/Toast";
+import { typesAtoZ } from "@/lib/type-order";
 
 export type InvestorOption = { uid: string; label: string };
 export type TypeOption = { name: string; operator: string };
@@ -46,6 +47,7 @@ export default function TxnForm({
 }) {
   const router = useRouter();
   const editing = !!txn;
+  const typesAz = useMemo(() => typesAtoZ(types), [types]); // the dropdown lists A to Z
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -123,7 +125,7 @@ export default function TxnForm({
                   <label className={labelCls} htmlFor="tx-type">Type</label>
                   <select id="tx-type" name="type" required defaultValue={txn?.type ?? ""} className={inputCls}>
                     <option value="" disabled>— Select —</option>
-                    {types.map((t) => (
+                    {typesAz.map((t) => (
                       <option key={t.name} value={t.name}>{t.name} ({t.operator})</option>
                     ))}
                   </select>

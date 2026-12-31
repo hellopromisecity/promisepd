@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Plus, Trash2, Loader2, X } from "lucide-react";
 import { saveInvestmentType, deleteInvestmentType } from "@/app/actions/admin-investments";
+import { typesAtoZ } from "@/lib/type-order";
 
 export type ManagedType = { name: string; operator: string };
 
@@ -64,7 +65,7 @@ export default function TypeManager({ types, onAdded, onRemoved, onClose }: {
         <button type="button" onClick={onClose} className="rounded p-0.5 text-fg-muted hover:text-fg" aria-label="Close"><X className="h-3.5 w-3.5" /></button>
       </div>
       <ul className="mb-2 flex flex-wrap gap-1">
-        {types.map((t) => (
+        {typesAtoZ(types).map((t) => (
           <li key={t.name} className="inline-flex items-center gap-1 rounded-full border border-border bg-bg px-2 py-0.5">
             <span className="font-semibold text-fg">{t.name}</span>
             <span className={t.operator === "-" ? "text-brand-red" : "text-emerald-600"}>({t.operator})</span>

@@ -4,6 +4,7 @@ import { getCurrentUser, isManager } from "@/lib/auth";
 import { getAdmin } from "@/lib/admin-guard";
 import { PageHeader, StatCard, EmptyState } from "@/components/admin/ui";
 import { listTypes } from "@/lib/investments";
+import { typesAtoZ } from "@/lib/type-order";
 import TypeForm from "./TypeForm";
 import TypesTable, { type TypeRow } from "./TypesTable";
 
@@ -32,7 +33,7 @@ export default async function TransactionTypesPage() {
   const usage = new Map<string, number>();
   for (const r of (usageRes.data ?? []) as { type: string }[]) usage.set(r.type, (usage.get(r.type) ?? 0) + 1);
 
-  const rows: TypeRow[] = types.map((t) => ({
+  const rows: TypeRow[] = typesAtoZ(types).map((t) => ({
     name: t.name,
     operator: (t.operator === "-" ? "-" : "+") as "+" | "-",
     classification: t.classification,
