@@ -25,6 +25,16 @@ export const CHANGELOG_FOOTER = {
 /** Newest first. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "3.0.10",
+    date: "2026-12-31",
+    title: "The mobile app can open accounts",
+    changes: [
+      { kind: "new", text: "Mobile app: a new member can now open an account from the app's own signup form. The app sends the details to the website, and the website creates the account with the same code its own signup page uses. An account opened in the app and one opened on the website are the same kind of account, and the same mobile number and password sign in on both." },
+      { kind: "improved", text: "Website signup: nothing changes for visitors. The account-creation step moved into one shared place so the website form and the app cannot drift apart." },
+      { kind: "new", text: "The app's signup address accepts at most 20 attempts in 10 minutes from one internet address, as a guard against scripted sign-ups." },
+    ],
+  },
+  {
     version: "3.0.9",
     date: "2026-12-31",
     title: "Attendance lists each person once",

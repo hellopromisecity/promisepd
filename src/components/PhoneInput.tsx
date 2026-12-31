@@ -75,7 +75,7 @@ export default function PhoneInput({
   // The dial code already sits in the button, so the local part is typed
   // WITHOUT it — for BD that's "1XXXXXXXXX" (the national trunk 0 is dropped).
   // If a user types a leading 0 anyway, the server still accepts it (see
-  // normalizeMobile in src/app/actions/auth.ts), so this is a hint, not a rule.
+  // normalizeMobile in src/lib/member-signup.ts), so this is a hint, not a rule.
   const localPlaceholder = "1XXXXXXXXX";
 
   return (
