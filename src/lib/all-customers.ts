@@ -383,6 +383,15 @@ export async function loadAllCustomers(): Promise<AllCustomersData> {
       const d = Math.round(app - book);
       if (d !== 0) { pwaGap += d; gapNotes.push(`${rowsK[0].project_name}: book ৳${Math.round(book).toLocaleString("en-IN")} · app ৳${Math.round(app).toLocaleString("en-IN")}`); }
     }
+    // app money in a project with no book file at all is the same kind of
+    // disagreement. The separate "App-only holding" filter is gone (v3.0.4),
+    // so every such account is listed under "PWA ≠ book" instead.
+    for (const h of holdings) {
+      if (h.source !== "app") continue;
+      const app = Math.round(appByKey.get(h.project_key) ?? 0);
+      pwaGap += app;
+      gapNotes.push(`${h.project_name}: no book file · app ৳${app.toLocaleString("en-IN")}`);
+    }
 
     // display mobile: the account's number, unless it's a book:<uid> placeholder
     const phone = i.phone_number && !/^book:/i.test(i.phone_number) ? i.phone_number : bookRows.find((r) => r.mobile)?.mobile ?? null;

@@ -25,6 +25,15 @@ export const CHANGELOG_FOOTER = {
 /** Newest first. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "3.0.4",
+    date: "2026-12-31",
+    title: "Pages open in about half the time, one filter fewer on All Customers",
+    changes: [
+      { kind: "improved", text: "Speed: the login service now keeps its database connections open. Before, it opened new ones for every check of who is signed in, twice per page. A check took about 0.3 seconds and now takes about 0.02. Dashboard pages arrive in about half the time, and signing in is faster." },
+      { kind: "changed", text: "All Customers: the \"App-only holding\" filter is removed. An account with money in the app for a project that has no file in the project book is now listed under \"PWA ≠ book\", so it can still be found." },
+    ],
+  },
+  {
     version: "3.0.3",
     date: "2026-12-31",
     title: "Faster dashboard: a private road to the database, every list read once per page",

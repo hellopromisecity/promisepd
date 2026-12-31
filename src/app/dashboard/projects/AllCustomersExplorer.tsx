@@ -42,7 +42,7 @@ type SortKey = "name" | "price" | "profit" | "balance" | "due" | "joined";
 /** A person's total selling price: the contract prices of their real-estate
  *  files added up (0 = none priced / deposit-only). */
 const priceOf = (p: PersonRow) => p.holdings.reduce((s, h) => s + (h.total_price ?? 0), 0);
-type StatusFilter = "all" | "verified" | "unverified" | "paying" | "nonpaying" | "withdrawn" | "apponly" | "deletable" | "mismatch";
+type StatusFilter = "all" | "verified" | "unverified" | "paying" | "nonpaying" | "withdrawn" | "deletable" | "mismatch";
 
 /** "Deletable" (the owner's ask, 2026-12): an account that has never had a
  *  single transaction since it was opened AND holds no project file — the
@@ -155,10 +155,9 @@ export default function AllCustomersExplorer({
   // the ten biggest balances — each tower is a button that singles its account out below
   const top = useMemo(() => [...people].sort((a, b) => b.totalBalance - a.totalBalance).slice(0, 10), [people]);
   const maxBal = Math.max(1, ...top.map((t) => t.totalBalance));
-  // accounts holding app money with no book file behind it (the "app" badge)
-  const appOnlyCount = useMemo(() => people.filter((p) => p.holdings.some((h) => h.source === "app")).length, [people]);
   const deletableCount = useMemo(() => people.filter(isDeletable).length, [people]);
-  // accounts whose PWA (app ledger) and book disagree — the customer sees a different figure than the office
+  // accounts whose PWA (app ledger) and book disagree — the customer sees a different figure than the office.
+  // Since v3.0.4 this also covers app money in a project with no book file (the old "App-only holding" filter).
   const mismatchCount = useMemo(() => people.filter((p) => p.pwa_gap_note).length, [people]);
   // paying people, and how many customer files (across projects) those payers hold
   const payingMemberships = useMemo(() => people.filter(isPaying).reduce((s, p) => s + p.projectKeys.length, 0), [people]);
@@ -225,10 +224,9 @@ export default function AllCustomersExplorer({
     { value: "verified", label: "Verified", count: health.verified },
     { value: "unverified", label: "Unverified", count: health.unverified },
     { value: "withdrawn", label: "Withdrawn", count: totals.withdrawn },
-    { value: "apponly", label: "App-only holding", count: appOnlyCount },
     { value: "deletable", label: "Deletable · never transacted", count: deletableCount },
     { value: "mismatch", label: "PWA ≠ book", count: mismatchCount },
-  ], [totals, health, appOnlyCount, deletableCount, mismatchCount]);
+  ], [totals, health, deletableCount, mismatchCount]);
   // the project filter: each project with how many customers (rows of this list) hold a file in it
   const projectOptions = useMemo(() => {
     const n = new Map<string, number>();
@@ -252,7 +250,6 @@ export default function AllCustomersExplorer({
       if (st === "verified" && !(app && p.is_verified)) return false;
       if (st === "unverified" && !(app && !p.is_verified)) return false;
       if (st === "withdrawn" && !p.is_withdrawn) return false;
-      if (st === "apponly" && !p.holdings.some((h) => h.source === "app")) return false;
       if (st === "deletable" && !isDeletable(p)) return false;
       if (st === "mismatch" && !p.pwa_gap_note) return false;
       if (st === "paying" && !isPaying(p)) return false;
