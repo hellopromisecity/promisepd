@@ -6,7 +6,7 @@ export type FlowTxn = { date: string; op: string; amount: number };
 export type FlowBar = { label: string; in: number; out: number };
 /** `months` = how many calendar months the shown range covers (fractional for
  *  daily / weekly views), so "Avg / month" follows whatever filter is active. */
-export type FlowResult = { gran: "day" | "week" | "month"; bars: FlowBar[]; count: number; inTotal: number; outTotal: number; months: number };
+export type FlowResult = { gran: "day" | "week" | "month" | "year"; bars: FlowBar[]; count: number; inTotal: number; outTotal: number; months: number };
 
 /** Months spanned by a day-count (30.44 days each), never below one. */
 export const monthsOfDays = (days: number) => Math.max(1, (days + 1) / 30.4375);
@@ -24,8 +24,16 @@ export const FLOW_PRESETS = [
   { id: "12m", label: "Last 12 months" },
   { id: "this_year", label: "This year" },
   { id: "last_year", label: "Last year" },
+  { id: "lifetime", label: "Lifetime" },
   { id: "custom", label: "Custom range" },
 ] as const;
+
+/** Lifetime (the owner's ask, 2026-12-31): everything on record up to today.
+ *  It travels as a real range that starts on LIFETIME_FROM, so every reader of
+ *  from / to (new sales, lists, links) needs no special case. The flow chart
+ *  alone looks for it, to start at the first dated entry instead of 1900. */
+export const LIFETIME_FROM = "1900-01-01";
+export const isLifetime = (from: string) => !!from && from <= LIFETIME_FROM;
 
 export function presetRange(id: string): { from: string; to: string } {
   // "today" is the Bangladesh calendar day, so the server and any browser
@@ -41,6 +49,7 @@ export function presetRange(id: string): { from: string; to: string } {
   if (id === "6m") return { from: day(y, m - 6, 1), to: today };
   if (id === "this_year") return { from: `${y}-01-01`, to: today };
   if (id === "last_year") return { from: `${y - 1}-01-01`, to: `${y - 1}-12-31` };
+  if (id === "lifetime") return { from: LIFETIME_FROM, to: today };
   return { from: "", to: "" }; // 12m / custom-empty → flow falls back to last 12 months
 }
 
@@ -67,7 +76,9 @@ export const bdDay = (iso: string) => (iso ? new Date(new Date(iso).getTime() + 
 
 /** Capital flow for a date range: In(+)/Out(−) per bucket, granularity follows
  *  the span (≤45d daily, ≤180d weekly, else monthly); empty range → last 12
- *  calendar months ending today, with empty edge months trimmed. */
+ *  calendar months ending today, with empty edge months trimmed. Lifetime runs
+ *  from the first dated entry to its end day; past 36 months it shows one point
+ *  per year, because the chart labels every point. */
 export function computeFlow(txns: FlowTxn[], from: string, to: string): FlowResult {
   const empty: FlowResult = { gran: "month", bars: [], count: 0, inTotal: 0, outTotal: 0, months: 0 };
   if (!txns.length) return empty;
@@ -81,14 +92,24 @@ export function computeFlow(txns: FlowTxn[], from: string, to: string): FlowResu
     toS = toS || today;
     fromS = fromS || new Date(Date.UTC(ty, tm - 12, 1)).toISOString().slice(0, 10);
   }
+  const lifetime = isLifetime(fromS);
+  if (lifetime) {
+    // start at the first dated entry, not in 1900 (a mistyped year before
+    // 1900 is left out: it cannot be placed on a chart)
+    let first = "";
+    for (const t of txns) { const d = bdDay(t.date); if (d && d >= LIFETIME_FROM && d <= toS && (!first || d < first)) first = d; }
+    if (!first) return empty;
+    fromS = first;
+  }
   const fromD = new Date(`${fromS}T00:00:00`), toD = new Date(`${toS}T00:00:00`);
   if (Number.isNaN(fromD.getTime()) || Number.isNaN(toD.getTime()) || fromD > toD) return empty;
   const span = (toD.getTime() - fromD.getTime()) / 86400000;
-  const gran: "day" | "week" | "month" = span <= 45 ? "day" : span <= 180 ? "week" : "month";
+  const gran: FlowResult["gran"] = span <= 45 ? "day" : span <= 180 ? "week" : lifetime && span > 1096 ? "year" : "month";
   const keyOf = (iso: string) => {
     const ds = bdDay(iso);
     if (gran === "day") return ds;
     if (gran === "month") return ds.slice(0, 7);
+    if (gran === "year") return ds.slice(0, 4);
     const d = new Date(`${ds}T00:00:00`); d.setDate(d.getDate() - d.getDay()); return d.toLocaleDateString("en-CA");
   };
   const acc = new Map<string, { in: number; out: number }>();
@@ -107,6 +128,8 @@ export function computeFlow(txns: FlowTxn[], from: string, to: string): FlowResu
   } else if (gran === "week") {
     const d = new Date(fromD); d.setDate(d.getDate() - d.getDay());
     for (; d <= toD; d.setDate(d.getDate() + 7)) push(d.toLocaleDateString("en-CA"), d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }));
+  } else if (gran === "year") {
+    for (let yy = fromD.getFullYear(); yy <= toD.getFullYear(); yy++) push(String(yy), String(yy));
   } else {
     const d = new Date(fromD.getFullYear(), fromD.getMonth(), 1), end = new Date(toD.getFullYear(), toD.getMonth(), 1);
     for (; d <= end; d.setMonth(d.getMonth() + 1)) push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`, d.toLocaleDateString("en-GB", { month: "short" }));

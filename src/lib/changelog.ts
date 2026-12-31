@@ -25,6 +25,17 @@ export const CHANGELOG_FOOTER = {
 /** Newest first. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "3.0.8",
+    date: "2026-12-31",
+    title: "Lifetime in the date filter",
+    changes: [
+      { kind: "new", text: "Date filter: a Lifetime choice on the Dashboard, on All Customers and on every project page's flow chart. It covers everything on record up to today. Every older choice is still there and works exactly as before." },
+      { kind: "new", text: "Under Lifetime the flow chart starts at the first dated entry. When the history is longer than three years it shows one point per year, so the chart stays readable." },
+      { kind: "new", text: "Attendance, Range: a Lifetime choice, from the first day on record. A range is now read in full however many rows it holds." },
+      { kind: "improved", text: "Transactionify, Finance, Report, Marketing and Analyticsify already had this choice (named All time or Lifetime). Nothing changes there." },
+    ],
+  },
+  {
     version: "3.0.7",
     date: "2026-12-31",
     title: "Deposit profit is counted once, and the profit reader takes every entry",

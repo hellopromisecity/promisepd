@@ -41,7 +41,7 @@ export default function DateRangeFilter({ applied, onApply, compact = false }: {
             </div>
             <div className="grid grid-cols-2 gap-1.5">
               {FLOW_PRESETS.filter((p) => p.id !== "custom").map((p) => (
-                <button key={p.id} type="button" onClick={() => setDraftPreset(p.id)} className={`rounded-lg px-2 py-1.5 text-xs font-semibold transition-colors ${draftPreset === p.id ? "bg-brand-blue text-white" : "bg-bg-soft text-fg hover:bg-brand-blue-tint"}`}>{p.label}</button>
+                <button key={p.id} type="button" onClick={() => setDraftPreset(p.id)} className={`rounded-lg px-2 py-1.5 text-xs font-semibold transition-colors ${p.id === "lifetime" ? "col-span-2 " : ""}${draftPreset === p.id ? "bg-brand-blue text-white" : "bg-bg-soft text-fg hover:bg-brand-blue-tint"}`}>{p.label}</button>
               ))}
               <button type="button" onClick={() => setDraftPreset("custom")} className={`col-span-2 rounded-lg px-2 py-1.5 text-xs font-semibold transition-colors ${draftPreset === "custom" ? "bg-brand-blue text-white" : "bg-bg-soft text-fg hover:bg-brand-blue-tint"}`}>Custom range</button>
             </div>

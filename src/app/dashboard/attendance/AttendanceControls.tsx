@@ -24,6 +24,7 @@ const RANGE_PRESETS = [
   { id: "last_month", label: "Last month" },
   { id: "this_year", label: "This year" },
   { id: "last_year", label: "Last year" },
+  { id: "lifetime", label: "Lifetime" },
   { id: "custom_range", label: "Custom range" },
 ] as const;
 

@@ -61,6 +61,8 @@ function resolveRange(
     case "last_month": return { from: isoDate(new Date(y, t.getMonth() - 1, 1)), to: isoDate(new Date(y, t.getMonth(), 0)), label: "Last month" };
     case "this_year": return { from: `${y}-01-01`, to: today, label: "This year" };
     case "last_year": return { from: `${y - 1}-01-01`, to: `${y - 1}-12-31`, label: "Last year" };
+    // Lifetime: the page replaces this start with the first day on record
+    case "lifetime": return { from: "1900-01-01", to: today, label: "Lifetime" };
     case "custom": {
       const f = /^\d{4}-\d{2}-\d{2}$/.test(from) ? from : today;
       const tt = /^\d{4}-\d{2}-\d{2}$/.test(to) ? to : today;
@@ -125,11 +127,28 @@ export default async function AttendancePage({
     // Resolve the window first, then fetch the roster AND the attendance
     // for it IN PARALLEL (they share no data) — one round-trip, not two.
     const isRange = !!sp.range;
-    const range = isRange ? resolveRange(sp.range as string, sp.from ?? "", sp.to ?? "", today) : null;
+    let range = isRange ? resolveRange(sp.range as string, sp.from ?? "", sp.to ?? "", today) : null;
+    if (range && sp.range === "lifetime") {
+      // Lifetime starts on the first day anything was recorded
+      const { data: first } = await admin.from("attendance").select("date").order("date", { ascending: true }).limit(1).maybeSingle();
+      range = { ...range, from: ((first as { date?: string } | null)?.date ?? today).slice(0, 10) };
+    }
     const selDate =
       !isRange && sp.date && /^\d{4}-\d{2}-\d{2}$/.test(sp.date) && sp.date <= today ? sp.date : today;
+    // a range can hold more than 1,000 rows (the most one read returns), so it
+    // is read page after page, in id order so no row is skipped or repeated
+    const rangeRows = async (from: string, to: string) => {
+      const out: { staff_ref: string | null; status: string }[] = [];
+      for (let f = 0; ; f += 1000) {
+        const { data, error } = await admin.from("attendance").select("staff_ref, status").gte("date", from).lte("date", to).order("id", { ascending: true }).range(f, f + 999);
+        const rows = (error ? [] : data ?? []) as { staff_ref: string | null; status: string }[];
+        out.push(...rows);
+        if (rows.length < 1000) break;
+      }
+      return { data: out };
+    };
     const attQuery = range
-      ? admin.from("attendance").select("staff_ref, status").gte("date", range.from).lte("date", range.to)
+      ? rangeRows(range.from, range.to)
       : admin.from("attendance").select("staff_ref, status").eq("date", selDate);
 
     let [pres, attRes] = await Promise.all([

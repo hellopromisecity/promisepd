@@ -15,7 +15,7 @@ export default function ProjectFlow({ txns, slug }: { txns: FlowTxn[]; slug: str
   useEffect(() => { const t = setTimeout(() => setOn(true), 40); return () => clearTimeout(t); }, []);
   const [applied, setApplied] = useState<AppliedRange>(DEFAULT_RANGE);
   const flow = useMemo(() => computeFlow(txns, applied.from, applied.to), [txns, applied]);
-  const title = flow.gran === "day" ? "Daily flow" : flow.gran === "week" ? "Weekly flow" : "Monthly flow";
+  const title = flow.gran === "day" ? "Daily flow" : flow.gran === "week" ? "Weekly flow" : flow.gran === "year" ? "Yearly flow" : "Monthly flow";
   return (
     <FlowChart
       flow={flow.bars}
