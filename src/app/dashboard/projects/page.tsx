@@ -44,6 +44,10 @@ export default async function ProjectsHubPage() {
     admin ? listProjects(admin) : Promise.resolve([]),
     loadAllCustomers(),
   ]);
+  // What each project still holds: the same per-file balances that add up to
+  // the company's Final balance (collected minus what was taken back out).
+  const balanceByKey = new Map<string, number>();
+  for (const person of allCust.people) for (const h of person.holdings) balanceByKey.set(h.project_key, (balanceByKey.get(h.project_key) ?? 0) + h.balance);
   const hubKeys = new Set(projects.map((p) => hubNameKey(p.name)));
   const appOnly = appProjects.filter((p) => !hubKeys.has(appProjectHubKey(p)));
 
@@ -64,8 +68,8 @@ export default async function ProjectsHubPage() {
             <StatCard label="Avg / payer" value={fmt(allCust.totals.payers ? allCust.totals.collected / allCust.totals.payers : 0)} sub={`${allCust.totals.payers.toLocaleString("en-IN")} paying people`} icon={Coins} tone="neutral" />
           </div>
 
-          <ProjectGroup title="Real Estate" icon={Building2} projects={realEstate} lead={<AllCustomersCard paying={allCust.totals.payers} payingFiles={allCust.people.filter(isPaying).reduce((s, p) => s + p.projectKeys.length, 0)} raised={allCust.totals.finalBalance} />} />
-          <ProjectGroup title="Deposit Schemes" icon={Landmark} projects={deposits} />
+          <ProjectGroup title="Real Estate" icon={Building2} projects={realEstate} balances={balanceByKey} lead={<AllCustomersCard paying={allCust.totals.payers} payingFiles={allCust.people.filter(isPaying).reduce((s, p) => s + p.projectKeys.length, 0)} raised={allCust.totals.finalBalance} />} />
+          <ProjectGroup title="Deposit Schemes" icon={Landmark} projects={deposits} balances={balanceByKey} />
           {appOnly.length > 0 && (
             <section>
               <div className="mb-3 flex items-center gap-2">
@@ -84,7 +88,7 @@ export default async function ProjectsHubPage() {
   );
 }
 
-function ProjectGroup({ title, icon: Icon, projects, lead }: { title: string; icon: typeof Building2; projects: HubProjectSummary[]; lead?: React.ReactNode }) {
+function ProjectGroup({ title, icon: Icon, projects, balances, lead }: { title: string; icon: typeof Building2; projects: HubProjectSummary[]; balances: Map<string, number>; lead?: React.ReactNode }) {
   if (!projects.length && !lead) return null;
   return (
     <section>
@@ -95,7 +99,7 @@ function ProjectGroup({ title, icon: Icon, projects, lead }: { title: string; ic
       </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {lead}
-        {projects.map((p) => <ProjectCard key={p.key} p={p} />)}
+        {projects.map((p) => <ProjectCard key={p.key} p={p} balance={balances.get(p.key) ?? 0} />)}
       </div>
     </section>
   );
@@ -156,7 +160,10 @@ function AppOnlyCard({ p }: { p: InvestmentProject }) {
   );
 }
 
-function ProjectCard({ p }: { p: HubProjectSummary }) {
+/** Leads with the project's FINAL BALANCE (the owner's ask, 2026-12-31): money
+ *  paid in and later taken back out is not money the project holds, so the
+ *  all-time "collected" figure sits small underneath, as on the dashboard. */
+function ProjectCard({ p, balance }: { p: HubProjectSummary; balance: number }) {
   const pct = p.customers ? Math.round((p.payers / p.customers) * 100) : 0;
   const Icon = p.type === "deposit" ? Landmark : Building2;
   return (
@@ -173,8 +180,9 @@ function ProjectCard({ p }: { p: HubProjectSummary }) {
           <Icon className="h-5 w-5" />
         </span>
       </div>
-      <p className="mt-4 text-2xl font-extrabold tabular-nums text-brand-blue">{fmt(p.raised)}</p>
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-fg-faint">collected</p>
+      <p className="mt-4 text-2xl font-extrabold tabular-nums text-brand-blue">{fmt(balance)}</p>
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-fg-faint">final balance</p>
+      <p className="mt-0.5 text-xs text-fg-muted">{fmt(p.raised)} collected</p>
       <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-bg-soft">
         <div className="h-1.5 rounded-full bg-brand-blue" style={{ width: `${pct}%` }} />
       </div>

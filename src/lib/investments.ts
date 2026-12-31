@@ -341,6 +341,7 @@ export type InvestorPortal = {
   is_active: boolean;
   is_verified: boolean;
   balance: InvestorBalance;
+  /** Only the holdings the member still has money in (see isRunningHolding). */
   myProjects: PortalMyProject[];
   allProjects: PortalProject[];
   transactions: PortalTxn[];
@@ -358,6 +359,14 @@ export function fileDay(v: unknown): string | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
   const y = Number(s.slice(0, 4));
   return y >= 2000 && y <= 2100 ? s : null;
+}
+
+/** A holding the member still has money in. A project they have left
+ *  (everything withdrawn or moved out: balance 0) or never paid into is
+ *  history: its entries stay in the transactions list, but it is not listed
+ *  under My Projects. */
+export function isRunningHolding(p: { balance: number }): boolean {
+  return Math.round(p.balance) > 0;
 }
 
 /** The dates a member sees on a holding. Their own file in the project's
@@ -577,7 +586,9 @@ async function buildPortal(admin: Admin, acc: InvestorAcc): Promise<InvestorPort
   } catch { /* no book link → fall back to recorded profit txns below */ }
 
   let totBookDiv = 0; // recorded dividends folded into balances below
-  const myProjects: PortalMyProject[] = ((invRes.data ?? []) as Record<string, unknown>[]).map((v) => {
+  // every membership, the ones the member has left included: the totals below
+  // are taken over all of them, the app lists only the running ones
+  const allMine: PortalMyProject[] = ((invRes.data ?? []) as Record<string, unknown>[]).map((v) => {
     const pid = String(v.project_id);
     const proj = byId.get(pid);
     const name = proj?.project_name ?? pid;
@@ -614,7 +625,7 @@ async function buildPortal(admin: Admin, acc: InvestorAcc): Promise<InvestorPort
   let totInvested = 0, totWithdrawn = 0;
   for (const v of investedByProject.values()) totInvested += v;
   for (const v of withdrawnByProject.values()) totWithdrawn += v;
-  const totProfit = myProjects.reduce((s, p) => s + p.profit, 0);
+  const totProfit = allMine.reduce((s, p) => s + p.profit, 0);
   const ledgerBalance: InvestorBalance = {
     total_investment: totInvested,
     total_profit: totProfit,
@@ -656,7 +667,7 @@ async function buildPortal(admin: Admin, acc: InvestorAcc): Promise<InvestorPort
     is_active: acc.is_active,
     is_verified: acc.is_verified,
     balance: ledgerBalance,
-    myProjects,
+    myProjects: allMine.filter(isRunningHolding),
     allProjects,
     transactions,
   };

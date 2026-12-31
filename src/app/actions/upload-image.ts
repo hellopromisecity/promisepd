@@ -17,6 +17,7 @@
  *  the admin panel lands the upload pipeline is one line away. */
 
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getCurrentUser, isStaff } from "@/lib/auth";
 import { optimizeUploadedFile, type ImageOptimizeOptions } from "@/lib/image";
 
 export type UploadImageResult =
@@ -36,6 +37,13 @@ export async function uploadImage(
   formData: FormData,
   opts: ImageOptimizeOptions = {},
 ): Promise<UploadImageResult> {
+  // Only signed-in staff may put files into the public bucket: every caller
+  // is a dashboard screen, and a Server Action can be invoked by anyone.
+  const me = await getCurrentUser();
+  if (!me || !isStaff(me.role)) {
+    return { ok: false, error: "Please sign in to the dashboard to upload images." };
+  }
+
   const file = formData.get("image");
   if (!(file instanceof File)) {
     return { ok: false, error: "No image attached to the upload." };

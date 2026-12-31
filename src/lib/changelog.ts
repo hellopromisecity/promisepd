@@ -25,6 +25,18 @@ export const CHANGELOG_FOOTER = {
 /** Newest first. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "3.0.2",
+    date: "2026-12-31",
+    title: "Safer accounts and server, running projects only in the app, Final balance on Projectify",
+    changes: [
+      { kind: "fixed", text: "Security: a member can no longer change their own profile row directly in the database. Every profile change (name, mobile, role) now goes only through the server, which checks who is asking." },
+      { kind: "fixed", text: "Security: image uploads are accepted from signed-in staff only." },
+      { kind: "improved", text: "Server: the login service takes no direct sign-ups, remote access to the server needs a key instead of a password, and a firewall is switched on." },
+      { kind: "changed", text: "Customer app → My Projects lists only the projects a customer still has money in. A project they have left (balance 0) no longer appears there; its entries stay under Transactions." },
+      { kind: "changed", text: "Projectify: every project card now leads with its Final balance. The all-time Collected figure sits smaller underneath, the same way the Dashboard shows it." },
+    ],
+  },
+  {
     version: "3.0.1",
     date: "2026-12-31",
     title: "Customer app: each holding shows the customer's own joining date and last date to pay",
