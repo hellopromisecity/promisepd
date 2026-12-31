@@ -304,8 +304,12 @@ export type PortalMyProject = {
   is_deposit: boolean; // profit is only a concept on deposit schemes
   goal: number; // per-investor target (custom share price, else project share)
   progress: number; // 0–100
+  /** With a file in the project's khata (`own_dates`): that file's joining
+   *  date and last date to pay, the same two the dashboard shows. Without
+   *  one: the membership's dates, else the project's period. */
   start_date: string | null;
   end_date: string | null;
+  own_dates: boolean;
 };
 export type PortalProject = {
   project_id: string;
@@ -343,6 +347,37 @@ export type InvestorPortal = {
 };
 
 const PROFIT_TYPES = new Set(["profit", "profit_share"]);
+
+/** One file of a member in a project's khata, reduced to its two dates. */
+export type MemberFileDates = { project_name: string; joining: string | null; last: string | null };
+
+/** A stored day ("2023-07-24"), or null for an empty or mistyped one, so a
+ *  year like 0028 never reaches the customer. */
+export function fileDay(v: unknown): string | null {
+  const s = typeof v === "string" ? v.slice(0, 10) : "";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
+  const y = Number(s.slice(0, 4));
+  return y >= 2000 && y <= 2100 ? s : null;
+}
+
+/** The dates a member sees on a holding. Their own file in the project's
+ *  khata decides: its joining date and last date to pay, as the dashboard
+ *  shows them (several files: the earliest joining, the latest last date).
+ *  The project's period (Investments → Projects) says when the PROJECT runs,
+ *  not when this member joined, so it is only the fallback for a holding
+ *  that has no file. */
+export function holdingDates(
+  appProjectName: string,
+  files: MemberFileDates[],
+  fallback: { start: string | null; end: string | null },
+): { start_date: string | null; end_date: string | null; own_dates: boolean } {
+  const keys = [normProjectName(appProjToHubName(appProjectName)), normProjectName(appProjectName)];
+  const mine = files.filter((f) => keys.includes(normProjectName(f.project_name)));
+  if (mine.length === 0) return { start_date: fallback.start, end_date: fallback.end, own_dates: false };
+  const joined = mine.map((f) => f.joining).filter((d): d is string => !!d).sort();
+  const last = mine.map((f) => f.last).filter((d): d is string => !!d).sort();
+  return { start_date: joined[0] ?? null, end_date: last[last.length - 1] ?? null, own_dates: true };
+}
 
 /** An app user's account totals, summed from their OWN transactions the same
  *  way the PWA shows per-project figures — NOT the stored `balance` JSON, which
@@ -518,12 +553,16 @@ async function buildPortal(admin: Admin, acc: InvestorAcc): Promise<InvestorPort
   const foldProj = (s: string) => s.toLowerCase().replace(/investment|group/g, "").replace(/[^a-z0-9]+/g, "");
   const bookAccByFold = new Map<string, number>(); // engine accrued (the "Profit" figure)
   const bookDivByFold = new Map<string, number>(); // recorded dividend (balance component only)
+  const memberFiles: MemberFileDates[] = []; // this member's live files, for the dates on each holding
   try {
     const { data: hubRows } = await admin
       .from("hub_customers")
-      .select("id, project_key, project_name, project_type, dividend, deleted_at")
+      .select("id, project_key, project_name, project_type, dividend, deleted_at, joining_date, bio")
       .eq("investor_uid", uid);
     type HubDep = { id: string; project_key: string; project_name: string; project_type: string; dividend: number | null; deleted_at: string | null };
+    for (const r of (hubRows ?? []) as (HubDep & { joining_date: string | null; bio: Record<string, unknown> | null })[]) {
+      if (!r.deleted_at) memberFiles.push({ project_name: r.project_name, joining: fileDay(r.joining_date), last: fileDay(r.bio?.expiry_date) });
+    }
     const deps = ((hubRows ?? []) as HubDep[]).filter((r) => r.project_type === "deposit" && !r.deleted_at);
     for (const r of deps) {
       let accrued = 0;
@@ -562,8 +601,10 @@ async function buildPortal(admin: Admin, acc: InvestorAcc): Promise<InvestorPort
       is_deposit: isDep,
       goal,
       progress,
-      start_date: (v.user_specific_start_date as string | null) ?? proj?.start_date ?? null,
-      end_date: (v.user_specific_end_date as string | null) ?? proj?.end_date ?? null,
+      ...holdingDates(name, memberFiles, {
+        start: (v.user_specific_start_date as string | null) ?? proj?.start_date ?? null,
+        end: (v.user_specific_end_date as string | null) ?? proj?.end_date ?? null,
+      }),
     };
   });
 

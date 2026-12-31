@@ -25,7 +25,17 @@ export const CHANGELOG_FOOTER = {
 /** Newest first. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
-    version: "2.10.0",
+    version: "3.0.1",
+    date: "2026-12-31",
+    title: "Customer app: each holding shows the customer's own joining date and last date to pay",
+    changes: [
+      { kind: "fixed", text: "Customer app → My Projects: a holding now shows the Joining date and the Last date to pay of the customer's own file, the same two the dashboard shows. Before, it showed the period of the whole project, so a customer who joined in 2023 could read 2027 there. Editing a date in the file changes it in the app at once." },
+      { kind: "changed", text: "Customer app → All Projects: the two dates of a project are now labelled Project start and Project end, so nobody reads them as their own." },
+      { kind: "improved", text: "A last date with a mistyped year (for example 0028) is not shown to the customer." },
+    ],
+  },
+  {
+    version: "3.0.0",
     date: "2026-12-31",
     title: "Ready for our own server: everyone stays signed in when the site moves",
     changes: [

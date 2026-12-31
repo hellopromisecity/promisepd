@@ -82,6 +82,10 @@ export default function InvestorPortal({ data, member, greeting, subtitle }: { d
     sharePrice: en ? "Share Price" : "শেয়ার মূল্য",
     start: en ? "Start" : "শুরু",
     end: en ? "End" : "শেষ",
+    joined: en ? "Joined" : "যোগদান",
+    lastDate: en ? "Last date to pay" : "পরিশোধের শেষ তারিখ",
+    projStart: en ? "Project start" : "প্রকল্প শুরু",
+    projEnd: en ? "Project end" : "প্রকল্প শেষ",
     filteredTotal: en ? "Filtered Total" : "ফিল্টার করা মোট",
     exportPdf: en ? "Export PDF" : "PDF ডাউনলোড",
     search: en ? "Search type, project, receipt…" : "টাইপ, প্রকল্প, রসিদ খুঁজুন…",
@@ -202,8 +206,17 @@ function MyProjects({ data, L, tk, pct, dOnly, onOpen }: any) {
           </div>
           {(p.start_date || p.end_date) && (
             <div className="mt-2 flex flex-wrap gap-x-4 gap-y-0.5 text-[11px] text-fg-muted">
-              <span>{L.start}: {dOnly(p.start_date)}</span>
-              <span>{L.end}: {dOnly(p.end_date)}</span>
+              {p.own_dates ? (
+                <>
+                  {p.start_date && <span>{L.joined}: {dOnly(p.start_date)}</span>}
+                  {p.end_date && <span>{L.lastDate}: {dOnly(p.end_date)}</span>}
+                </>
+              ) : (
+                <>
+                  <span>{L.start}: {dOnly(p.start_date)}</span>
+                  <span>{L.end}: {dOnly(p.end_date)}</span>
+                </>
+              )}
             </div>
           )}
           <div className="mt-3 flex items-end justify-between gap-2">
@@ -261,8 +274,8 @@ function AllProjects({ data, L, tk, pct, dOnly, onOpen }: any) {
           </div>
           {(p.start_date || p.end_date) && (
             <div className="mt-2 flex flex-wrap gap-x-4 gap-y-0.5 text-[11px] text-fg-muted">
-              <span>{L.start}: {dOnly(p.start_date)}</span>
-              <span>{L.end}: {dOnly(p.end_date)}</span>
+              <span>{L.projStart}: {dOnly(p.start_date)}</span>
+              <span>{L.projEnd}: {dOnly(p.end_date)}</span>
             </div>
           )}
           {p.share_price != null && (
@@ -319,7 +332,14 @@ function ProjectSheet({ selId, data, L, en, tk, pct, dOnly, onClose }: any) {
               <dl className="space-y-2.5">
                 {proj.address && <Detail icon={MapPin} k={en ? "Address" : "ঠিকানা"} v={proj.address} />}
                 {proj.share_price != null && <Detail icon={Wallet} k={L.sharePrice} v={tk(proj.share_price)} />}
-                {(proj.start_date || proj.end_date) && <Detail icon={CalendarDays} k={en ? "Period" : "সময়কাল"} v={`${dOnly(proj.start_date)} ${en ? "to" : "থেকে"} ${dOnly(proj.end_date)}`} />}
+                {mine?.own_dates ? (
+                  <>
+                    {mine.start_date && <Detail icon={CalendarDays} k={L.joined} v={dOnly(mine.start_date)} />}
+                    {mine.end_date && <Detail icon={CalendarDays} k={L.lastDate} v={dOnly(mine.end_date)} />}
+                  </>
+                ) : (
+                  (proj.start_date || proj.end_date) && <Detail icon={CalendarDays} k={en ? "Project period" : "প্রকল্পের মেয়াদ"} v={`${dOnly(proj.start_date)} ${en ? "to" : "থেকে"} ${dOnly(proj.end_date)}`} />
+                )}
               </dl>
             </div>
           </motion.div>
