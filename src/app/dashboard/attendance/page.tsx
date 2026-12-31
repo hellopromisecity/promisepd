@@ -289,7 +289,9 @@ export default async function AttendancePage({
   since.setDate(since.getDate() - 30);
   const sinceStr = since.toLocaleDateString("en-CA");
 
-  const myRef = refForMember({ id: me.id, mobile: me.mobile });
+  // the employee code too: an account with no mobile is tied to its roster row by it
+  const { data: myProfile } = await admin.from("profiles").select("employee_code").eq("id", me.id).maybeSingle();
+  const myRef = refForMember({ id: me.id, mobile: me.mobile, employee_code: (myProfile as { employee_code?: string | null } | null)?.employee_code ?? null });
   const { data: mine } = await admin
     .from("attendance")
     .select("id, date, check_in, check_out, status, note")

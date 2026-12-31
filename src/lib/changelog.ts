@@ -25,6 +25,15 @@ export const CHANGELOG_FOOTER = {
 /** Newest first. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "3.0.9",
+    date: "2026-12-31",
+    title: "Attendance lists each person once",
+    changes: [
+      { kind: "fixed", text: "Attendance: Md. Rashedul Islam and Rafi Sarkar were listed twice, once from the office list and once from their login. Their logins have no mobile number, so the two could not be matched. Attendance now also matches by employee code, the way the Staff page already does. Each of them is one row now, with every day already recorded. No hajira was lost or moved." },
+      { kind: "fixed", text: "A staff member's own check-in now lands on that same row. Before, a login without a mobile number would have saved it on a separate row." },
+    ],
+  },
+  {
     version: "3.0.8",
     date: "2026-12-31",
     title: "Lifetime in the date filter",

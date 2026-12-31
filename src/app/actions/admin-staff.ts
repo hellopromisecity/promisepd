@@ -422,7 +422,9 @@ export async function setOwnCheck(kind: "in" | "out"): Promise<ActionResult> {
 
     const today = new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD, local
     const nowIso = new Date().toISOString();
-    const ref = refForMember({ id: me.id, mobile: me.mobile });
+    // the employee code too: an account with no mobile is tied to its roster row by it
+    const { data: myProfile } = await admin.from("profiles").select("employee_code").eq("id", me.id).maybeSingle();
+    const ref = refForMember({ id: me.id, mobile: me.mobile, employee_code: (myProfile as { employee_code?: string | null } | null)?.employee_code ?? null });
 
     // Fetch the caller's own row for today (if any).
     const { data: existing, error: readErr } = await admin
