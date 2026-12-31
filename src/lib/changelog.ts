@@ -25,6 +25,15 @@ export const CHANGELOG_FOOTER = {
 /** Newest first. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "3.0.6",
+    date: "2026-12-31",
+    title: "Two pages now count every transaction, not only the first 1,000",
+    changes: [
+      { kind: "fixed", text: "Transaction Types: the Used column now counts every transaction. Before, it counted only the first 1,000 of about 3,000, so every number was too low. Installment showed 136 and the real count is 983." },
+      { kind: "fixed", text: "The project page under Investments (members, Paid and Raised): the amounts now add up every transaction of the project. Fuzala Tower has more than 1,000 entries, so 61 of its members showed a Paid amount that was too low and Raised was short by ৳76,33,050. The other nine projects were already right. No saved transaction changes, only what these two pages show." },
+    ],
+  },
+  {
     version: "3.0.5",
     date: "2026-12-31",
     title: "Transaction types listed A to Z",

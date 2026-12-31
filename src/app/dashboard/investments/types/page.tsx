@@ -3,7 +3,7 @@ import { Tags, Plus, Minus, ToggleRight } from "lucide-react";
 import { getCurrentUser, isManager } from "@/lib/auth";
 import { getAdmin } from "@/lib/admin-guard";
 import { PageHeader, StatCard, EmptyState } from "@/components/admin/ui";
-import { listTypes } from "@/lib/investments";
+import { listTypes, typeUsage } from "@/lib/investments";
 import { typesAtoZ } from "@/lib/type-order";
 import TypeForm from "./TypeForm";
 import TypesTable, { type TypeRow } from "./TypesTable";
@@ -26,12 +26,8 @@ export default async function TransactionTypesPage() {
     );
   }
 
-  const [types, usageRes] = await Promise.all([
-    listTypes(admin),
-    admin.from("investor_transactions").select("type"),
-  ]);
-  const usage = new Map<string, number>();
-  for (const r of (usageRes.data ?? []) as { type: string }[]) usage.set(r.type, (usage.get(r.type) ?? 0) + 1);
+  // typeUsage reads every transaction: one plain read stops at 1,000 rows
+  const [types, usage] = await Promise.all([listTypes(admin), typeUsage(admin)]);
 
   const rows: TypeRow[] = typesAtoZ(types).map((t) => ({
     name: t.name,

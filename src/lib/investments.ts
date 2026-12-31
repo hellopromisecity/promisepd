@@ -177,6 +177,31 @@ export async function listTypes(admin: Admin): Promise<InvestmentType[]> {
   return [...(await typesOnce(admin))];
 }
 
+/** Every matching row of investor_transactions, not only the first 1,000.
+ *  The server gives at most 1,000 rows per read, so a plain select silently
+ *  drops the rest: the table had 3,028 rows on 2026-12-31 and Fuzala Tower
+ *  alone 1,120. Pages in transaction_id order, which is unique, so no row is
+ *  skipped or read twice. Like the full read below, it stops at a failed page. */
+async function everyTxnRow<T>(admin: Admin, columns: string, projectId?: string): Promise<T[]> {
+  const out: T[] = [];
+  for (let from = 0; ; from += 1000) {
+    let q = admin.from("investor_transactions").select(columns);
+    if (projectId) q = q.eq("project_id", projectId);
+    const { data, error } = await q.order("transaction_id", { ascending: true }).range(from, from + 999);
+    if (error || !data?.length) break;
+    out.push(...(data as unknown as T[]));
+    if (data.length < 1000) break;
+  }
+  return out;
+}
+
+/** How many transactions use each type: the "Used" column on the Types page. */
+export async function typeUsage(admin: Admin): Promise<Map<string, number>> {
+  const usage = new Map<string, number>();
+  for (const r of await everyTxnRow<{ type: string }>(admin, "type")) usage.set(r.type, (usage.get(r.type) ?? 0) + 1);
+  return usage;
+}
+
 export async function listTransactions(admin: Admin, limit?: number): Promise<InvestorTransaction[]> {
   return [...(await transactionsOnce(admin, limit ?? 0))];
 }
@@ -261,9 +286,9 @@ export async function projectWithInvestors(
   const { data: project } = await admin.from("investment_projects").select("*").eq("project_id", projectId).maybeSingle();
   if (!project) return null;
 
-  const [memRes, txRes, types] = await Promise.all([
+  const [memRes, txRows, types] = await Promise.all([
     admin.from("investments").select("uid, custom_share_price, discount, user_specific_start_date, user_specific_end_date").eq("project_id", projectId),
-    admin.from("investor_transactions").select("uid, type, amount").eq("project_id", projectId),
+    everyTxnRow<{ uid: string; type: string; amount: number }>(admin, "uid, type, amount", projectId),
     listTypes(admin),
   ]);
   const op = new Map(types.map((t) => [t.name, t.operator]));
@@ -281,7 +306,7 @@ export async function projectWithInvestors(
     }
   }
   const paidByUid = new Map<string, number>();
-  for (const t of (txRes.data ?? []) as { uid: string; type: string; amount: number }[]) {
+  for (const t of txRows) {
     const ty = String(t.type);
     if (PROFIT_TYPE_NAMES.has(ty) || (op.get(ty) ?? "+") !== "+") continue;
     paidByUid.set(t.uid, (paidByUid.get(t.uid) ?? 0) + (Number(t.amount) || 0));
