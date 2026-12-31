@@ -10,7 +10,7 @@ import type { HubCustomer } from "@/lib/hub";
 import RealEstateInsights, { type InsightMode } from "./RealEstateInsights";
 import HubCustomerList, { type HubProject } from "./HubCustomerList";
 
-export default function ProjectBody({ customers, mode, accrued, details, between, project, profits, initialQ }: {
+export default function ProjectBody({ customers, mode, accrued, details, between, project, profits, profitOpen, initialQ }: {
   customers: HubCustomer[];
   mode: InsightMode;
   accrued: number;
@@ -19,6 +19,8 @@ export default function ProjectBody({ customers, mode, accrued, details, between
   between?: React.ReactNode;
   project: HubProject;
   profits?: Record<string, number>;
+  /** Per member, the part of that profit not yet written in the khata. */
+  profitOpen?: Record<string, number>;
   /** Open the table already searching for this (name / file number). */
   initialQ?: string;
 }) {
@@ -42,6 +44,7 @@ export default function ProjectBody({ customers, mode, accrued, details, between
           customers={shown}
           project={project}
           profits={profits}
+          profitOpen={profitOpen}
           initialQ={initialQ}
           filterNote={month ? { label: `Joined ${month.label} · ${shown.length} ${noun}`, onClear: () => setMonth(null) } : undefined}
         />

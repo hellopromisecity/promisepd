@@ -2,7 +2,7 @@ import "server-only";
 import { getAdmin } from "@/lib/admin-guard";
 import { hubAllCustomers, hubProjectSummaries, type HubCustomer } from "@/lib/hub";
 import { listInvestors, listTypes, listProjects, listTransactions, investorTotals, investorProjectTotals } from "@/lib/investments";
-import { getProfitConfig, accruedProfitByCustomer } from "@/lib/deposit-profit";
+import { getProfitConfig, profitByCustomer } from "@/lib/deposit-profit";
 import { isPaying } from "@/lib/paying";
 import type { AppUser, UserTxn, TypeOpt, ProjectOpt } from "@/app/dashboard/investments/users/shared";
 
@@ -276,16 +276,20 @@ export async function loadAllCustomers(): Promise<AllCustomersData> {
   // the schemes are independent (each has its own members), so they are
   // worked out together rather than one after another (v2.7.4)
   const accrued = new Map<string, number>();
+  // of that profit, the part the khata has not written down yet: the only part
+  // a balance may add, since a written profit row is already in c.dividend
+  const openProfit = new Map<string, number>();
   await Promise.all(summaries.filter((x) => x.type === "deposit").map(async (s) => {
     try {
       const cfg = await getProfitConfig(s.key);
       if (!cfg.enabled) return;
       const ids = customers.filter((c) => c.project_key === s.key).map((c) => c.id);
-      const m = await accruedProfitByCustomer(ids, cfg);
-      for (const [id, v] of m) accrued.set(id, v);
+      const m = await profitByCustomer(ids, cfg);
+      for (const [id, v] of m) { accrued.set(id, v.accrued); openProfit.set(id, v.open); }
     } catch { /* a scheme without a rate simply shows recorded dividends */ }
   }));
   const hubAcc = (c: HubCustomer) => accrued.get(c.id) ?? 0;
+  const hubOpen = (c: HubCustomer) => openProfit.get(c.id) ?? 0;
 
   // app project → book project (fixed naming so we land on the real 9)
   const hubByNorm = new Map<string, { key: string; name: string; type: string }>();
@@ -352,7 +356,7 @@ export async function loadAllCustomers(): Promise<AllCustomersData> {
     const holdings: PersonHolding[] = bookRows.map((r) => ({
       id: r.id, project_key: r.project_key, project_name: r.project_name, project_type: r.project_type,
       source: "hub" as const, file_no: r.file_no ?? null, holder_name: r.name ?? null, linked_uid: r.investor_uid ?? null, number_owner: numberOwner(r), own_number: ownNumber(r),
-      paid: r.total_paid, profit: hubAcc(r), balance: hubBalance(r) + hubAcc(r), joined: fileOpened(r), ...estateExtras(r),
+      paid: r.total_paid, profit: hubAcc(r), balance: hubBalance(r) + hubOpen(r), joined: fileOpened(r), ...estateExtras(r),
     }));
     // app-only money (projects with no book row) — the book ledger wins where both exist
     for (const [appProjId, t] of investorProjectTotals(userTxns)) {
@@ -436,9 +440,9 @@ export async function loadAllCustomers(): Promise<AllCustomersData> {
     if (r.joining_date && (!p.joined || r.joining_date < p.joined)) p.joined = r.joining_date;
     p.totalPaid += r.total_paid;
     p.totalProfit += hubAcc(r);
-    p.totalBalance += hubBalance(r) + hubAcc(r);
+    p.totalBalance += hubBalance(r) + hubOpen(r);
     if (!p.projectKeys.includes(r.project_key)) { p.projectKeys.push(r.project_key); p.projectNames.push(r.project_name); }
-    p.holdings.push({ id: r.id, project_key: r.project_key, project_name: r.project_name, project_type: r.project_type, source: "hub", file_no: r.file_no ?? null, holder_name: r.name ?? null, linked_uid: r.investor_uid ?? null, number_owner: numberOwner(r), paid: r.total_paid, profit: hubAcc(r), balance: hubBalance(r) + hubAcc(r), joined: fileOpened(r), ...estateExtras(r) });
+    p.holdings.push({ id: r.id, project_key: r.project_key, project_name: r.project_name, project_type: r.project_type, source: "hub", file_no: r.file_no ?? null, holder_name: r.name ?? null, linked_uid: r.investor_uid ?? null, number_owner: numberOwner(r), paid: r.total_paid, profit: hubAcc(r), balance: hubBalance(r) + hubOpen(r), joined: fileOpened(r), ...estateExtras(r) });
     if (!p.fid && r.file_no) p.fid = r.file_no;
   }
   for (const p of byName.values()) p.totalRemaining = remainOf(p.holdings);

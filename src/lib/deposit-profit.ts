@@ -117,30 +117,77 @@ export async function getProfitConfig(key: string): Promise<ProfitConfig> {
   }
 }
 
-/** Accrued current-cycle profit per customer, day-weighted on the running balance. */
-export async function accruedProfitByCustomer(customerIds: string[], cfg: ProfitConfig): Promise<Map<string, number>> {
-  const out = new Map<string, number>();
+/** One file's profit for the scheme's cycle.
+ *  - accrued: what the engine works out for the cycle. The Profit column, the
+ *    app's profit figure and the profit SMS announce this.
+ *  - booked: profit rows ALREADY written in the file's khata for this payout.
+ *  - open: accrued minus booked, never below 0. This is the only part to add on
+ *    top of the khata's own figures (paid + dividend - withdrawn): a booked row
+ *    is already inside "dividend", so adding the whole accrued figure again
+ *    would count that profit twice. */
+export type FileProfit = { accrued: number; booked: number; open: number };
+
+/** A profit row pays THIS cycle when it is dated in the payout date's year,
+ *  the same rule Profitify uses for its payout list. Rows of earlier years are
+ *  older cycles' profit that stayed in as capital. Known limit: a profit row
+ *  written between July and December of a cycle's first year is read as the
+ *  earlier cycle's. */
+function paysThisCycle(kind: string, date: string | null, cfg: ProfitConfig): boolean {
+  const year = String(cfg.payout_date ?? "").slice(0, 4);
+  return kind === "dividend" && !!year && String(date ?? "").slice(0, 4) === year;
+}
+
+/** Each file's profit for the cycle: accrued, already booked, and still open. */
+export async function profitByCustomer(customerIds: string[], cfg: ProfitConfig): Promise<Map<string, FileProfit>> {
+  const out = new Map<string, FileProfit>();
   const admin = getAdmin();
   if (!admin || !cfg.enabled || !customerIds.length) return out;
   const byCust = new Map<string, Txn[]>();
+  const booked = new Map<string, number>();
   for (let i = 0; i < customerIds.length; i += 200) {
     const chunk = customerIds.slice(i, i + 200);
-    const { data } = await admin
-      .from("hub_customer_payments")
-      .select("customer_id, amount, date, kind")
-      .in("customer_id", chunk)
-      // Dividend counts too: a credited/reinvested dividend stays in the company
-      // as part of the running balance and earns — until the member withdraws
-      // it, at which point the withdrawal drops the balance from that date.
-      .in("kind", ["deposit", "withdrawal", "dividend"]);
-    for (const p of (data ?? []) as Record<string, unknown>[]) {
-      const id = p.customer_id as string;
-      (byCust.get(id) ?? byCust.set(id, []).get(id)!).push({ date: (p.date as string) ?? null, amount: Number(p.amount) || 0, kind: (p.kind as string) ?? "deposit" });
+    // The server gives at most 1,000 rows per read and a block of 200 files can
+    // hold more (Special Deposit: 526 on 2026-12-31, and growing), so read page
+    // after page. Ordered by id, which is unique: no row skipped or read twice.
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await admin
+        .from("hub_customer_payments")
+        .select("customer_id, amount, date, kind")
+        .in("customer_id", chunk)
+        // Dividend counts too: a credited/reinvested dividend stays in the company
+        // as part of the running balance and earns — until the member withdraws
+        // it, at which point the withdrawal drops the balance from that date.
+        .in("kind", ["deposit", "withdrawal", "dividend"])
+        .order("id", { ascending: true })
+        .range(from, from + 999);
+      const rows = (error ? [] : data ?? []) as Record<string, unknown>[];
+      for (const p of rows) {
+        const id = p.customer_id as string;
+        const txn: Txn = { date: (p.date as string) ?? null, amount: Number(p.amount) || 0, kind: (p.kind as string) ?? "deposit" };
+        if (paysThisCycle(txn.kind, txn.date, cfg)) {
+          // this cycle's own profit, already written down: it is not capital that
+          // earns inside the same cycle, and it comes off what is still open
+          if (txn.amount > 0) booked.set(id, (booked.get(id) ?? 0) + txn.amount);
+          continue;
+        }
+        (byCust.get(id) ?? byCust.set(id, []).get(id)!).push(txn);
+      }
+      if (rows.length < 1000) break;
     }
   }
   for (const [id, txns] of byCust) {
-    const profit = cycleProfit(txns, cfg);
-    if (profit) out.set(id, profit);
+    const accrued = cycleProfit(txns, cfg);
+    if (!accrued) continue;
+    const b = booked.get(id) ?? 0;
+    out.set(id, { accrued, booked: b, open: Math.max(0, accrued - b) });
   }
+  return out;
+}
+
+/** Accrued current-cycle profit per customer, day-weighted on the running balance.
+ *  To add profit to a balance use `open` from profitByCustomer, not this figure. */
+export async function accruedProfitByCustomer(customerIds: string[], cfg: ProfitConfig): Promise<Map<string, number>> {
+  const out = new Map<string, number>();
+  for (const [id, p] of await profitByCustomer(customerIds, cfg)) out.set(id, p.accrued);
   return out;
 }

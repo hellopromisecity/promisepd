@@ -8,7 +8,7 @@ import { PROJECTS } from "@/lib/site";
 import { PageHeader, StatCard, Card, Badge, type Tone } from "@/components/admin/ui";
 import { hubProjectMeta, hubProjectCustomers, hubProjectFlowTxns } from "@/lib/hub";
 import { listProjects, matchHubProject } from "@/lib/investments";
-import { getProfitConfig, accruedProfitByCustomer, dailyPerLakh } from "@/lib/deposit-profit";
+import { getProfitConfig, profitByCustomer, dailyPerLakh } from "@/lib/deposit-profit";
 import ProjectMetaPanel from "../ProjectMetaPanel";
 import type { EditableProject } from "../../investments/projects/ProjectForm";
 import DepositProfitPanel from "../DepositProfitPanel";
@@ -60,7 +60,7 @@ export default async function ProjectDetailPage({ params, searchParams }: { para
   const [flowTxns, deposit, overrideRes] = await Promise.all([
     hubProjectFlowTxns(customerIds),
     // deposit schemes: the rate, then each member's accrued dividend
-    isDeposit ? getProfitConfig(slug).then(async (cfg) => ({ cfg, accrued: await accruedProfitByCustomer(customerIds, cfg) })) : Promise.resolve(null),
+    isDeposit ? getProfitConfig(slug).then(async (cfg) => ({ cfg, profit: await profitByCustomer(customerIds, cfg) })) : Promise.resolve(null),
     // real-estate projects: the public-site availability override
     staticProject && admin ? admin.from("project_overrides").select("slug, status, share_map, buildings").eq("slug", slug).maybeSingle() : Promise.resolve(null),
   ]);
@@ -93,11 +93,15 @@ export default async function ProjectDetailPage({ params, searchParams }: { para
   // Deposit schemes: accrue each member's dividend per day from every deposit's
   // date until the payout date (rate is editable in the panel below).
   let profits: Record<string, number> | undefined;
+  // of each member's profit, the part the khata has not written down yet: what
+  // "remaining" may add, since a written profit row is already in c.dividend
+  let profitOpen: Record<string, number> | undefined;
   let profitPanel: React.ReactNode = null;
   if (deposit) {
-    const { cfg, accrued } = deposit;
+    const { cfg, profit } = deposit;
     profits = {};
-    for (const c of customers) { const a = accrued.get(c.id) || 0; if (a) profits[c.id] = a; }
+    profitOpen = {};
+    for (const c of customers) { const p = profit.get(c.id); if (p?.accrued) { profits[c.id] = p.accrued; profitOpen[c.id] = p.open; } }
     profitPanel = (
       <DepositProfitPanel
         projectKey={slug}
@@ -110,7 +114,7 @@ export default async function ProjectDetailPage({ params, searchParams }: { para
   // Final balance = what the company actually holds for this project right
   // now: deposits net of withdrawals (recorded dividends + live accrued
   // included — matches the T. Remain column's total); real estate = collected.
-  const accruedSum = profits ? Object.values(profits).reduce((s, v) => s + v, 0) : 0;
+  const accruedSum = profitOpen ? Object.values(profitOpen).reduce((s, v) => s + v, 0) : 0;
   const held = isDeposit
     ? customers.reduce((s, c) => s + c.total_paid + c.dividend - c.withdrawn, 0) + accruedSum
     : raised;
@@ -160,6 +164,7 @@ export default async function ProjectDetailPage({ params, searchParams }: { para
         between={profitPanel}
         project={{ key: slug, name: meta.name, type: meta.type, sort: meta.sort }}
         profits={profits}
+        profitOpen={profitOpen}
         initialQ={initialQ}
       />
 

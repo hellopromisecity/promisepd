@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Search, Download, X, Loader2, ArrowUpDown, Phone, MapPin, UserCheck, Receipt, Eye, Pencil, Trash2, Plus, UserPlus, Check, Send, Link2, MessageSquare } from "lucide-react";
 import { Card, TableShell, thCls, tdCls } from "@/components/admin/ui";
@@ -80,8 +80,11 @@ const decGroup = (c: HubCustomer): string => {
 };
 const fmtDec = (n: number) => (Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100));
 
-export default function HubCustomerList({ customers, project, projects, profits, filterNote, initialQ }: {
+export default function HubCustomerList({ customers, project, projects, profits, profitOpen, filterNote, initialQ }: {
   customers: HubCustomer[]; project: HubProject; projects?: HubProject[]; profits?: Record<string, number>;
+  /** Per member, the part of `profits` not yet written in the khata. "Remaining"
+   *  adds this, not the whole profit: a written profit row is already in c.dividend. */
+  profitOpen?: Record<string, number>;
   /** Start with the search box filled (the project page's ?q=…). */
   initialQ?: string;
   /** External filter already applied to `customers` (e.g. a clicked "New customers" month) — shown as a chip with a clear button. */
@@ -97,6 +100,8 @@ export default function HubCustomerList({ customers, project, projects, profits,
   const [duePush, setDuePush] = useState<{ targets: HubCustomer[]; single: boolean } | null>(null);
   const [pushing, setPushing] = useState(false);
   const isDeposit = project.type === "deposit";
+  // what "remaining" adds on top of the khata's own figures (see profitOpen)
+  const openOf = useCallback((id: string) => (profitOpen ? profitOpen[id] ?? 0 : profits?.[id] ?? 0), [profitOpen, profits]);
   // Real-estate pages open on the paying files. A page reached with a search
   // already filled in (a link to one file) starts on everyone, so the file it
   // names is never hidden. While a "New customers" month is on, the list starts
@@ -172,7 +177,7 @@ export default function HubCustomerList({ customers, project, projects, profits,
     return [...r].sort((a, b) => {
       let d = 0;
       if (sortKey === "paid") d = isDeposit ? a.total_paid - b.total_paid : netPaid(a) - netPaid(b);
-      else if (sortKey === "remaining") d = isDeposit ? (depRemain(a) + (profits?.[a.id] ?? 0)) - (depRemain(b) + (profits?.[b.id] ?? 0)) : a.total_remaining - b.total_remaining;
+      else if (sortKey === "remaining") d = isDeposit ? (depRemain(a) + openOf(a.id)) - (depRemain(b) + openOf(b.id)) : a.total_remaining - b.total_remaining;
       else if (sortKey === "withdrawn") d = a.withdrawn - b.withdrawn;
       else if (sortKey === "price") d = a.total_price - b.total_price;
       else if (sortKey === "decimal") d = (decOf(a) ?? -1) - (decOf(b) ?? -1);
@@ -184,7 +189,7 @@ export default function HubCustomerList({ customers, project, projects, profits,
       else if (sortKey === "bookingdue") d = (dues.get(a.id)?.bookingDue ?? 0) - (dues.get(b.id)?.bookingDue ?? 0);
       return asc ? d : -d;
     });
-  }, [customers, q, sortKey, asc, isAll, projFilter, profits, st, plotF, dueF, dues, isDeposit]);
+  }, [customers, q, sortKey, asc, isAll, projFilter, profits, openOf, st, plotF, dueF, dues, isDeposit]);
 
   const setSort = (k: SortKey) => { if (sortKey === k) setAsc((v) => !v); else { setSortKey(k); setAsc(false); } };
   // a plain render helper, not a component: it holds no state, and a component
@@ -202,7 +207,7 @@ export default function HubCustomerList({ customers, project, projects, profits,
     rows.forEach((c, i) => {
       const baseVals = [i + 1, c.name, c.file_no ?? "", c.mobile ?? "", c.district ?? "", c.reference ?? ""];
       const money = isDeposit
-        ? [c.total_paid, Math.round(profits?.[c.id] || 0), c.withdrawn, depRemain(c) + Math.round(profits?.[c.id] || 0)]
+        ? [c.total_paid, Math.round(profits?.[c.id] || 0), c.withdrawn, depRemain(c) + Math.round(openOf(c.id))]
         : [c.joining_date ?? "", ...(isLand ? [] : [String(c.bio?.shares ?? "").trim()]), c.total_price, netPaid(c), c.total_remaining, ...(isLand ? [decOf(c) ?? ""] : []), ...(dueF !== "none" ? [dueOf(c).dueNow, dueOf(c).hasPlan ? dueOf(c).monthsDue : "", dueOf(c).bookingDue] : [])];
       lines.push([...baseVals, ...money].map((x) => `"${String(x).replace(/"/g, '""')}"`).join(","));
     });
@@ -329,7 +334,7 @@ export default function HubCustomerList({ customers, project, projects, profits,
                     <td className={`${tdCls} pt-4 text-right tabular-nums text-brand-blue`}>{fmt(c.total_paid)}</td>
                     <td className={`${tdCls} pt-4 text-right font-bold tabular-nums text-emerald-600`}>{profits?.[c.id] ? fmt(profits[c.id]) : "—"}</td>
                     <td className={`${tdCls} pt-4 text-right tabular-nums ${c.withdrawn ? "text-brand-red" : "text-fg-faint"}`}>{c.withdrawn ? fmt(c.withdrawn) : "—"}</td>
-                    <td className={`${tdCls} pt-4 text-right font-bold tabular-nums text-fg`}>{fmt(depRemain(c) + (profits?.[c.id] ?? 0))}</td>
+                    <td className={`${tdCls} pt-4 text-right font-bold tabular-nums text-fg`}>{fmt(depRemain(c) + openOf(c.id))}</td>
                   </>
                 ) : (
                   /* Real estate: Joined → T. Selling Price (price) → T. Paid (paid − refunded) → T. Due (price − paid) */
@@ -381,7 +386,7 @@ export default function HubCustomerList({ customers, project, projects, profits,
 
       {view && <HistoryModal customer={view} isDeposit={view.project_type === "deposit"} onClose={() => setView(null)} />}
       {duePush && <DuePushModal project={project} targets={duePush.targets} single={duePush.single} kind={msgKind} filterChosen={dueF !== "none"} dueOf={dueOf} onClose={() => setDuePush(null)} />}
-      {pushing && <ProfitPushModal project={project} customers={customers} profits={profits ?? {}} onClose={() => setPushing(false)} />}
+      {pushing && <ProfitPushModal project={project} customers={customers} profits={profits ?? {}} openOf={openOf} onClose={() => setPushing(false)} />}
     </Card>
   );
 }
@@ -870,14 +875,14 @@ function DuePushModal({ project, targets, single, kind, filterChosen, dueOf, onC
   );
 }
 
-function ProfitPushModal({ project, customers, profits, onClose }: { project: HubProject; customers: HubCustomer[]; profits: Record<string, number>; onClose: () => void }) {
+function ProfitPushModal({ project, customers, profits, openOf, onClose }: { project: HubProject; customers: HubCustomer[]; profits: Record<string, number>; openOf: (id: string) => number; onClose: () => void }) {
   const [tpl, setTpl] = useState(`Assalamu Alaikum {name}, ${project.name} e apnar munafa (profit) {profit} taka. Dhonnobad - Promise City.`);
   const [pending, start] = useTransition();
   const withMobile = useMemo(() => customers.filter((c) => (c.mobile ?? "").replace(/\D/g, "").length >= 10), [customers]);
   const sample = withMobile[0] ?? customers[0];
   const n = (v: number) => Math.round(Number(v) || 0).toLocaleString("en-IN");
   const preview = sample
-    ? tpl.replace(/\{name\}/gi, sample.name || "").replace(/\{profit\}/gi, n(profits[sample.id] || 0)).replace(/\{paid\}/gi, n(sample.total_paid)).replace(/\{remain\}/gi, n(depRemain(sample) + (profits[sample.id] || 0)))
+    ? tpl.replace(/\{name\}/gi, sample.name || "").replace(/\{profit\}/gi, n(profits[sample.id] || 0)).replace(/\{paid\}/gi, n(sample.total_paid)).replace(/\{remain\}/gi, n(depRemain(sample) + openOf(sample.id)))
     : tpl;
   const unicode = [...preview].some((ch) => ch.charCodeAt(0) > 127);
   const segs = Math.max(1, Math.ceil(preview.length / (unicode ? 70 : 160)));

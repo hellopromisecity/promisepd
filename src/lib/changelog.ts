@@ -25,6 +25,15 @@ export const CHANGELOG_FOOTER = {
 /** Newest first. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "3.0.7",
+    date: "2026-12-31",
+    title: "Deposit profit is counted once, and the profit reader takes every entry",
+    changes: [
+      { kind: "fixed", text: "Deposit schemes: a profit entry written in the khata is no longer counted a second time. A balance used to add the whole profit the system works out for the cycle on top of the khata's own figures, so a file whose profit was already written down showed that profit twice. This hit the 37 files that received a profit entry on 31 December 2026: Final balance stood ৳9,55,155 too high, and in the customer app those members saw a closed deposit listed as a running project with the profit as its balance. A balance now adds only the part of the profit that is not yet written in the khata. Corrected on All Customers, the project page, the customer app and the profit SMS. The Profit column still shows each member's profit for the cycle. No entry was changed or removed." },
+      { kind: "fixed", text: "Deposit profit: the reader now takes every entry of a block of 200 files. Before, one read stopped at 1,000 entries. No scheme had reached that yet (the largest block holds 526), so no figure changes today because of it." },
+    ],
+  },
+  {
     version: "3.0.6",
     date: "2026-12-31",
     title: "Two pages now count every transaction, not only the first 1,000",

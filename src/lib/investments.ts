@@ -6,7 +6,7 @@
 
 import { cache } from "react";
 import { getAdmin } from "@/lib/admin-guard";
-import { getProfitConfig, accruedProfitByCustomer } from "@/lib/deposit-profit";
+import { getProfitConfig, profitByCustomer } from "@/lib/deposit-profit";
 
 export type InvestorBalance = {
   total_investment: number;
@@ -602,6 +602,9 @@ async function buildPortal(admin: Admin, acc: InvestorAcc): Promise<InvestorPort
   const isDepositName = (name: string) => /deposit/i.test(name);
   const foldProj = (s: string) => s.toLowerCase().replace(/investment|group/g, "").replace(/[^a-z0-9]+/g, "");
   const bookAccByFold = new Map<string, number>(); // engine accrued (the "Profit" figure)
+  // of that profit, the part the khata has not written down yet. Balances add
+  // this part only: a written profit row is already in the recorded dividends
+  const bookOpenByFold = new Map<string, number>();
   const bookDivByFold = new Map<string, number>(); // recorded dividend (balance component only)
   const memberFiles: MemberFileDates[] = []; // this member's live files, for the dates on each holding
   try {
@@ -615,18 +618,24 @@ async function buildPortal(admin: Admin, acc: InvestorAcc): Promise<InvestorPort
     }
     const deps = ((hubRows ?? []) as HubDep[]).filter((r) => r.project_type === "deposit" && !r.deleted_at);
     for (const r of deps) {
-      let accrued = 0;
+      let accrued = 0, open = 0;
       try {
         const cfg = await getProfitConfig(r.project_key);
-        if (cfg.enabled) accrued = (await accruedProfitByCustomer([r.id], cfg)).get(r.id) ?? 0;
+        if (cfg.enabled) {
+          const p = (await profitByCustomer([r.id], cfg)).get(r.id);
+          accrued = p?.accrued ?? 0;
+          open = p?.open ?? 0;
+        }
       } catch { /* scheme without a configured rate → no accrued figure */ }
       const k = foldProj(r.project_name);
       bookAccByFold.set(k, (bookAccByFold.get(k) ?? 0) + accrued);
+      bookOpenByFold.set(k, (bookOpenByFold.get(k) ?? 0) + open);
       bookDivByFold.set(k, (bookDivByFold.get(k) ?? 0) + (Number(r.dividend) || 0));
     }
   } catch { /* no book link → fall back to recorded profit txns below */ }
 
   let totBookDiv = 0; // recorded dividends folded into balances below
+  let totProfitOpen = 0; // profit that balances add: the part not yet written in the khata
   // every membership, the ones the member has left included: the totals below
   // are taken over all of them, the app lists only the running ones
   const allMine: PortalMyProject[] = ((invRes.data ?? []) as Record<string, unknown>[]).map((v) => {
@@ -637,8 +646,11 @@ async function buildPortal(admin: Admin, acc: InvestorAcc): Promise<InvestorPort
     const invested = investedByProject.get(pid) ?? 0;
     const fold = foldProj(name);
     const profit = isDep ? bookAccByFold.get(fold) ?? profitTxnsByProject.get(pid) ?? 0 : 0;
-    const bookDiv = isDep && bookAccByFold.has(fold) ? bookDivByFold.get(fold) ?? 0 : 0;
+    const linked = isDep && bookAccByFold.has(fold); // the member has a file in this scheme's khata
+    const bookDiv = linked ? bookDivByFold.get(fold) ?? 0 : 0;
     totBookDiv += bookDiv;
+    const profitOpen = linked ? bookOpenByFold.get(fold) ?? 0 : profit;
+    totProfitOpen += profitOpen;
     const withdrawn = withdrawnByProject.get(pid) ?? 0;
     const goal = Number(v.custom_share_price) || Number(proj?.per_user_share_amount) || 0;
     const progress = goal > 0 ? Math.min(100, Math.round((invested / goal) * 100)) : 0;
@@ -649,7 +661,7 @@ async function buildPortal(admin: Admin, acc: InvestorAcc): Promise<InvestorPort
       invested,
       profit,
       withdrawn,
-      balance: invested + profit + bookDiv - withdrawn,
+      balance: invested + profitOpen + bookDiv - withdrawn,
       is_deposit: isDep,
       goal,
       progress,
@@ -673,7 +685,7 @@ async function buildPortal(admin: Admin, acc: InvestorAcc): Promise<InvestorPort
     total_withdrawn: totWithdrawn,
     // recorded dividends stay part of the money even though the profit
     // label only announces this cycle's accrued figure
-    total_balance: totInvested + totProfit + totBookDiv - totWithdrawn,
+    total_balance: totInvested + totProfitOpen + totBookDiv - totWithdrawn,
   };
 
   const allProjects: PortalProject[] = projects.map((p) => ({

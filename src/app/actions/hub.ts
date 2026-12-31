@@ -7,7 +7,7 @@ import { sendTransactionSms, sendBulkSms, smsRecipientFor, smsNote, smsLocal } f
 import { fileDue, todayBD } from "@/lib/dues";
 import { fillDueTemplate, dueKindAmount, DUE_KIND_LABEL, type DueKind } from "@/lib/due-message";
 import { hubCustomer, hubProjectCustomers, hubProjectMeta, type HubCustomer, type HubPayment } from "@/lib/hub";
-import { getProfitConfig, accruedProfitByCustomer } from "@/lib/deposit-profit";
+import { getProfitConfig, profitByCustomer } from "@/lib/deposit-profit";
 import { mirrorBookPayment, backfillHubToInvestor, ensureInvestorForHub, ensureMembership, projectIdForName, syncMirrorOnPaymentChange, recomputeInvestorBalance, canonMobile, syncBookFromAppTxn, appProjectMatchesBook } from "@/lib/investor-write";
 import { normalizePaymentMethod, isMissingColumn } from "@/lib/payment-methods";
 import { FUZALA_COMPLEX_ITEM, incomePerUnit, saleDay } from "@/lib/commission-rates";
@@ -1127,14 +1127,16 @@ export async function updateHubPayment(paymentId: string, projectKey: string, in
 type PushResult = { ok: true; message?: string; sent?: number; skipped?: number; failed?: number; nothingDue?: number } | { ok: false; error: string };
 
 /** Fill a template with one member's figures. Placeholders (case-insensitive):
- *  {name} {profit} {paid} {remain}. Amounts are grouped (BD lakh) integers. */
-function fillTemplate(tpl: string, c: HubCustomer, profit: number): string {
+ *  {name} {profit} {paid} {remain}. Amounts are grouped (BD lakh) integers.
+ *  `open` is the part of the profit not yet written in the khata: {remain}
+ *  adds that, because a written profit row is already inside c.dividend. */
+function fillTemplate(tpl: string, c: HubCustomer, profit: number, open: number): string {
   const n = (v: number) => Math.round(Number(v) || 0).toLocaleString("en-IN");
   return tpl
     .replace(/\{name\}/gi, c.name || "")
     .replace(/\{profit\}/gi, n(profit))
     .replace(/\{paid\}/gi, n(c.total_paid))
-    .replace(/\{remain\}/gi, n(c.total_paid + c.dividend - c.withdrawn + profit));
+    .replace(/\{remain\}/gi, n(c.total_paid + c.dividend - c.withdrawn + open));
 }
 
 /** Text every member of a deposit scheme their profit message. Each member's
@@ -1149,14 +1151,14 @@ export async function pushDepositProfit(projectKey: string, template: string): P
     const customers = await hubProjectCustomers(projectKey);
     if (!customers.length) return { ok: false, error: "No customers in this scheme." };
     const cfg = await getProfitConfig(projectKey);
-    const profits = await accruedProfitByCustomer(customers.map((c) => c.id), cfg);
+    const profits = await profitByCustomer(customers.map((c) => c.id), cfg);
 
     let sent = 0, skipped = 0, failed = 0;
     const BATCH = 20; // send in parallel batches so a big scheme finishes in time
     for (let i = 0; i < customers.length; i += BATCH) {
       const slice = customers.slice(i, i + BATCH);
       // each customer's text goes to their app account's CURRENT number, else the book number
-      const results = await Promise.all(slice.map(async (c) => sendBulkSms(await smsRecipientFor({ investor_uid: c.investor_uid, mobile: c.mobile }), fillTemplate(tpl, c, profits.get(c.id) || 0), "profit")));
+      const results = await Promise.all(slice.map(async (c) => sendBulkSms(await smsRecipientFor({ investor_uid: c.investor_uid, mobile: c.mobile }), fillTemplate(tpl, c, profits.get(c.id)?.accrued || 0, profits.get(c.id)?.open || 0), "profit")));
       for (const r of results) { if (r.ok) sent++; else if (r.skipped) skipped++; else failed++; }
     }
 
