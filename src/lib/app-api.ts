@@ -2,7 +2,7 @@ import "server-only";
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-/** Shared plumbing for the mobile app's read endpoints (src/app/api/app/…).
+/** Shared plumbing for the mobile app's endpoints (src/app/api/app/…).
  *
  *  The app is not a browser session of this site, so it carries no cookie.
  *  A signed-in call sends the member's own Supabase access token instead
@@ -16,13 +16,21 @@ type Admin = NonNullable<ReturnType<typeof createAdminClient>>;
  *  the app is served from its own origin. */
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Allow-Headers": "Authorization, Content-Type",
   "Access-Control-Max-Age": "86400",
 };
 
 export function appReply(body: Record<string, unknown>, status = 200) {
   return NextResponse.json(body, { status, headers: CORS_HEADERS });
+}
+
+/** A reply that carries one member's own data (money figures, profile): never
+ *  to be kept by a proxy or cache on the way. */
+export function appPrivateReply(body: Record<string, unknown>, status = 200) {
+  const res = appReply(body, status);
+  res.headers.set("Cache-Control", "private, no-store");
+  return res;
 }
 
 export function appOptions() {

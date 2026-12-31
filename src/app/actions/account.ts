@@ -9,10 +9,10 @@ import { createClient } from "@supabase/supabase-js";
 import { serverFetch } from "@/lib/supabase/private-route";
 import { getCurrentUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { checkNameEmail, writeOwnProfile } from "@/lib/member-profile";
 
 export type AccountResult = { ok: true; message: string } | { ok: false; error: string };
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const AUTH_EMAIL_DOMAIN = "users.promisepd.app";
 const syntheticEmail = (mobile: string) => `${mobile}@${AUTH_EMAIL_DOMAIN}`;
 
@@ -34,11 +34,10 @@ export async function updateMyProfile(input: { name: string; email: string; phon
   const admin = createAdminClient();
   if (!admin) return { ok: false, error: "সার্ভিস এখন সচল নেই।" };
 
-  const name = (input.name || "").trim();
-  if (name.length < 2) return { ok: false, error: "নাম দিন।" };
-  let email = (input.email || "").trim();
-  if (/@users\.promisepd\.app$/i.test(email)) email = ""; // never store the internal synthetic email
-  if (email && !EMAIL_RE.test(email)) return { ok: false, error: "ইমেইল ঠিক নয়।" };
+  // same check and same write as the mobile app's profile endpoint
+  const checked = checkNameEmail(input, me.isOwner);
+  if (!checked.ok) return { ok: false, error: checked.error };
+  const { name, email } = checked;
 
   // Optional phone (login key) change — BD numbers only, must be free.
   const typed = (input.phone || "").trim();
@@ -54,16 +53,8 @@ export async function updateMyProfile(input: { name: string; email: string; phon
     if (aErr) return { ok: false, error: aErr.message };
   }
 
-  const { error: pErr } = await admin
-    .from("profiles")
-    .update({ name, email: email || null, ...(phoneChanged ? { mobile: newMobile } : {}) })
-    .eq("id", me.id);
-  if (pErr) return { ok: false, error: pErr.message };
-
-  await admin
-    .from("investor_accounts")
-    .update({ full_name: name, email: email || null, ...(phoneChanged ? { phone_number: `+${newMobile}` } : {}) })
-    .eq("profile_id", me.id);
+  const failed = await writeOwnProfile(admin, me.id, { name, email, ...(phoneChanged ? { mobile: newMobile! } : {}) });
+  if (failed) return { ok: false, error: failed };
 
   revalidatePath("/account");
   revalidatePath("/en/account");

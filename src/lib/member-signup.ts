@@ -1,4 +1,5 @@
 import "server-only";
+import { isOwnerEmail } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /** Member registration — the ONE place a new member account is created.
@@ -165,10 +166,13 @@ export async function registerMember(payload: RegisterInput): Promise<RegisterRe
     return { ok: false, code: "password", error: `পাসওয়ার্ড কমপক্ষে ${MIN_PASSWORD} অক্ষরের হতে হবে।` };
   }
 
-  const email = payload.email?.trim();
-  if (email && !EMAIL_RE.test(email)) {
+  const typedEmail = payload.email?.trim();
+  if (typedEmail && !EMAIL_RE.test(typedEmail)) {
     return { ok: false, code: "email", error: "ইমেইল ফরম্যাট সঠিক নয়।" };
   }
+  // An owner address (SUPER_ADMIN_EMAILS) is never stored from this public
+  // form: the account is opened without an email instead.
+  const email = isOwnerEmail(typedEmail) ? undefined : typedEmail;
   const username = payload.username?.trim().toLowerCase() || undefined;
 
   const admin = createAdminClient();

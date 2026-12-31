@@ -19,7 +19,7 @@ import {
   type ActionResult,
 } from "@/lib/admin-guard";
 import { diffDetail, withChanges } from "@/lib/admin-guard";
-import type { Role } from "@/lib/auth";
+import { isOwnerEmail, type Role } from "@/lib/auth";
 import { refForMember } from "@/lib/staff-directory";
 import { STAFF_ROSTER, canonicalMobile } from "@/lib/staff-roster";
 import { readRemovedRoster, writeRemovedRoster, type RemovedRosterEntry } from "@/lib/staff-roster-removed";
@@ -139,7 +139,7 @@ export async function setRole(memberId: string, role: Role): Promise<ActionResul
  *  then the profile is filled with role / employee code / salary. */
 export async function createStaff(input: StaffInput): Promise<ActionResult<{ id: string }>> {
   return runAction(async () => {
-    await requireAdmin();
+    const actor = await requireAdmin();
     const admin = getAdmin();
     if (!admin) throw new Error("Data unavailable");
 
@@ -153,6 +153,8 @@ export async function createStaff(input: StaffInput): Promise<ActionResult<{ id:
     const username = input.username?.trim().toLowerCase() || null;
     const email = input.email?.trim() || null;
     if (email && !EMAIL_RE.test(email)) throw new ValidationError("Email format is invalid.");
+    // an owner address (SUPER_ADMIN_EMAILS) is given to an account by the owner only
+    if (isOwnerEmail(email) && !actor.isOwner) throw new ValidationError("That email can't be used for this account.");
 
     // Login id: a mobile (→ synthetic auth email) OR, for dashboard staff who
     // sign in with EMAIL, the real email itself (no mobile needed). So someone
@@ -237,7 +239,7 @@ export async function createStaff(input: StaffInput): Promise<ActionResult<{ id:
  *  identity is fixed at creation. */
 export async function updateStaff(id: string, input: StaffInput): Promise<ActionResult> {
   return runAction(async () => {
-    await requireAdmin();
+    const actor = await requireAdmin();
     if (!id) throw new ValidationError("Missing member.");
     const admin = getAdmin();
     if (!admin) throw new Error("Data unavailable");
@@ -251,6 +253,12 @@ export async function updateStaff(id: string, input: StaffInput): Promise<Action
       : "active";
 
     const { data: beforeS } = await admin.from("profiles").select("*").eq("id", id).maybeSingle();
+    // An owner address (SUPER_ADMIN_EMAILS) is given to an account by the owner
+    // only. Saving a row that already carries it, unchanged, stays allowed.
+    const emailBefore = String((beforeS as { email?: string | null } | null)?.email ?? "").trim().toLowerCase();
+    if (email && isOwnerEmail(email) && !actor.isOwner && email.toLowerCase() !== emailBefore) {
+      throw new ValidationError("That email can't be used for this account.");
+    }
     const patch = {
       name,
       email,

@@ -106,13 +106,16 @@ function mapCfg(d: Record<string, unknown>): ProfitConfig {
 }
 
 /** One scheme's profit rate (falls back to a disabled default if unset / table absent). */
-export async function getProfitConfig(key: string): Promise<ProfitConfig> {
+export async function getProfitConfig(key: string, strict = false): Promise<ProfitConfig> {
   const admin = getAdmin();
   if (!admin || !key) return DEFAULT_CFG(key);
   try {
-    const { data } = await admin.from("deposit_profit_config").select("*").eq("project_key", key).maybeSingle();
+    const { data, error } = await admin.from("deposit_profit_config").select("*").eq("project_key", key).maybeSingle();
+    // strict: a failed read is an error, not "no rate set" (see buildPortal)
+    if (strict && error) throw new Error(error.message);
     return data ? mapCfg(data as Record<string, unknown>) : DEFAULT_CFG(key);
-  } catch {
+  } catch (e) {
+    if (strict) throw e;
     return DEFAULT_CFG(key); // table not migrated yet → treat as no rate set
   }
 }
@@ -138,7 +141,7 @@ function paysThisCycle(kind: string, date: string | null, cfg: ProfitConfig): bo
 }
 
 /** Each file's profit for the cycle: accrued, already booked, and still open. */
-export async function profitByCustomer(customerIds: string[], cfg: ProfitConfig): Promise<Map<string, FileProfit>> {
+export async function profitByCustomer(customerIds: string[], cfg: ProfitConfig, strict = false): Promise<Map<string, FileProfit>> {
   const out = new Map<string, FileProfit>();
   const admin = getAdmin();
   if (!admin || !cfg.enabled || !customerIds.length) return out;
@@ -160,6 +163,8 @@ export async function profitByCustomer(customerIds: string[], cfg: ProfitConfig)
         .in("kind", ["deposit", "withdrawal", "dividend"])
         .order("id", { ascending: true })
         .range(from, from + 999);
+      // strict: a failed read is an error, not "no entries" (see buildPortal)
+      if (strict && error) throw new Error(error.message);
       const rows = (error ? [] : data ?? []) as Record<string, unknown>[];
       for (const p of rows) {
         const id = p.customer_id as string;

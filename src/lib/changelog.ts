@@ -25,6 +25,19 @@ export const CHANGELOG_FOOTER = {
 /** Newest first. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "3.1.1",
+    date: "2026-12-31",
+    title: "The mobile app shows the website's own figures",
+    changes: [
+      { kind: "new", text: "Mobile app: a member's balance, profit, running projects, dates and transactions now come ready made from the website. The app works out no money figure of its own, so the app, the customer page and the dashboard show the same amounts. Checked on every login before release: all 736 matched to the last taka." },
+      { kind: "new", text: "Mobile app: a member can change their own name and email from the app. It is the same check and the same save as on the website's account page. Nothing else on the account can be changed from the app." },
+      { kind: "new", text: "Mobile app: the deposit calculator takes its rates from the dashboard's profit settings. A change of rate shows in the app without an app update." },
+      { kind: "fixed", text: "Security: the check that recognises the owner's account is tighter. It now trusts only details the server itself has saved, and only on a staff account. The signup and profile forms no longer accept the owner's email from anyone else. No account had used this." },
+      { kind: "fixed", text: "Customer page and My Projects: if the database cannot be read for a moment, the page now says to try again. Before, it could show a balance built from part of the data." },
+      { kind: "changed", text: "Projects with \"Hide total from app\" ticked: the total and the collected amount are no longer sent to the customer page or the app. They were not drawn on the screen before either, only carried in the page data." },
+    ],
+  },
+  {
     version: "3.1.0",
     date: "2026-12-31",
     title: "The mobile app reads divisions, the blog and the marketing board",

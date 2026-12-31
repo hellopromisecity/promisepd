@@ -25,6 +25,7 @@ import {
 } from "@/lib/admin-guard";
 import { diffDetail, withChanges } from "@/lib/admin-guard";
 import { createClient } from "@/lib/supabase/server";
+import { isOwnerEmail } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 
 const PATH = "/dashboard/settings";
@@ -48,6 +49,8 @@ export async function updateProfile(input: {
     if (!name) throw new Error("Name is required.");
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
       throw new Error("That email address doesn't look right.");
+    // an owner address (SUPER_ADMIN_EMAILS) stays with the owner
+    if (isOwnerEmail(email) && !me.isOwner) throw new Error("That email address doesn't look right.");
 
     const admin = getAdmin();
     if (!admin) throw new Error("Storage is not configured.");

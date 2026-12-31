@@ -479,29 +479,63 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 /** Resolve an investor account by its File ID (fid) / UID, or — failing that
  *  — by mobile (investor_accounts.phone_number is stored as "+"+mobile). */
-async function resolveInvestorAccount(admin: Admin, ref: string | null, mobile: string | null): Promise<InvestorAcc | null> {
+async function resolveInvestorAccount(admin: Admin, ref: string | null, mobile: string | null, strict = false): Promise<InvestorAcc | null> {
+  const need = (res: { error: { code?: string; message: string } | null }) => {
+    if (strict && readFailed(res.error)) throw new Error(res.error!.message);
+  };
   const r = (ref ?? "").trim();
   if (r) {
     const byFid = await admin.from("investor_accounts").select(ACC_COLS).eq("fid", r).maybeSingle();
+    need(byFid);
     if (byFid.data) return byFid.data as InvestorAcc;
     if (UUID_RE.test(r)) {
       const byUid = await admin.from("investor_accounts").select(ACC_COLS).eq("uid", r).maybeSingle();
+      need(byUid);
       if (byUid.data) return byUid.data as InvestorAcc;
     }
   }
   const m = (mobile ?? "").replace(/\D/g, "");
   if (m) {
     const byPhone = await admin.from("investor_accounts").select(ACC_COLS).eq("phone_number", "+" + m).maybeSingle();
+    need(byPhone);
     if (byPhone.data) return byPhone.data as InvestorAcc;
   }
   return null;
 }
 
+/** A lookup that really failed. "More than one row" (PGRST116) is not a
+ *  failure here: the pages above read it as "no account", and so does the app. */
+function readFailed(error: { code?: string } | null): boolean {
+  return !!error && error.code !== "PGRST116";
+}
+
+/** One person's portal: the ONE loader behind the website's account page, the
+ *  dashboard's My Projects page and the mobile app's endpoint, so the three
+ *  cannot show different figures.
+ *  `staff`: for a staff login pass their Investor ID link and mobile, the two
+ *  things My Projects looks them up by; for a customer login pass null and the
+ *  account linked to the login is used.
+ *  Returns null when the person has no customer account. THROWS when a read
+ *  fails: the page then shows "try again" and the app hears "failed", and
+ *  nobody is shown figures built from half the data. */
+export async function investorPortalFor(
+  admin: Admin,
+  profileId: string,
+  staff: { ref: string | null; mobile: string | null } | null,
+): Promise<InvestorPortal | null> {
+  if (staff) {
+    const acc = await resolveInvestorAccount(admin, staff.ref, staff.mobile, true);
+    return acc ? buildPortal(admin, acc) : null;
+  }
+  const res = await admin.from("investor_accounts").select(ACC_COLS).eq("profile_id", profileId).maybeSingle();
+  if (readFailed(res.error)) throw new Error(res.error!.message);
+  return res.data ? buildPortal(admin, res.data as InvestorAcc) : null;
+}
+
 export async function investorPortalData(profileId: string): Promise<InvestorPortal | null> {
   const admin = getAdmin();
   if (!admin) return null;
-  const { data: acc } = await admin.from("investor_accounts").select(ACC_COLS).eq("profile_id", profileId).maybeSingle();
-  return acc ? buildPortal(admin, acc as InvestorAcc) : null;
+  return investorPortalFor(admin, profileId, null);
 }
 
 /** Same portal, resolved for a STAFF member who is ALSO an investor — matched
@@ -509,8 +543,7 @@ export async function investorPortalData(profileId: string): Promise<InvestorPor
 export async function investorPortalForRef(ref: string | null, mobile: string | null): Promise<InvestorPortal | null> {
   const admin = getAdmin();
   if (!admin) return null;
-  const acc = await resolveInvestorAccount(admin, ref, mobile);
-  return acc ? buildPortal(admin, acc) : null;
+  return investorPortalFor(admin, "", { ref, mobile });
 }
 
 /** Light existence check — does this person have a linked investor account?
@@ -534,6 +567,12 @@ export const getInvestorRef = cache(async (profileId: string): Promise<string | 
 
 async function buildPortal(admin: Admin, acc: InvestorAcc): Promise<InvestorPortal> {
   const uid = acc.uid;
+  // A read that fails stops the build instead of counting as "no rows": a
+  // balance is never made from half the data. (Before v3.1.1 a failed read of
+  // the entries would have shown a customer with lakhs a balance near zero.)
+  const need = (r: { error: { message: string } | null }) => {
+    if (r.error) throw new Error(r.error.message);
+  };
 
   const [invRes, txRes, projRes, typeRes] = await Promise.all([
     admin
@@ -547,9 +586,10 @@ async function buildPortal(admin: Admin, acc: InvestorAcc): Promise<InvestorPort
       .order("date", { ascending: false }),
     admin
       .from("investment_projects")
-      .select("project_id, project_name, status, project_address, project_details, per_user_share_amount, total_amount_required, current_funded_amount, project_progress, start_date, end_date"),
+      .select("project_id, project_name, status, project_address, project_details, per_user_share_amount, total_amount_required, current_funded_amount, project_progress, start_date, end_date, hide_total_amount, hide_share_price"),
     admin.from("investment_types").select("name, operator"),
   ]);
+  for (const r of [invRes, txRes, projRes, typeRes]) need(r);
 
   type ProjRow = {
     project_id: string;
@@ -563,6 +603,8 @@ async function buildPortal(admin: Admin, acc: InvestorAcc): Promise<InvestorPort
     project_progress: number | null;
     start_date: string | null;
     end_date: string | null;
+    hide_total_amount: boolean | null;
+    hide_share_price: boolean | null;
   };
   const projects = (projRes.data ?? []) as ProjRow[];
   const byId = new Map(projects.map((p) => [p.project_id, p]));
@@ -607,11 +649,13 @@ async function buildPortal(admin: Admin, acc: InvestorAcc): Promise<InvestorPort
   const bookOpenByFold = new Map<string, number>();
   const bookDivByFold = new Map<string, number>(); // recorded dividend (balance component only)
   const memberFiles: MemberFileDates[] = []; // this member's live files, for the dates on each holding
-  try {
-    const { data: hubRows } = await admin
+  {
+    const hubRes = await admin
       .from("hub_customers")
       .select("id, project_key, project_name, project_type, dividend, deleted_at, joining_date, bio")
       .eq("investor_uid", uid);
+    need(hubRes);
+    const hubRows = hubRes.data;
     type HubDep = { id: string; project_key: string; project_name: string; project_type: string; dividend: number | null; deleted_at: string | null };
     for (const r of (hubRows ?? []) as (HubDep & { joining_date: string | null; bio: Record<string, unknown> | null })[]) {
       if (!r.deleted_at) memberFiles.push({ project_name: r.project_name, joining: fileDay(r.joining_date), last: fileDay(r.bio?.expiry_date) });
@@ -619,20 +663,20 @@ async function buildPortal(admin: Admin, acc: InvestorAcc): Promise<InvestorPort
     const deps = ((hubRows ?? []) as HubDep[]).filter((r) => r.project_type === "deposit" && !r.deleted_at);
     for (const r of deps) {
       let accrued = 0, open = 0;
-      try {
-        const cfg = await getProfitConfig(r.project_key);
-        if (cfg.enabled) {
-          const p = (await profitByCustomer([r.id], cfg)).get(r.id);
-          accrued = p?.accrued ?? 0;
-          open = p?.open ?? 0;
-        }
-      } catch { /* scheme without a configured rate → no accrued figure */ }
+      // a scheme without a rate set comes back switched off: no accrued figure.
+      // `true`: a failed read of the rate or of the file's entries is an error
+      const cfg = await getProfitConfig(r.project_key, true);
+      if (cfg.enabled) {
+        const p = (await profitByCustomer([r.id], cfg, true)).get(r.id);
+        accrued = p?.accrued ?? 0;
+        open = p?.open ?? 0;
+      }
       const k = foldProj(r.project_name);
       bookAccByFold.set(k, (bookAccByFold.get(k) ?? 0) + accrued);
       bookOpenByFold.set(k, (bookOpenByFold.get(k) ?? 0) + open);
       bookDivByFold.set(k, (bookDivByFold.get(k) ?? 0) + (Number(r.dividend) || 0));
     }
-  } catch { /* no book link → fall back to recorded profit txns below */ }
+  }
 
   let totBookDiv = 0; // recorded dividends folded into balances below
   let totProfitOpen = 0; // profit that balances add: the part not yet written in the khata
@@ -694,9 +738,11 @@ async function buildPortal(admin: Admin, acc: InvestorAcc): Promise<InvestorPort
     status: p.status,
     address: p.project_address,
     details: p.project_details,
-    share_price: p.per_user_share_amount,
-    total_required: p.total_amount_required,
-    funded: Number(p.current_funded_amount) || 0,
+    // the two "hide" ticks on the project (Investments → Projects) are obeyed
+    // here, so no screen and no app can receive a figure the office has hidden
+    share_price: p.hide_share_price ? null : p.per_user_share_amount,
+    total_required: p.hide_total_amount ? null : p.total_amount_required,
+    funded: p.hide_total_amount ? 0 : Number(p.current_funded_amount) || 0,
     progress: Math.min(100, Math.round(Number(p.project_progress) || 0)),
     start_date: p.start_date,
     end_date: p.end_date,

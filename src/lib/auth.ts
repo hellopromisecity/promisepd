@@ -21,10 +21,10 @@ export const isManager = (role: Role) => role === "manager" || role === "admin";
 export const isAdmin = (role: Role) => role === "admin";
 
 /** Owner / super-admin accounts, set via the SUPER_ADMIN_EMAILS env var
- *  (comma-separated emails, optionally mobiles).  These are ALWAYS admin
- *  regardless of their profiles.role — so the owner can't be locked out
- *  by a DB edit, and the email lives only in the environment (never in
- *  the repo, never sent to the browser).  Server-only. */
+ *  (comma-separated emails, optionally mobiles).  A staff-level account whose
+ *  profile carries one of these is ALWAYS admin, whichever staff role the
+ *  row holds, and the email lives only in the environment (never in the
+ *  repo, never sent to the browser).  Server-only.  See isOwnerProfile. */
 const SUPER_ADMINS = new Set(
   (process.env.SUPER_ADMIN_EMAILS ?? "")
     .split(",")
@@ -38,6 +38,28 @@ export function isSuperAdmin(email: string | null, mobile: string | null): boole
     (!!email && SUPER_ADMINS.has(email.toLowerCase())) ||
     (!!mobile && SUPER_ADMINS.has(mobile.toLowerCase()))
   );
+}
+
+/** Is this one of the owner addresses?  Code that stores an email somebody
+ *  typed (signup, profile edit, staff form) asks this first: an owner
+ *  address may only be stored by the owner. */
+export function isOwnerEmail(email: string | null | undefined): boolean {
+  return !!email && SUPER_ADMINS.has(email.trim().toLowerCase());
+}
+
+/** The owner check for one profile ROW.  Two conditions, both needed:
+ *   1. the row's own email / mobile is on the list.  Only the row counts: it
+ *      is written by server code alone (0037), while the sign-in details a
+ *      member carries (user_metadata, the token's email) can be changed by
+ *      the member through the login service;
+ *   2. the account is already staff level.  A customer account never becomes
+ *      the owner, whatever email it carries. */
+export function isOwnerProfile(
+  profile: { email?: string | null; mobile?: string | null; role?: string | null } | null | undefined,
+): boolean {
+  if (!profile) return false;
+  if (!STAFF_ROLES.includes((profile.role ?? "member") as Role)) return false;
+  return isSuperAdmin(profile.email ?? null, profile.mobile ?? null);
 }
 
 export type Member = {
@@ -96,7 +118,9 @@ export const getCurrentUser = cache(async (): Promise<Member | null> => {
     const mobile = profile?.mobile || meta.mobile || claimPhone || "";
 
     // Env-designated owner is always admin; otherwise use the DB role.
-    const owner = isSuperAdmin(email, mobile);
+    // Judged from the profile row alone (see isOwnerProfile), never from the
+    // fallbacks above: those can hold what a member typed about themselves.
+    const owner = isOwnerProfile(profile);
     const role: Role = owner ? "admin" : ((profile?.role ?? "member") as Role);
 
     return {
