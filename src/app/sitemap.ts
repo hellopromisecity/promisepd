@@ -42,6 +42,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     bilingual("/gallery", { lastModified: now, changeFrequency: "weekly", priority: 0.75 }),
     bilingual("/marketing-policy", { lastModified: now, changeFrequency: "monthly", priority: 0.6 }),
     bilingual("/forms", { lastModified: now, changeFrequency: "monthly", priority: 0.6 }),
+    bilingual("/privacy", { lastModified: now, changeFrequency: "yearly", priority: 0.3 }),
+    bilingual("/account-deletion", { lastModified: now, changeFrequency: "yearly", priority: 0.3 }),
     // Division pages.
     ...DIVISIONS.map((d) =>
       bilingual(`/${d.slug}`, { lastModified: now, changeFrequency: "monthly", priority: 0.8 }),

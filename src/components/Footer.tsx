@@ -213,7 +213,16 @@ export default function Footer() {
             © {isEn ? new Date().getFullYear() : toBn(new Date().getFullYear())}{" "}
             {SITE.name}. {t.footer.rights}
           </p>
-          <div className="flex items-center gap-3 text-xs">
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs">
+            {/* The two legal pages (Google Play links to them, the app opens them). */}
+            <Link href={lp("/privacy")} className="font-medium text-fg-muted transition-colors hover:text-brand-blue">
+              {isEn ? "Privacy Policy" : "প্রাইভেসি পলিসি"}
+            </Link>
+            <span className="text-fg-faint">·</span>
+            <Link href={lp("/account-deletion")} className="font-medium text-fg-muted transition-colors hover:text-brand-blue">
+              {isEn ? "Delete Account" : "অ্যাকাউন্ট মুছে ফেলা"}
+            </Link>
+            <span className="text-fg-faint hidden sm:inline">·</span>
             <ReportToDeveloper variant="inline" />
             <span className="text-fg-faint hidden sm:inline">·</span>
             <a

@@ -25,6 +25,15 @@ export const CHANGELOG_FOOTER = {
 /** Newest first. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "3.1.7",
+    date: "2027-01-01",
+    title: "Privacy policy and account deletion pages",
+    changes: [
+      { kind: "new", text: "Website: a Privacy Policy page and an Account Deletion page, in Bangla and English (promisepd.com/privacy and promisepd.com/account-deletion). Google Play requires both for the Promise City app, and the app opens them. Both are linked at the bottom of every page." },
+      { kind: "new", text: "What the pages promise: when a customer asks, the office deletes their sign-in account within 30 days of checking the request is theirs. The customer's file and every money record stay. The request comes by email, WhatsApp, phone or at the office." },
+    ],
+  },
+  {
     version: "3.1.6",
     date: "2027-01-01",
     title: "Mobile app: projects show the website's own text and prices",
