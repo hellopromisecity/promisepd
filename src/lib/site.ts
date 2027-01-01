@@ -23,10 +23,14 @@ export const SITE = {
     "১২৩/১/২ কাজী টাওয়ার, দক্ষিণ যাত্রাবাড়ী, ঢাকা-১২০৪, বাংলাদেশ",
   addressEn:
     "123/1/2 Kazi Tower, South Jatrabari, Dhaka-1204, Bangladesh",
-  hours: "মঙ্গল থেকে রবি · সকাল ৯টা থেকে সন্ধ্যা ৬টা",
-  hoursEn: "Tue to Sun · 9:00 AM to 6:00 PM",
-  weeklyOff: "সাপ্তাহিক ছুটি: সোমবার",
-  weeklyOffEn: "Weekly off: Monday",
+  // Weekly day off is TUESDAY (owner, 2027-01-01; it was Monday before).
+  // The same fact is also written in src/lib/schema.ts (opening hours for
+  // Google) and in the "office-hours-weekly-holiday" post in blog.ts and
+  // blog.en.ts: change all of them together.
+  hours: "বুধ থেকে সোম · সকাল ৯টা থেকে সন্ধ্যা ৬টা",
+  hoursEn: "Wed to Mon · 9:00 AM to 6:00 PM",
+  weeklyOff: "সাপ্তাহিক ছুটি: মঙ্গলবার",
+  weeklyOffEn: "Weekly off: Tuesday",
   facebook: "https://www.facebook.com/profile.php?id=100083894211030",
   founded: 2010,
   socials: {

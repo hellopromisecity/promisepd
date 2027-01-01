@@ -217,12 +217,12 @@ export const BLOG_EN: Record<string, BlogEn> = {
   "office-hours-weekly-holiday": {
     title: "Office Hours and Weekly Holiday: Know Before You Get in Touch",
     excerpt:
-      "We are open Tuesday to Sunday, 9:00 AM to 6:00 PM. Monday is our weekly holiday. Please keep this in mind when planning to reach us.",
+      "We are open Wednesday to Monday, 9:00 AM to 6:00 PM. Tuesday is our weekly holiday. Please keep this in mind when planning to reach us.",
     intro:
       "Many of our clients prefer to meet us in person. For their convenience, here is clear information about our office hours and weekly holiday.",
     sections: [
-      { heading: "Regular Office Hours", body: ["Our office is open from Tuesday to Sunday, every day from 9:00 AM to 6:00 PM. The lunch break is from 1:00 PM to 2:00 PM.", "You are welcome to visit during these hours without an appointment, but calling ahead will help you receive faster service."] },
-      { heading: "Weekly Holiday", body: ["Monday is our weekly holiday. The office remains closed on this day. However, for urgent matters you may call our hotline."] },
+      { heading: "Regular Office Hours", body: ["Our office is open from Wednesday to Monday, every day from 9:00 AM to 6:00 PM. The lunch break is from 1:00 PM to 2:00 PM.", "You are welcome to visit during these hours without an appointment, but calling ahead will help you receive faster service."] },
+      { heading: "Weekly Holiday", body: ["Tuesday is our weekly holiday. The office remains closed on this day. However, for urgent matters you may call our hotline."] },
       { heading: "Emergency Contact", body: ["For urgent matters outside office hours or on holidays, please use our hotline at +880 1910-065136. You will also receive a quick response if you send a message on WhatsApp."] },
     ],
     closing: "",

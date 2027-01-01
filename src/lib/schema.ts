@@ -75,17 +75,17 @@ export function localBusinessSchema() {
       postalCode: "1204",
       addressCountry: "BD",
     },
-    // Tue–Sun, 9 AM – 6 PM (Monday is the weekly off).
+    // Wednesday to Monday, 9 AM to 6 PM (Tuesday is the weekly off; see SITE.weeklyOff).
     openingHoursSpecification: [
       {
         "@type": "OpeningHoursSpecification",
         dayOfWeek: [
-          "Tuesday",
           "Wednesday",
           "Thursday",
           "Friday",
           "Saturday",
           "Sunday",
+          "Monday",
         ],
         opens: "09:00",
         closes: "18:00",

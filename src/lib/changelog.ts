@@ -25,6 +25,14 @@ export const CHANGELOG_FOOTER = {
 /** Newest first. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "3.1.8",
+    date: "2027-01-01",
+    title: "Weekly day off is Tuesday",
+    changes: [
+      { kind: "changed", text: "The office's weekly day off is now Tuesday (it was Monday). The website says so everywhere: the contact page, the footer on every page, the office hours notice in the blog, in Bangla and English, and the opening hours that Google reads. Open days are Wednesday to Monday, 9:00 AM to 6:00 PM. The mobile app's blog follows by itself." },
+    ],
+  },
+  {
     version: "3.1.7",
     date: "2027-01-01",
     title: "Privacy policy and account deletion pages",
