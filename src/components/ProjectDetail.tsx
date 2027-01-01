@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { SITE, type Project } from "@/lib/site";
 import { PROJECT_EN, PROJECT_DETAIL_EN, FLOOR_EN } from "@/lib/site.en";
+import { shownText } from "@/lib/project-content";
 import { toBn } from "@/lib/bn";
 import { DICT, localizedPath, type Locale } from "@/lib/i18n";
 import ProjectGallery from "./ProjectGallery";
@@ -49,35 +50,18 @@ export default function ProjectDetail({
   const isEn = locale === "en";
   const t = DICT[locale].projDetail;
   const lp = (href: string) => localizedPath(href, locale);
-  const px = isEn ? (en ? en.px : PROJECT_EN[project.slug]) : null;
-  const pd = isEn ? (en ? en.pd : PROJECT_DETAIL_EN[project.slug]) : null;
-
-  const name = px?.name ?? project.name;
-  const status = px?.status ?? project.status;
-  const location = px?.location ?? project.location;
-  const price = px?.price ?? project.price;
-  const size = px?.size ?? project.size;
-  const longDescription = pd?.longDescription ?? project.longDescription;
-  const highlights = px?.highlights ?? project.highlights;
+  // what each field says in this language is decided in ONE place, shared
+  // with the mobile app's catalogue endpoint (see shownText)
+  const { name, status, location, price, size, longDescription, highlights, details, payment, plots, shareNote } = shownText(project, isEn ? "en" : "bn", en);
   const num = (n: number) => (isEn ? String(n) : toBn(n));
   const sz = (s?: string) => (s ? (isEn ? enDigits(s) : s) : s);
 
-  const details = (isEn ? pd?.details : project.details) ?? [];
   const mid = Math.ceil(details.length / 2);
   const firstHalf = details.slice(0, mid);
   const secondHalf = details.slice(mid);
   const midVideo = details.length > 0 ? project.videoIds?.[0] : undefined;
   const bottomVideos =
     details.length > 0 ? (project.videoIds ?? []).slice(1) : project.videoIds ?? [];
-
-  const payment = pd?.payment ?? project.payment;
-  const plots = project.plots
-    ? {
-        ...project.plots,
-        ...(pd?.plots ?? {}),
-      }
-    : undefined;
-  const shareNote = pd?.shareMap?.note ?? project.shareMap?.note;
 
   return (
     <>

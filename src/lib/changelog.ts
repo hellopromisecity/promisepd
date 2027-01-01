@@ -25,6 +25,15 @@ export const CHANGELOG_FOOTER = {
 /** Newest first. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "3.1.6",
+    date: "2027-01-01",
+    title: "Mobile app: projects show the website's own text and prices",
+    changes: [
+      { kind: "new", text: "Mobile app: the project catalogue (name, status, location, price, description, payment terms, plots and availability) now comes from the website, with the text saved in Dashboard → Website applied, in both languages. A price changed in the dashboard shows in the app within a minute, without an app update. Checked before release: all 192 text fields of the 5 projects match the live project pages." },
+      { kind: "improved", text: "Project pages: what each field says in each language is now decided in one place, shared with the app. The pages show exactly what they showed before." },
+    ],
+  },
+  {
     version: "3.1.5",
     date: "2027-01-01",
     title: "Customer page: one price in the window of a member's own project",

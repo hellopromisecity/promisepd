@@ -134,12 +134,24 @@ export function stripDefaults(text: ProjectText, builtIn: ProjectText): ProjectT
  *  as a safety net — a saved change is live at once, or within a minute at
  *  the very latest. (A `no-store` fetch here would turn the homepage and the
  *  project pages into per-request server renders — tested, rejected.) */
-export const loadProjectPageText = cache(async (): Promise<Map<string, ProjectPageText>> => {
+export const loadProjectPageText = cache((): Promise<Map<string, ProjectPageText>> => readProjectPageText(false));
+
+/** The same read for the mobile app's catalogue endpoint: it THROWS when the
+ *  saved text cannot be read. A page may fall back to the built-in copy; an
+ *  app that was handed the built-in (older) prices would show them as today's,
+ *  so it is told "failed" and keeps its last good answer instead. */
+export const loadProjectPageTextStrict = (): Promise<Map<string, ProjectPageText>> => readProjectPageText(true);
+
+async function readProjectPageText(strict: boolean): Promise<Map<string, ProjectPageText>> {
   const out = new Map<string, ProjectPageText>();
   try {
     const admin = getAdmin();
-    if (!admin) return out;
+    if (!admin) {
+      if (strict) throw new Error("storage is not configured");
+      return out;
+    }
     const { data, error } = await admin.from("project_overrides").select("slug, facts").in("slug", PROJECTS.map((p) => p.slug));
+    if (error && strict) throw new Error(error.message);
     if (error) console.error("[project-content] could not read project_overrides:", error.message);
     for (const row of (data ?? []) as { slug: string; facts: Record<string, unknown> | null }[]) {
       const pt = (row.facts?.page_text ?? null) as Record<string, unknown> | null;
@@ -152,11 +164,12 @@ export const loadProjectPageText = cache(async (): Promise<Map<string, ProjectPa
       });
     }
   } catch (e) {
+    if (strict) throw e;
     // the site must still render from the built-in copy — but say why
     console.error("[project-content] falling back to the built-in text:", (e as Error)?.message ?? e);
   }
   return out;
-});
+}
 
 /** The Bangla project object with the saved text applied (what the public
  *  pages, cards and metadata render). */
@@ -213,6 +226,40 @@ export function applyEn(slug: string, over?: ProjectText): { px: EnCard | undefi
     shareMap: t.shareNote ? { note: t.shareNote } : pd0?.shareMap,
   } : undefined;
   return { px, pd };
+}
+
+/** One language's text of a project EXACTLY as its public page shows it: the
+ *  one place that decides it, used by the page itself (ProjectDetail) and by
+ *  the mobile app's catalogue endpoint, so the two cannot drift apart.
+ *  `project` is the Bangla project with the saved text applied (applyBn);
+ *  `en` the English overlays with the saved text applied (applyEn). English
+ *  falls back, field by field, to the Bangla text where it has none. */
+export type ShownText = {
+  name: string; status: string; location: string; price: string; size?: string;
+  description: string; longDescription: string;
+  details: string[]; highlights: string[];
+  payment?: { rows: { label: string; value: string }[]; note: string };
+  plots?: NonNullable<Project["plots"]>;
+  shareNote?: string;
+};
+export function shownText(project: Project, locale: Locale2, en?: { px?: EnCard; pd?: EnDetail }): ShownText {
+  const isEn = locale === "en";
+  const px = isEn ? (en ? en.px : PROJECT_EN[project.slug]) : null;
+  const pd = isEn ? (en ? en.pd : PROJECT_DETAIL_EN[project.slug]) : null;
+  return {
+    name: px?.name ?? project.name,
+    status: px?.status ?? project.status,
+    location: px?.location ?? project.location,
+    price: px?.price ?? project.price,
+    size: px?.size ?? project.size,
+    description: px?.description ?? project.description,
+    longDescription: pd?.longDescription ?? project.longDescription,
+    details: (isEn ? pd?.details : project.details) ?? [],
+    highlights: px?.highlights ?? project.highlights,
+    payment: pd?.payment ?? project.payment,
+    plots: project.plots ? { ...project.plots, ...(pd?.plots ?? {}) } : undefined,
+    shareNote: pd?.shareMap?.note ?? project.shareMap?.note,
+  };
 }
 
 /** The homepage cards' data (both languages) with the saved text applied. */

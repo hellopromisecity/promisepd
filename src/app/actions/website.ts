@@ -22,7 +22,8 @@ const LABELS: Record<string, string> = {
 /** Paths that show this project's text: its two pages, both homepages
  *  (cards), the dashboard editor. */
 function revalidateProject(slug: string) {
-  for (const p of [`/projects/${slug}`, `/en/projects/${slug}`, "/", "/en", `/dashboard/website/${slug}`, "/dashboard/website"]) revalidatePath(p);
+  // the last one is the mobile app's catalogue (src/app/api/app/projects)
+  for (const p of [`/projects/${slug}`, `/en/projects/${slug}`, "/", "/en", `/dashboard/website/${slug}`, "/dashboard/website", "/api/app/projects"]) revalidatePath(p);
 }
 
 async function readPageText(admin: NonNullable<ReturnType<typeof getAdmin>>, slug: string): Promise<{ facts: Record<string, unknown>; page: Record<string, unknown> }> {
